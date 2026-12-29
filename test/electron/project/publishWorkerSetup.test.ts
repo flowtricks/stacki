@@ -8,7 +8,7 @@ import test, { type TestContext } from 'node:test';
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { setUpWorkerHosting, outputDirectory, workerConfigSource, compatibilityDate } from '#dist/electron/project/publishWorkerSetup.js';
+import { setUpWorkerHosting, inspectSite, outputDirectory, workerConfigSource, compatibilityDate } from '#dist/electron/project/publishWorkerSetup.js';
 import { checkWorkerReady, workerConfigParse } from '#dist/electron/project/publishWorkerConfig.js';
 import { checkHostingReady } from '#dist/electron/project/publishCommands.js';
 import { DEFAULT_PUBLISH_CONFIG } from '#dist/shared/properties/publishConfig.js';
@@ -211,4 +211,20 @@ test('The Worker setup contract accepts only bounded names and results', () => {
   assert.equal(publishNeedsWorkerSetup(needed), true);
   assert.equal(publishNeedsWorkerSetup({ ...needed, messageRef: { key: 'publish.command.timeLimit' } }), false);
   assert.equal(publishNeedsWorkerSetup({ kind: 'done', github: true, hosting: true }), false);
+});
+
+test('an adapter whose version package.json leaves to the workspace is read from the installed copy', async (context) => {
+  // Catalogs, which pnpm and Bun both have: the digit in the catalog's name is not a version, and reading it wrote an entry file that
+  // adapter 13 and later never build.
+  const workspace = await site(context, {
+    'package.json': '{"private":true,"workspaces":["apps/*"]}',
+    'node_modules/@astrojs/cloudflare/package.json': '{"version":"14.4.11"}',
+    'apps/web/package.json': JSON.stringify({ name: 'web', dependencies: { astro: 'catalog:', '@astrojs/cloudflare': 'catalog:astro7' } }),
+    'apps/web/astro.config.mjs': 'export default {};\n',
+  });
+  const root = path.join(workspace, 'apps', 'web');
+  assert.deepEqual(await inspectSite(root), { ok: true, value: { kind: 'cloudflare-adapter', directory: './dist', adapterMajor: 14 } });
+  // Not installed yet: the version stays unknown, and nothing is guessed from the name.
+  await rm(path.join(workspace, 'node_modules'), { recursive: true });
+  assert.deepEqual(await inspectSite(root), { ok: true, value: { kind: 'cloudflare-adapter', directory: './dist', adapterMajor: undefined } });
 });

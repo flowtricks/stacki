@@ -283,6 +283,7 @@
     "electron/project/publishRecords.ts",
     "electron/project/publishRepositories.ts",
     "electron/project/publishReviewRequest.ts",
+    "electron/project/publishScript.ts",
     "electron/project/publishSite.ts",
     "electron/project/publishSiteBuild.ts",
     "electron/project/publishToolInstall.ts",

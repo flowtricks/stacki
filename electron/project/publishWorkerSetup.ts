@@ -12,6 +12,7 @@ import { err, ok, type Result } from '../../shared/core/result';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { problemOf } from '../../shared/properties/describedError';
 import { WORKER_NAME_PATTERN, workerHosting, type WorkerSetupRequest, type WorkerSetupResult } from '../../shared/properties/publishWorkerSetup';
+import { installFolders } from '../lib/installFolders';
 import { detectPackageManager } from './packageManager';
 import { wranglerInstallArguments } from './publishAccount';
 import { runPublishCommand } from './publishCommands';
@@ -131,7 +132,7 @@ export async function inspectSite(root: string): Promise<Result<SiteBuild, Descr
   }
   const adapter = dependencies[CLOUDFLARE_ADAPTER];
   if (adapter !== undefined) {
-    return ok({ kind: 'cloudflare-adapter', directory, adapterMajor: majorVersion(adapter) });
+    return ok({ kind: 'cloudflare-adapter', directory, adapterMajor: majorVersion(adapter) ?? (await installedMajorVersion(root, CLOUDFLARE_ADAPTER)) });
   }
   if (OTHER_HOST_ADAPTERS.some((name) => dependencies[name] !== undefined)) {
     return err(described('publish.worker.setup.otherHost'));
@@ -170,8 +171,27 @@ function majorVersion(range: unknown): number | undefined {
   if (typeof range !== 'string') {
     return undefined;
   }
+  // The range can sit elsewhere with pnpm and Bun: `catalog:astro7` names a list in the workspace, not a version.
+  if (/^(?:catalog|workspace):/.test(range)) {
+    return undefined;
+  }
   const match = /(\d+)/.exec(range);
   return match?.[1] === undefined ? undefined : Number.parseInt(match[1], 10);
+}
+
+/** The major of the copy installed for the site, for a package.json that does not say: `catalog:` or `latest`. */
+async function installedMajorVersion(root: string, name: string): Promise<number | undefined> {
+  for (const folder of installFolders(root)) {
+    const manifest = await siteFile(path.join(folder, 'node_modules', name, 'package.json'));
+    if (manifest !== undefined) {
+      try {
+        return majorVersion(record(JSON.parse(manifest))['version']);
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
 }
 
 function optionalRecord(input: unknown): Readonly<Record<string, unknown>> {
