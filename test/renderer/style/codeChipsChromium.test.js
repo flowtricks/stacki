@@ -12,8 +12,9 @@
 // Method: run under the Electron binary, because only Chromium applies the stylesheets and lays out
 // flex, max-height and scrolling. A harness bundles the app's styles, the panel's tokens and utilities,
 // and the real EasingEditor, LayerPopover and GradientEditor, placed as a code chip places them
-// (chipPopoverSpan). The window is hidden (offscreen, never shown) and resized from 900 to 600px tall
-// between the two measurements. The probe reads boxes, computed z-indexes and scroll sizes; waits are
+// (chipPopoverSpan). Each height, 900 and 600px, is measured in a hidden window of its own (offscreen, never shown), never
+// by resizing one: a resize closes every open popup, and its event can come after the height reads as changed, so editors
+// drawn in between were gone for good (macOS, run 52514364428). The probe reads boxes, computed z-indexes and scroll sizes; waits are
 // for a condition, bounded. Fixtures only: nothing touches a project.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -83,7 +84,7 @@ window.steps = {
     const drawn = await window.until(
       () => document.querySelector('.embed-editor_ease-modal') && document.querySelectorAll('.embed-editor_bg-layer-label').length === 3 && document.querySelector('.code-chip-clip .clip-path_canvas') && [...document.querySelectorAll('.embed-editor_layer-popover')].every((popover) => popover.style.visibility === 'visible'),
     );
-    if (!drawn) { return { drawn: false }; }
+    if (!drawn) { return { drawn: false, windowHeight: window.innerHeight, popups: document.querySelectorAll('.embed-editor_layer-popover').length, easing: document.querySelector('.embed-editor_ease-modal') !== null }; }
     await window.until(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
     const modal = document.querySelector('.embed-editor_ease-modal');
     const curve = document.querySelector('.embed-editor_ease-curve');
@@ -163,20 +164,22 @@ app.whenReady().then(async () => {
     response.end(fs.readFileSync(file));
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const win = new BrowserWindow({ show: false, width: 1200, height: 900, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
-  const host = (code) => win.webContents.executeJavaScript(code);
   const output = { tall: undefined, short: undefined, error: undefined };
-  try {
+  const measure = async (height) => {
+    const win = new BrowserWindow({ show: false, width: 1200, height, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
+    const host = (code) => win.webContents.executeJavaScript(code);
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
     await host('window.mount()');
-    output.tall = await host('window.steps.measure()');
-    win.setContentSize(1200, 600);
-    await host('window.until(() => window.innerHeight === 600)');
-    await host('window.mount()');
-    output.short = await host('window.steps.measure()');
+    const measured = await host('window.steps.measure()');
+    win.destroy();
+    return measured;
+  };
+  try {
+    output.tall = await measure(900);
+    output.short = await measure(600);
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
-  win.destroy(); server.close(); app.quit();
+  server.close(); app.quit();
 });
 `;
 
@@ -187,7 +190,7 @@ function check(name, measured) {
       failures.push(`${name}: ${label}${detail === undefined ? '' : ` (${JSON.stringify(detail)})`}`);
     }
   };
-  expect('the editors drew', measured !== undefined && measured.drawn === true);
+  expect('the editors drew', measured !== undefined && measured.drawn === true, measured);
   if (measured === undefined || measured.drawn !== true) {
     return failures;
   }
