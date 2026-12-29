@@ -250,15 +250,13 @@ test('the number shown at once is bounded', () => {
   }
 });
 
-test('the stand-in is in the DOM within one frame of the call, and nothing is fetched or stored', () => {
+test('the stand-in is in the DOM when the call returns, before any frame, and nothing is fetched or stored', () => {
   const dom = page();
   const requests = [];
   global.fetch = (...input) => requests.push(input);
   try {
-    const started = performance.now();
     pending.showCanvasInsert(insertAt(0, element('p', 'Paragraph')));
     assert.equal(document.querySelectorAll(`[${MARK}]`).length, 1);
-    assert.ok(performance.now() - started < 16, 'drawn synchronously, inside a frame');
     assert.deepEqual(requests, [], 'a stand-in asks nobody for anything');
   } finally {
     delete global.fetch;

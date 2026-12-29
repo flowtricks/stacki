@@ -64,9 +64,16 @@ test('a cyclic tree fails at once, not after visiting up to the item limit', () 
   const cyclic = { directories: new Map(), pages: [] };
   const inner = { directories: new Map([['back', cyclic]]), pages: [] };
   cyclic.directories.set('inner', inner);
-  const started = Date.now();
+  let visits = 0;
+  for (const node of [cyclic, inner]) {
+    const values = node.directories.values.bind(node.directories);
+    node.directories.values = () => {
+      visits += 1;
+      return values();
+    };
+  }
   assert.throws(() => model.countTreePages(cyclic), /a directory appears twice \(cycle\)/);
-  assert.ok(Date.now() - started < 1_000, 'the cycle is found within a second');
+  assert.equal(visits, 2, 'each directory is opened once, and the cycle is found on meeting the first again');
   const shared = { directories: new Map(), pages: [page('a.astro')] };
   const diamond = {
     directories: new Map([

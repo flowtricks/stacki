@@ -529,14 +529,6 @@
       "expires": "2027-05-18"
     },
     {
-      "file": "test/electron/preload/framePendingInsert.test.js",
-      "rule": "absolute-ms",
-      "count": 1,
-      "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
-      "added": "2026-11-19",
-      "expires": "2027-05-18"
-    },
-    {
       "file": "test/electron/preload/hoverCost.test.js",
       "rule": "fixed-pause",
       "count": 12,
@@ -1428,14 +1420,6 @@
       "file": "test/renderer/pages/pageTemplateForm.test.js",
       "rule": "fixed-pause",
       "count": 5,
-      "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
-      "added": "2026-11-19",
-      "expires": "2027-05-18"
-    },
-    {
-      "file": "test/renderer/pages/pageTree.test.js",
-      "rule": "absolute-ms",
-      "count": 1,
       "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
@@ -2405,14 +2389,6 @@
       "rule": "absolute-ms",
       "count": 1,
       "reason": "Reads an injected fake clock, not the wall clock: deterministic.",
-      "added": "2026-11-19",
-      "expires": "2027-05-18"
-    },
-    {
-      "file": "test/shared/properties/appSecrets.test.ts",
-      "rule": "absolute-ms",
-      "count": 2,
-      "reason": "Predates the test-timing scan (2026-11-19); replace each fixed pause with a wait on the state it reads, or a timing the test drives (docs/test-timing-audit.md).",
       "added": "2026-11-19",
       "expires": "2027-05-18"
     },

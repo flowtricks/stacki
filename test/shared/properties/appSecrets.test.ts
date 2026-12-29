@@ -17,6 +17,7 @@ import {
   parseSecretsAllowlist,
   scanAppSecrets,
 } from '#dist/shared/properties/appSecrets.js';
+import { timeGrowth } from '../../helpers/scaleFixtures.ts';
 import { parseAppManifest, parseBundlePath } from '#dist/shared/properties/apps.js';
 
 const lineSha256 = (line: string) => createHash('sha256').update(line, 'utf8').digest('hex');
@@ -149,25 +150,30 @@ test('a scan on the wire is one of its three shapes', () => {
   assert.throws(() => parseAppSecretScan({ kind: 'found', findings: [{ ...finding, rule: 'other' }], truncated: false, filesScanned: 1 }), /known rule/);
 });
 
+// The machine against itself, since a pattern that backtracks shows only in time: eight times the text takes about eight
+// times as long when the scan is linear and sixty-four when it is not.
+const GROWTH_MAX = 24;
+
 test('a long minified line scans in linear time', () => {
   // A bundle's minified script is one long line; a pattern that backtracks over it would hang the scan.
-  const line = 'var a=b.c(d,e);'.repeat(Math.floor(APP_SECRET_LIMITS.fileBytesMax / 16));
-  const startedMs = Date.now();
-  assert.equal(scanAppSecrets([{ path: 'bundle.js', text: line }], options).kind, 'clean');
-  assert.ok(Date.now() - startedMs < 5_000, `scanned in ${Date.now() - startedMs} ms`);
+  const scan = (sizeBytes: number) => {
+    const line = 'var a=b.c(d,e);'.repeat(Math.floor(sizeBytes / 16));
+    return () => assert.equal(scanAppSecrets([{ path: 'bundle.js', text: line }], options).kind, 'clean');
+  };
+  const growth = timeGrowth({ small: scan(APP_SECRET_LIMITS.fileBytesMax / 8), large: scan(APP_SECRET_LIMITS.fileBytesMax) });
+  assert.ok(growth < GROWTH_MAX, `eight times the line took ${growth.toFixed(1)} times as long`);
 });
 
 test('a 5 MiB run of name keywords scans in linear time', () => {
   // One run that repeats a keyword: without the 64-character name caps, the
   // assigned-secret pattern rescans the run from every keyword in it.
-  const sizeBytes = APP_SECRET_LIMITS.fileBytesMax;
-  const line = 'key'.repeat(Math.ceil(sizeBytes / 3)).slice(0, sizeBytes);
-  assert.equal(line.length, sizeBytes);
-  const startedMs = performance.now();
-  const matches = matchSecretLine(line);
-  const elapsedMs = performance.now() - startedMs;
-  assert.deepEqual(matches, []);
-  assert.ok(elapsedMs < 200, `scanned in ${Math.round(elapsedMs)} ms`);
+  const scan = (sizeBytes: number) => {
+    const line = 'key'.repeat(Math.ceil(sizeBytes / 3)).slice(0, sizeBytes);
+    assert.equal(line.length, sizeBytes);
+    return () => assert.deepEqual(matchSecretLine(line), []);
+  };
+  const growth = timeGrowth({ small: scan(APP_SECRET_LIMITS.fileBytesMax / 8), large: scan(APP_SECRET_LIMITS.fileBytesMax) });
+  assert.ok(growth < GROWTH_MAX, `eight times the run took ${growth.toFixed(1)} times as long`);
 });
 
 test('a name past 64 characters either side of its keyword is not matched', () => {
