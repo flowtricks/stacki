@@ -78,6 +78,17 @@ export const messages = {
   'packages.block.toolOld': '{manager} est trop ancien',
   'packages.block.workspace': 'Fait partie d’un workspace',
   'packages.block.workspaceHelp': 'Ce site partage ses paquets avec d’autres sites dans un workspace. Modifiez-les là-bas, pour que chaque site soit vérifié.',
+  'packages.broken.differentError': 'Une erreur différente d’avant',
+  'packages.broken.differentErrorHelp':
+    'Avec cette modification, la construction s’arrête sur une autre erreur : il y a peut-être aussi quelque chose de nouveau à corriger.',
+  'packages.broken.keep': 'Conserver',
+  'packages.broken.question':
+    '{subject} : votre site ne se construit pas avec cette modification, et il ne se construisait pas non plus sans elle. La conserver quand même ? Elle est annulée pendant que vous décidez.',
+  'packages.broken.sameError': 'La même erreur qu’avant',
+  'packages.broken.sameErrorHelp': 'Cette modification n’a pas causé l’erreur, et elle ne la corrige pas.',
+  'packages.broken.title': 'Votre site était déjà cassé avant cette modification',
+  'packages.broken.waiting':
+    '{subject} : votre site était déjà cassé avant cette modification, elle a donc été annulée. Ouvrez Paquets pour la conserver quand même.',
   'packages.cancel': 'Annuler',
   'packages.cancelButton': 'Annuler',
   'packages.check.securityNone': 'Aucun problème de sécurité connu',
@@ -145,6 +156,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'Vous avez la version la plus récente.',
   'packages.done.brokenBefore': 'Votre site ne se construisait déjà pas avant cette modification.',
   'packages.done.kept': '{subject} : terminé. Votre site se construit toujours.',
+  'packages.done.keptBroken': '{subject} : modification conservée. Votre site ne se construit toujours pas.',
   'packages.done.recovery':
     '{subject} s’est arrêté, et ces fichiers n’ont pas pu être remis en place : {files}. Lancez {manager} install dans le dossier du projet.',
   'packages.done.restored': '{subject} n’a pas fonctionné ({reason}), donc tout a été remis en place.',
@@ -271,6 +283,7 @@ export const messages = {
   'packages.help.usedIn':
     'Les fichiers de votre projet qui utilisent ce paquet. Retirer un paquet que vos fichiers utilisent encore empêche le site de se construire, la modification serait donc annulée.',
   'packages.job.add': 'Ajout de {name}',
+  'packages.job.keep': 'Conservation de la modification de {name}',
   'packages.job.redo': 'Rétablissement de la modification de {name}',
   'packages.job.remove': 'Retrait de {name}',
   'packages.job.undo': 'Annulation de la modification de {name}',
@@ -320,6 +333,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Votre site avait déjà cette erreur avant la modification. Corrigez-la, puis réessayez la modification :',
   'packages.output.label': 'Sortie',
   'packages.output.show': 'Afficher la sortie',
+  'packages.output.showError': 'Afficher seulement l’erreur',
   'packages.ownDescription': 'La description du paquet lui-même, telle que ses auteurs l’ont écrite.',
   'packages.parts.missing': 'Introuvable dans la version installée',
   'packages.parts.missingHelp':
@@ -353,7 +367,8 @@ export const messages = {
   'packages.review.snippet': 'À ajouter à astro.config',
   'packages.review.stepBack': 'Si quelque chose échoue, tout est remis en place.',
   'packages.review.stepBuild': 'Votre site est construit à titre d’essai, et la modification n’est gardée que s’il se construit.',
-  'packages.review.stepBuildHelp': 'Une construction réussie ne prouve pas que chaque page s’affiche correctement. Vérifiez ensuite l’aperçu.',
+  'packages.review.stepBuildHelp':
+    'Une construction réussie ne prouve pas que chaque page s’affiche correctement. Vérifiez ensuite l’aperçu. Si votre site était déjà cassé, vous choisissez de conserver ou non la modification.',
   'packages.review.stepConfig': 'Il est activé dans astro.config, comme indiqué ci-dessous.',
   'packages.review.stepRun': 'Cela exécute :',
   'packages.review.stepSave': 'Votre travail non enregistré est d’abord enregistré, comme un seul point de sauvegarde.',

@@ -85,6 +85,16 @@ export const messages = {
   'packages.block.toolOld': '{manager} слишком старый',
   'packages.block.workspace': 'Часть рабочего пространства',
   'packages.block.workspaceHelp': 'Этот сайт делит пакеты с другими сайтами в одном рабочем пространстве. Меняйте их там, чтобы проверялись все сайты.',
+  'packages.broken.differentError': 'Другая ошибка, чем раньше',
+  'packages.broken.differentErrorHelp': 'С этим изменением сборка останавливается на другой ошибке, так что, возможно, придётся исправить и что-то новое.',
+  'packages.broken.keep': 'Оставить',
+  'packages.broken.question':
+    '{subject}: ваш сайт не собирается с этим изменением и не собирался без него. Всё равно оставить изменение? Пока вы решаете, всё возвращено как было.',
+  'packages.broken.sameError': 'Та же ошибка, что и раньше',
+  'packages.broken.sameErrorHelp': 'Это изменение не вызвало ошибку и не исправляет её.',
+  'packages.broken.title': 'Ваш сайт был сломан ещё до этого изменения',
+  'packages.broken.waiting':
+    '{subject}: ваш сайт был сломан ещё до этого изменения, поэтому всё возвращено как было. Откройте «Пакеты», чтобы всё равно оставить изменение.',
   'packages.cancel': 'Отмена',
   'packages.cancelButton': 'Отмена',
   'packages.check.securityNone': 'Известных проблем безопасности нет',
@@ -161,6 +171,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'У вас новейшая версия.',
   'packages.done.brokenBefore': 'Ваш сайт не собирался и до этого изменения.',
   'packages.done.kept': '{subject}: готово. Ваш сайт по-прежнему собирается.',
+  'packages.done.keptBroken': '{subject}: изменение оставлено. Ваш сайт по-прежнему не собирается.',
   'packages.done.recovery': '{subject} остановлено, и эти файлы не удалось вернуть: {files}. Выполните {manager} install в папке проекта.',
   'packages.done.restored': '{subject} не получилось ({reason}), поэтому всё возвращено как было.',
   'packages.done.reverted': '{subject}: готово.',
@@ -290,6 +301,7 @@ export const messages = {
   'packages.help.usedIn':
     'Файлы вашего проекта, которые используют этот пакет. Если удалить пакет, который ещё используется, сайт перестанет собираться, поэтому изменение будет отменено.',
   'packages.job.add': 'Добавляем {name}',
+  'packages.job.keep': 'Оставляем изменение для {name}',
   'packages.job.redo': 'Повторяем изменение для {name}',
   'packages.job.remove': 'Удаляем {name}',
   'packages.job.undo': 'Отменяем изменение для {name}',
@@ -349,6 +361,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Эта ошибка была на вашем сайте и до изменения. Исправьте её, затем повторите изменение:',
   'packages.output.label': 'Вывод',
   'packages.output.show': 'Показать вывод',
+  'packages.output.showError': 'Показать только ошибку',
   'packages.ownDescription': 'Собственное описание пакета, как его написали авторы.',
   'packages.parts.missing': 'Не найдено в установленной версии',
   'packages.parts.missingHelp':
@@ -387,7 +400,8 @@ export const messages = {
   'packages.review.snippet': 'Добавить в astro.config',
   'packages.review.stepBack': 'Если что-то пойдёт не так, всё вернётся как было.',
   'packages.review.stepBuild': 'Сайт собирается для проверки, и изменение сохраняется, только если сборка прошла.',
-  'packages.review.stepBuildHelp': 'Успешная сборка не доказывает, что каждая страница выглядит правильно. Потом проверьте предпросмотр.',
+  'packages.review.stepBuildHelp':
+    'Успешная сборка не доказывает, что каждая страница выглядит правильно. Потом проверьте предпросмотр. Если сайт уже был сломан, вы сами решаете, оставить ли изменение.',
   'packages.review.stepConfig': 'Он включается в astro.config, как показано ниже.',
   'packages.review.stepRun': 'Выполняется:',
   'packages.review.stepSave': 'Ваша несохранённая работа сначала сохраняется как одна точка сохранения.',

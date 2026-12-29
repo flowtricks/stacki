@@ -77,6 +77,15 @@ export const messages = {
   'packages.block.workspace': 'Bir çalışma alanının parçası',
   'packages.block.workspaceHelp':
     'Bu site paketlerini aynı çalışma alanındaki diğer sitelerle paylaşıyor. Tüm siteler denetlensin diye onları orada değiştirin.',
+  'packages.broken.differentError': 'Öncekinden farklı bir hata',
+  'packages.broken.differentErrorHelp': 'Bu değişiklikle derleme başka bir hatada duruyor, yani düzeltilmesi gereken yeni bir şey de olabilir.',
+  'packages.broken.keep': 'Tut',
+  'packages.broken.question':
+    '{subject}: siteniz bu değişiklikle derlenmiyor, değişiklik olmadan da derlenmiyordu. Değişiklik yine de tutulsun mu? Siz karar verirken geri konuldu.',
+  'packages.broken.sameError': 'Öncekiyle aynı hata',
+  'packages.broken.sameErrorHelp': 'Bu hataya bu değişiklik neden olmadı, değişiklik hatayı düzeltmiyor da.',
+  'packages.broken.title': 'Siteniz bu değişiklikten önce de bozuktu',
+  'packages.broken.waiting': '{subject}: siteniz bu değişiklikten önce de bozuktu, bu yüzden değişiklik geri konuldu. Yine de tutmak için Paketler’i açın.',
   'packages.cancel': 'İptal',
   'packages.cancelButton': 'İptal',
   'packages.check.securityNone': 'Bilinen güvenlik sorunu yok',
@@ -144,6 +153,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'En yeni sürüme sahipsiniz.',
   'packages.done.brokenBefore': 'Siteniz bu değişiklikten önce de derlenmiyordu.',
   'packages.done.kept': '{subject}: tamamlandı. Siteniz hâlâ derleniyor.',
+  'packages.done.keptBroken': '{subject}: değişiklik tutuldu. Siteniz hâlâ derlenmiyor.',
   'packages.done.recovery': '{subject} durdu ve şu dosyalar geri konamadı: {files}. Proje klasöründe {manager} install çalıştırın.',
   'packages.done.restored': '{subject} işe yaramadı ({reason}), bu yüzden her şey geri konuldu.',
   'packages.done.reverted': '{subject}: tamamlandı.',
@@ -267,6 +277,7 @@ export const messages = {
   'packages.help.usedIn':
     'Projenizde bu paketi kullanan dosyalar. Dosyalarınızın hâlâ kullandığı bir paketi kaldırmak sitenin derlenmesini durdurur, bu yüzden değişiklik geri alınır.',
   'packages.job.add': '{name} ekleniyor',
+  'packages.job.keep': '{name} için değişiklik tutuluyor',
   'packages.job.redo': '{name} için değişiklik yeniden yapılıyor',
   'packages.job.remove': '{name} kaldırılıyor',
   'packages.job.undo': '{name} için değişiklik geri alınıyor',
@@ -316,6 +327,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Sitenizde bu hata değişiklikten önce de vardı. Hatayı düzeltin, sonra değişikliği yeniden deneyin:',
   'packages.output.label': 'Çıktı',
   'packages.output.show': 'Çıktıyı göster',
+  'packages.output.showError': 'Yalnızca hatayı göster',
   'packages.ownDescription': 'Paketin kendi açıklaması, yazarlarının yazdığı hâliyle.',
   'packages.parts.missing': 'Kurulu sürümde bulunamadı',
   'packages.parts.missingHelp':
@@ -348,7 +360,8 @@ export const messages = {
   'packages.review.snippet': 'astro.config dosyasına ekle',
   'packages.review.stepBack': 'Bir şey ters giderse her şey geri konur.',
   'packages.review.stepBuild': 'Siteniz deneme amaçlı derlenir ve değişiklik yalnızca derlenirse korunur.',
-  'packages.review.stepBuildHelp': 'Başarılı bir derleme her sayfanın doğru göründüğünü kanıtlamaz. Sonra önizlemeye bakın.',
+  'packages.review.stepBuildHelp':
+    'Başarılı bir derleme her sayfanın doğru göründüğünü kanıtlamaz. Sonra önizlemeye bakın. Siteniz zaten bozuksa, değişikliği tutup tutmayacağınızı siz seçersiniz.',
   'packages.review.stepConfig': 'Aşağıda gösterildiği gibi astro.config içinde açılır.',
   'packages.review.stepRun': 'Şu çalışır:',
   'packages.review.stepSave': 'Kaydedilmemiş çalışmanız önce tek bir kayıt noktası olarak kaydedilir.',

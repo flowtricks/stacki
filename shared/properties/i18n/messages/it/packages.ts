@@ -79,6 +79,16 @@ export const messages = {
   'packages.block.workspace': 'Parte di un workspace',
   'packages.block.workspaceHelp':
     'Questo sito condivide i suoi pacchetti con altri siti in un unico workspace. Modificali lì, così ogni sito viene controllato.',
+  'packages.broken.differentError': 'Un errore diverso da prima',
+  'packages.broken.differentErrorHelp': 'Con questa modifica la build si ferma su un altro errore, quindi forse c’è anche qualcosa di nuovo da correggere.',
+  'packages.broken.keep': 'Mantieni',
+  'packages.broken.question':
+    '{subject}: il tuo sito non si costruisce con questa modifica, e non si costruiva neanche senza. Mantenere comunque la modifica? È stata rimessa a posto mentre decidi.',
+  'packages.broken.sameError': 'Lo stesso errore di prima',
+  'packages.broken.sameErrorHelp': 'Questa modifica non ha causato l’errore, e non lo corregge.',
+  'packages.broken.title': 'Il tuo sito era già rotto prima di questa modifica',
+  'packages.broken.waiting':
+    '{subject}: il tuo sito era già rotto prima di questa modifica, quindi è stata rimessa a posto. Apri Pacchetti per mantenerla comunque.',
   'packages.cancel': 'Annulla',
   'packages.cancelButton': 'Annulla',
   'packages.check.securityNone': 'Nessun problema di sicurezza noto',
@@ -146,6 +156,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'Hai la versione più recente.',
   'packages.done.brokenBefore': 'Il tuo sito non si costruiva nemmeno prima di questa modifica.',
   'packages.done.kept': '{subject}: fatto. Il tuo sito si costruisce ancora.',
+  'packages.done.keptBroken': '{subject}: mantenuta. Il tuo sito ancora non si costruisce.',
   'packages.done.recovery':
     '{subject} si è interrotto e questi file non è stato possibile rimetterli a posto: {files}. Esegui {manager} install nella cartella del progetto.',
   'packages.done.restored': '{subject} non ha funzionato ({reason}), quindi è stato rimesso tutto a posto.',
@@ -268,6 +279,7 @@ export const messages = {
   'packages.help.usedIn':
     'I file del tuo progetto che usano questo pacchetto. Rimuovere un pacchetto che i tuoi file usano ancora impedisce la build del sito, quindi la modifica verrebbe annullata.',
   'packages.job.add': 'Aggiunta di {name}',
+  'packages.job.keep': 'Mantenimento della modifica a {name}',
   'packages.job.redo': 'Ripristino della modifica a {name}',
   'packages.job.remove': 'Rimozione di {name}',
   'packages.job.undo': 'Annullamento della modifica a {name}',
@@ -317,6 +329,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Il tuo sito aveva già questo errore prima della modifica. Correggilo, poi riprova la modifica:',
   'packages.output.label': 'Output', // same
   'packages.output.show': 'Mostra l’output',
+  'packages.output.showError': 'Mostra solo l’errore',
   'packages.ownDescription': 'La descrizione del pacchetto, così come l’hanno scritta i suoi autori.',
   'packages.parts.missing': 'Non trovato nella versione installata',
   'packages.parts.missingHelp':
@@ -350,7 +363,8 @@ export const messages = {
   'packages.review.snippet': 'Aggiungi a astro.config',
   'packages.review.stepBack': 'Se qualcosa va storto, viene rimesso tutto a posto.',
   'packages.review.stepBuild': 'Il tuo sito viene costruito in prova e la modifica viene tenuta solo se si costruisce.',
-  'packages.review.stepBuildHelp': 'Una build riuscita non dimostra che ogni pagina sia a posto. Controlla poi l’anteprima.',
+  'packages.review.stepBuildHelp':
+    'Una build riuscita non dimostra che ogni pagina sia a posto. Controlla poi l’anteprima. Se il tuo sito era già rotto, scegli tu se mantenere la modifica.',
   'packages.review.stepConfig': 'Viene attivato in astro.config, come mostrato sotto.',
   'packages.review.stepRun': 'Esegue:',
   'packages.review.stepSave': 'Il tuo lavoro non salvato viene salvato prima, come un unico punto di salvataggio.',

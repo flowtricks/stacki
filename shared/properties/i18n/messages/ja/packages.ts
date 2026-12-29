@@ -78,6 +78,15 @@ export const messages = {
   'packages.block.workspace': 'ワークスペースの一部',
   'packages.block.workspaceHelp':
     'このサイトは、1 つのワークスペース内の他のサイトとパッケージを共有しています。すべてのサイトを確認できるよう、そちらで変更してください。',
+  'packages.broken.differentError': '前とは別のエラー',
+  'packages.broken.differentErrorHelp': 'この変更を加えると別のエラーでビルドが止まるため、新たに直すところがあるかもしれません。',
+  'packages.broken.keep': '残す',
+  'packages.broken.question':
+    '{subject}: この変更を加えるとサイトがビルドできませんが、変更がなくてもビルドできませんでした。それでも変更を残しますか？決めるまでは元に戻してあります。',
+  'packages.broken.sameError': '前と同じエラー',
+  'packages.broken.sameErrorHelp': 'このエラーはこの変更が原因ではなく、この変更で直ることもありません。',
+  'packages.broken.title': 'この変更の前から、サイトは壊れていました',
+  'packages.broken.waiting': '{subject}: この変更の前からサイトが壊れていたため、元に戻しました。それでも残すには、パッケージを開いてください。',
   'packages.cancel': 'キャンセル',
   'packages.cancelButton': 'キャンセル',
   'packages.check.securityNone': '既知のセキュリティ問題はありません',
@@ -140,6 +149,7 @@ export const messages = {
   'packages.details.verdict.upToDate': '最新バージョンです。',
   'packages.done.brokenBefore': 'この変更の前から、サイトはビルドできていませんでした。',
   'packages.done.kept': '{subject}: 完了しました。サイトは引き続きビルドできます。',
+  'packages.done.keptBroken': '{subject}: 変更を残しました。サイトはまだビルドできません。',
   'packages.done.recovery': '{subject}が止まり、次のファイルを元に戻せませんでした: {files}。プロジェクトのフォルダーで {manager} install を実行してください。',
   'packages.done.restored': '{subject}がうまくいかなかったため（{reason}）、すべて元に戻しました。',
   'packages.done.reverted': '{subject}: 完了しました。',
@@ -263,6 +273,7 @@ export const messages = {
   'packages.help.usedIn':
     'プロジェクト内でこのパッケージを使っているファイルです。まだ使われているパッケージを削除するとサイトがビルドできなくなるため、その変更は元に戻されます。',
   'packages.job.add': '{name} を追加中',
+  'packages.job.keep': '{name} の変更を残しています',
   'packages.job.redo': '{name} の変更をやり直し中',
   'packages.job.remove': '{name} を削除中',
   'packages.job.undo': '{name} の変更を元に戻し中',
@@ -311,6 +322,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'このエラーは変更の前からサイトにありました。修正してから、もう一度変更をお試しください。',
   'packages.output.label': '出力',
   'packages.output.show': '出力を表示',
+  'packages.output.showError': 'エラーのみ表示',
   'packages.ownDescription': '作者が書いた、パッケージ自身の説明です。',
   'packages.parts.missing': 'インストール済みのバージョンに見つかりません',
   'packages.parts.missingHelp':
@@ -344,7 +356,8 @@ export const messages = {
   'packages.review.snippet': 'astro.config に追加',
   'packages.review.stepBack': '失敗した場合は、すべて元に戻します。',
   'packages.review.stepBuild': 'サイトをテストビルドし、ビルドできた場合のみ変更を確定します。',
-  'packages.review.stepBuildHelp': 'ビルドが通っても、すべてのページが正しく見えるとは限りません。あとでプレビューを確認してください。',
+  'packages.review.stepBuildHelp':
+    'ビルドが通っても、すべてのページが正しく見えるとは限りません。あとでプレビューを確認してください。サイトがもともと壊れていた場合は、変更を残すかどうかを選べます。',
   'packages.review.stepConfig': '下に示すとおり、astro.config でオンにします。',
   'packages.review.stepRun': '次を実行します:',
   'packages.review.stepSave': '未保存の作業を、1 つの保存ポイントとして先に保存します。',

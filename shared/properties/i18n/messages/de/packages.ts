@@ -78,6 +78,17 @@ export const messages = {
   'packages.block.toolOld': '{manager} ist zu alt',
   'packages.block.workspace': 'Teil eines Workspace',
   'packages.block.workspaceHelp': 'Diese Website teilt ihre Pakete mit anderen Websites in einem Workspace. Ändere sie dort, damit jede Website geprüft wird.',
+  'packages.broken.differentError': 'Ein anderer Fehler als vorher',
+  'packages.broken.differentErrorHelp':
+    'Mit dieser Änderung bricht der Build bei einem anderen Fehler ab, also muss vielleicht noch etwas Neues behoben werden.',
+  'packages.broken.keep': 'Behalten',
+  'packages.broken.question':
+    '{subject}: Deine Website lässt sich mit dieser Änderung nicht bauen, und ohne sie auch nicht. Die Änderung trotzdem behalten? Sie ist zurückgesetzt, während du entscheidest.',
+  'packages.broken.sameError': 'Derselbe Fehler wie vorher',
+  'packages.broken.sameErrorHelp': 'Diese Änderung hat den Fehler nicht verursacht, und sie behebt ihn auch nicht.',
+  'packages.broken.title': 'Deine Website war schon vor dieser Änderung defekt',
+  'packages.broken.waiting':
+    '{subject}: Deine Website war schon vor dieser Änderung defekt, deshalb wurde sie zurückgesetzt. Öffne Pakete, um sie trotzdem zu behalten.',
   'packages.cancel': 'Abbrechen',
   'packages.cancelButton': 'Abbrechen',
   'packages.check.securityNone': 'Keine bekannten Sicherheitsprobleme',
@@ -145,6 +156,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'Du hast die neueste Version.',
   'packages.done.brokenBefore': 'Deine Website ließ sich auch vor dieser Änderung nicht bauen.',
   'packages.done.kept': '{subject}: fertig. Deine Website lässt sich weiterhin bauen.',
+  'packages.done.keptBroken': '{subject}: behalten. Deine Website lässt sich immer noch nicht bauen.',
   'packages.done.recovery':
     '{subject} wurde gestoppt, und diese Dateien konnten nicht zurückgesetzt werden: {files}. Führe {manager} install im Projektordner aus.',
   'packages.done.restored': '{subject} hat nicht funktioniert ({reason}), deshalb wurde alles zurückgesetzt.',
@@ -269,6 +281,7 @@ export const messages = {
   'packages.help.usedIn':
     'Dateien in deinem Projekt, die dieses Paket verwenden. Wird ein Paket entfernt, das deine Dateien noch nutzen, lässt sich die Website nicht mehr bauen, also würde die Änderung zurückgesetzt.',
   'packages.job.add': '{name} wird hinzugefügt',
+  'packages.job.keep': 'Änderung an {name} wird behalten',
   'packages.job.redo': 'Änderung an {name} wird wiederholt',
   'packages.job.remove': '{name} wird entfernt',
   'packages.job.undo': 'Änderung an {name} wird rückgängig gemacht',
@@ -318,6 +331,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Deine Website hatte diesen Fehler schon vor der Änderung. Behebe ihn und versuche die Änderung dann noch einmal:',
   'packages.output.label': 'Ausgabe',
   'packages.output.show': 'Ausgabe anzeigen',
+  'packages.output.showError': 'Nur den Fehler anzeigen',
   'packages.ownDescription': 'Die eigene Beschreibung des Pakets, so wie seine Autoren sie geschrieben haben.',
   'packages.parts.missing': 'In der installierten Version nicht gefunden',
   'packages.parts.missingHelp':
@@ -351,7 +365,8 @@ export const messages = {
   'packages.review.snippet': 'Zur astro.config hinzufügen',
   'packages.review.stepBack': 'Wenn etwas fehlschlägt, wird alles zurückgesetzt.',
   'packages.review.stepBuild': 'Deine Website wird probeweise gebaut, und die Änderung bleibt nur, wenn der Build gelingt.',
-  'packages.review.stepBuildHelp': 'Ein erfolgreicher Build beweist nicht, dass jede Seite richtig aussieht. Prüfe danach die Vorschau.',
+  'packages.review.stepBuildHelp':
+    'Ein erfolgreicher Build beweist nicht, dass jede Seite richtig aussieht. Prüfe danach die Vorschau. War deine Website schon vorher defekt, entscheidest du, ob du die Änderung behältst.',
   'packages.review.stepConfig': 'Es wird in der astro.config eingeschaltet, wie unten gezeigt.',
   'packages.review.stepRun': 'Dabei läuft:',
   'packages.review.stepSave': 'Deine nicht gespeicherte Arbeit wird zuerst als ein Speicherpunkt gesichert.',

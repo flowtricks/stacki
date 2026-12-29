@@ -79,6 +79,15 @@ export const messages = {
   'packages.block.workspace': 'Parte de um workspace',
   'packages.block.workspaceHelp':
     'Este site compartilha seus pacotes com outros sites em um workspace. Altere-os lá, para que todos os sites sejam verificados.',
+  'packages.broken.differentError': 'Um erro diferente do anterior',
+  'packages.broken.differentErrorHelp': 'Com esta alteração, a compilação para em outro erro, então pode haver algo novo para corrigir também.',
+  'packages.broken.keep': 'Manter',
+  'packages.broken.question':
+    '{subject}: seu site não compila com esta alteração, e também não compilava sem ela. Manter a alteração mesmo assim? Ela fica desfeita enquanto você decide.',
+  'packages.broken.sameError': 'O mesmo erro de antes',
+  'packages.broken.sameErrorHelp': 'Esta alteração não causou o erro, nem o corrige.',
+  'packages.broken.title': 'Seu site já estava quebrado antes desta alteração',
+  'packages.broken.waiting': '{subject}: seu site já estava quebrado antes desta alteração, então ela foi desfeita. Abra Pacotes para mantê-la mesmo assim.',
   'packages.cancel': 'Cancelar',
   'packages.cancelButton': 'Cancelar',
   'packages.check.securityNone': 'Nenhum problema de segurança conhecido',
@@ -145,6 +154,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'Você tem a versão mais recente.',
   'packages.done.brokenBefore': 'Seu site também não compilava antes desta alteração.',
   'packages.done.kept': '{subject}: concluído. Seu site ainda compila.',
+  'packages.done.keptBroken': '{subject}: mantido. Seu site ainda não compila.',
   'packages.done.recovery': '{subject} foi interrompido, e estes arquivos não puderam ser restaurados: {files}. Execute {manager} install na pasta do projeto.',
   'packages.done.restored': '{subject} não funcionou ({reason}), então tudo foi restaurado.',
   'packages.done.reverted': '{subject}: concluído.',
@@ -267,6 +277,7 @@ export const messages = {
   'packages.help.usedIn':
     'Arquivos do seu projeto que usam este pacote. Remover um pacote que seus arquivos ainda usam impede a compilação do site, então a alteração seria desfeita.',
   'packages.job.add': 'Adicionando {name}',
+  'packages.job.keep': 'Mantendo a alteração em {name}',
   'packages.job.redo': 'Refazendo a alteração em {name}',
   'packages.job.remove': 'Removendo {name}',
   'packages.job.undo': 'Desfazendo a alteração em {name}',
@@ -316,6 +327,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Seu site já tinha este erro antes da alteração. Corrija-o e tente a alteração novamente:',
   'packages.output.label': 'Saída',
   'packages.output.show': 'Mostrar saída',
+  'packages.output.showError': 'Mostrar só o erro',
   'packages.ownDescription': 'A descrição do próprio pacote, como os autores a escreveram.',
   'packages.parts.missing': 'Não encontrado na versão instalada',
   'packages.parts.missingHelp':
@@ -349,7 +361,8 @@ export const messages = {
   'packages.review.snippet': 'Adicionar ao astro.config',
   'packages.review.stepBack': 'Se algo falhar, tudo é restaurado.',
   'packages.review.stepBuild': 'Seu site é compilado como teste, e a alteração só é mantida se ele compilar.',
-  'packages.review.stepBuildHelp': 'Uma compilação bem-sucedida não prova que todas as páginas estão corretas. Confira a prévia depois.',
+  'packages.review.stepBuildHelp':
+    'Uma compilação bem-sucedida não prova que todas as páginas estão corretas. Confira a prévia depois. Se o seu site já estava quebrado, você escolhe se mantém a alteração.',
   'packages.review.stepConfig': 'Ele é ativado no astro.config, como mostrado abaixo.',
   'packages.review.stepRun': 'Isto é executado:',
   'packages.review.stepSave': 'Seu trabalho não salvo é salvo antes, como um ponto de salvamento.',

@@ -77,6 +77,16 @@ export const messages = {
   'packages.block.toolOld': '{manager} terlalu lama',
   'packages.block.workspace': 'Bagian dari workspace',
   'packages.block.workspaceHelp': 'Situs ini berbagi paketnya dengan situs lain dalam satu workspace. Ubah di sana, agar setiap situs diperiksa.',
+  'packages.broken.differentError': 'Kesalahan yang berbeda dari sebelumnya',
+  'packages.broken.differentErrorHelp': 'Dengan perubahan ini build berhenti pada kesalahan lain, jadi mungkin ada hal baru yang juga perlu diperbaiki.',
+  'packages.broken.keep': 'Pertahankan',
+  'packages.broken.question':
+    '{subject}: situs Anda tidak bisa dibangun dengan perubahan ini, dan tanpa perubahan ini juga tidak bisa. Tetap pertahankan perubahannya? Perubahan dikembalikan selagi Anda memutuskan.',
+  'packages.broken.sameError': 'Kesalahan yang sama seperti sebelumnya',
+  'packages.broken.sameErrorHelp': 'Perubahan ini tidak menyebabkan kesalahan tersebut, dan juga tidak memperbaikinya.',
+  'packages.broken.title': 'Situs Anda sudah rusak sebelum perubahan ini',
+  'packages.broken.waiting':
+    '{subject}: situs Anda sudah rusak sebelum perubahan ini, jadi perubahannya dikembalikan. Buka Paket untuk tetap mempertahankannya.',
   'packages.cancel': 'Batal',
   'packages.cancelButton': 'Batal',
   'packages.check.securityNone': 'Tidak ada masalah keamanan yang diketahui',
@@ -136,6 +146,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'Anda memakai versi terbaru.',
   'packages.done.brokenBefore': 'Situs Anda juga tidak bisa dibangun sebelum perubahan ini.',
   'packages.done.kept': '{subject}: selesai. Situs Anda masih bisa dibangun.',
+  'packages.done.keptBroken': '{subject}: dipertahankan. Situs Anda masih belum bisa dibangun.',
   'packages.done.recovery': '{subject} berhenti, dan file ini tidak bisa dikembalikan: {files}. Jalankan {manager} install di folder proyek.',
   'packages.done.restored': '{subject} tidak berhasil ({reason}), jadi semuanya dikembalikan.',
   'packages.done.reverted': '{subject}: selesai.',
@@ -259,6 +270,7 @@ export const messages = {
   'packages.help.usedIn':
     'File di proyek Anda yang memakai paket ini. Menghapus paket yang masih dipakai file Anda membuat situs gagal dibangun, jadi perubahan itu akan dikembalikan.',
   'packages.job.add': 'Menambahkan {name}',
+  'packages.job.keep': 'Mempertahankan perubahan pada {name}',
   'packages.job.redo': 'Mengulangi perubahan pada {name}',
   'packages.job.remove': 'Menghapus {name}',
   'packages.job.undo': 'Membatalkan perubahan pada {name}',
@@ -308,6 +320,7 @@ export const messages = {
   'packages.output.errorUnchanged': 'Situs Anda sudah memiliki kesalahan ini sebelum perubahan. Perbaiki dulu, lalu coba lagi perubahannya:',
   'packages.output.label': 'Output', // same
   'packages.output.show': 'Tampilkan output',
+  'packages.output.showError': 'Tampilkan kesalahannya saja',
   'packages.ownDescription': 'Deskripsi paket itu sendiri, seperti yang ditulis pembuatnya.',
   'packages.parts.missing': 'Tidak ditemukan di versi yang terpasang',
   'packages.parts.missingHelp':
@@ -341,7 +354,8 @@ export const messages = {
   'packages.review.snippet': 'Tambahkan ke astro.config',
   'packages.review.stepBack': 'Jika ada yang gagal, semuanya dikembalikan.',
   'packages.review.stepBuild': 'Situs Anda diuji-bangun, dan perubahan hanya dipertahankan jika berhasil dibangun.',
-  'packages.review.stepBuildHelp': 'Build yang lolos tidak membuktikan setiap halaman tampil benar. Periksa pratinjau sesudahnya.',
+  'packages.review.stepBuildHelp':
+    'Build yang lolos tidak membuktikan setiap halaman tampil benar. Periksa pratinjau sesudahnya. Jika situs Anda sudah rusak sebelumnya, Anda yang memilih apakah perubahan dipertahankan.',
   'packages.review.stepConfig': 'Paket diaktifkan di astro.config, seperti ditunjukkan di bawah.',
   'packages.review.stepRun': 'Ini menjalankan:',
   'packages.review.stepSave': 'Pekerjaan Anda yang belum disimpan disimpan lebih dulu, sebagai satu titik simpan.',
