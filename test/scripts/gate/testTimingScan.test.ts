@@ -22,6 +22,7 @@ import {
   TEST_TIMING_ALLOWLIST,
   TEST_TIMING_LIMITS,
   testTimingDueNotice,
+  testTimingJudgedDay,
   testTimingTreeDay,
 } from '#dist/scripts/gate/testTimingScan.js';
 import type { TestTimingFinding } from '#dist/scripts/gate/testTimingScan.js';
@@ -150,6 +151,18 @@ test('expiry is judged on the day HEAD was committed: a commit keeps its verdict
   writeFileSync(allowlist, `${text}\n`);
   assert.equal(testTimingTreeDay(root, '2027-02-02'), '2027-02-02', 'an allowlist being edited is judged today');
   assert.throws(() => testTimingTreeDay(folder, '2027-01-19'), /test-timing: git status .* failed in .*the day to judge expiry on is unknown/);
+});
+
+test('a machine of our own meets an expiry a week before CI can, whatever day its commit carries', () => {
+  const found = new Map([[ENTRY.file, sites(2)]]);
+  const text = JSON.stringify({ entries: [ENTRY] }); // Expires 2027-01-19.
+  const expiredOn = (place: 'ci' | 'local', treeDay: string, today: string): boolean =>
+    judgeTestTiming(found, text, testTimingJudgedDay({ place, treeDay, today })).problems.some((problem) => problem.includes('expired on 2027-01-19'));
+  assert.equal(expiredOn('local', '2027-01-10', '2027-01-12'), false, 'seven days before it');
+  assert.equal(expiredOn('local', '2027-01-10', '2027-01-13'), true, 'six days before it');
+  assert.equal(expiredOn('ci', '2027-01-19', '2027-03-01'), false, 'CI keeps the verdict of the commit’s own day');
+  assert.equal(expiredOn('ci', '2027-01-20', '2027-01-20'), true);
+  assert.throws(() => testTimingJudgedDay({ place: 'local', treeDay: '2027-01-10', today: 'today' }), /YYYY-MM-DD day/);
 });
 
 test('entries due within the notice window are announced by day, and never fail', () => {

@@ -46,6 +46,7 @@ import {
 import { repositoryRoot } from '../lib/repoRoot';
 import { discoverTestFiles, selectSuites, startsElectron, suitesFor, suitesInTier, type Suite } from './testDiscovery';
 import { flushAndExit } from './flushExit';
+import { TEST_TIMING_WARNING } from './testTimingScan';
 import { judgeQuarantine } from './quarantine';
 import { gateVersion, markerFolder, workingTreeHash, writeMarker } from './gateMarker';
 import { parseShard, suitesInShard, type Shard } from './testShard';
@@ -347,6 +348,7 @@ const report = (outcome: TestOutcome): void => {
 };
 // Every check's output is shown (lint warnings included); any failure stops the
 // gate before the tests, as a failed build does.
+let expiryNotices: readonly string[] = [];
 async function runStaticChecks(): Promise<void> {
   const chosen = checksFor(checksPart);
   const options = { cwd: root, environment, jobs: Math.min(jobs, chosen.length) };
@@ -355,6 +357,8 @@ async function runStaticChecks(): Promise<void> {
     console.log(`\n[gate] ${outcome.name} ${outcome.passed ? 'done' : 'FAILED'} in ${seconds}s`);
     console.log(outcome.output);
   });
+  // Kept for the last lines (summarize): said only here, a date to come is thousands of lines up when the run ends.
+  expiryNotices = outcomes.flatMap((outcome) => outcome.output.split('\n').filter((line) => line.startsWith(TEST_TIMING_WARNING)));
   const failures = outcomes.filter((outcome) => !outcome.passed);
   if (failures.length > 0) {
     console.error(`\nStatic gate failed: ${failures.map((outcome) => outcome.name).join(', ')}`);
@@ -455,6 +459,9 @@ function summarize(outcomes: readonly TestOutcome[]): void {
   const durationSeconds = ((Date.now() - startedMs) / 1000).toFixed(1);
   const passed = names.length - failed.length;
   console.log(`\n${passed}/${names.length} test suites passed in ${durationSeconds}s.`);
+  for (const notice of expiryNotices) {
+    console.warn(notice);
+  }
   if (failed.length > 0) {
     console.error(`Failed: ${failed.join(', ')}`);
   }

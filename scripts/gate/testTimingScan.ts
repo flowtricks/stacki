@@ -39,6 +39,10 @@
 // night after it, with nobody there to act. Now a commit keeps its verdict for good, and the first
 // commit made after an expiry fails at its author's push. The scan names what is due within
 // `noticeDaysMax` days (testTimingDueNotice) so the date is seen coming.
+//
+// A run on a person's machine judges `localLeadDays` ahead of the clock, CI on the commit's day alone. Without the lead
+// the night could still be first: the push skips the gate for a tree it has already passed, so a gate run before the
+// date and a commit made after it reached GitHub with nobody told.
 
 import childProcess = require('node:child_process');
 import fs = require('node:fs');
@@ -51,6 +55,8 @@ export const TEST_TIMING_LIMITS = {
   daysMax: 190,
   // How far ahead an expiry is announced: long enough to fix a batch of files before it stops a push.
   noticeDaysMax: 30,
+  // How long before CI a local run refuses an expired entry: longer than a gate's pass is kept before it is pushed.
+  localLeadDays: 7,
   noticeFilesPerDayMax: 10,
   textCharsMax: 500,
   fileCharsMax: 1024 * 1024,
@@ -278,7 +284,7 @@ export function testTimingDueNotice(allowlistText: string, today: string): reado
     .map(([expires, files]) => {
       const shown = files.slice(0, TEST_TIMING_LIMITS.noticeFilesPerDayMax);
       const more = files.length > shown.length ? `\n    and ${files.length - shown.length} more` : '';
-      return `${files.length} entr${files.length === 1 ? 'y expires' : 'ies expire'} on ${expires}; a commit made after that day cannot be pushed until they are fixed:\n    ${shown.join('\n    ')}${more}`;
+      return `${files.length} entr${files.length === 1 ? 'y expires' : 'ies expire'} on ${expires}; the gate fails on this machine from ${TEST_TIMING_LIMITS.localLeadDays} days before it until they are fixed:\n    ${shown.join('\n    ')}${more}`;
     });
 }
 
@@ -365,6 +371,18 @@ export function testTimingTreeDay(root: string, today: string): string {
   return new Date(seconds * 1000).toISOString().slice(0, 10);
 }
 
+/** The day expiry is judged on: the tree's own in CI, and `localLeadDays` past the clock on a person's machine. Pure. */
+export function testTimingJudgedDay(run: { readonly place: 'ci' | 'local'; readonly treeDay: string; readonly today: string }): string {
+  if (run.place === 'ci') {
+    return run.treeDay;
+  }
+  const today = dayNumber(run.today);
+  if (today === undefined) {
+    throw new Error('Assertion failed: testTimingJudgedDay takes today as a YYYY-MM-DD day');
+  }
+  return new Date((today + TEST_TIMING_LIMITS.localLeadDays) * DAY_MS).toISOString().slice(0, 10);
+}
+
 /** Scan the repository's test files. */
 export function measureTestTiming(root: string): ReadonlyMap<string, readonly TestTimingFinding[]> {
   const found = new Map<string, readonly TestTimingFinding[]>();
@@ -376,6 +394,9 @@ export function measureTestTiming(root: string): ReadonlyMap<string, readonly Te
   }
   return found;
 }
+
+/** Starts each notice of an expiry to come; the gate repeats these lines at its end (runTests.ts). */
+export const TEST_TIMING_WARNING = 'test-timing: WARNING:';
 
 export const TEST_TIMING_ALLOWLIST = path.join('scripts', 'gate', 'testTimingAllowlist.json');
 
@@ -400,9 +421,10 @@ function main(): void {
   const allowlistPath = path.join(root, TEST_TIMING_ALLOWLIST);
   const allowlistText = fs.existsSync(allowlistPath) ? fs.readFileSync(allowlistPath, 'utf8') : '{"entries":[]}';
   const today = new Date().toISOString().slice(0, 10);
-  const verdict = judgeTestTiming(found, allowlistText, testTimingTreeDay(root, today));
+  const place = process.env['CI'] === 'true' ? 'ci' : 'local';
+  const verdict = judgeTestTiming(found, allowlistText, testTimingJudgedDay({ place, treeDay: testTimingTreeDay(root, today), today }));
   for (const notice of testTimingDueNotice(allowlistText, today)) {
-    console.warn(`test-timing: WARNING: ${notice}`);
+    console.warn(`${TEST_TIMING_WARNING} ${notice}`);
   }
   for (const note of verdict.lowerable) {
     console.log(`test-timing: ${note}`);

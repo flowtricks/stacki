@@ -62,7 +62,10 @@ same fix: wait on the phase.
 reason, the day it was added and its expiry (at most 190 days). The gate fails when a file has more
 sites than its entry, when a file has no entry, or when an entry has expired. Expiry is judged on the day HEAD
 was committed, not on the clock, so an unchanged commit never turns red overnight (it did on 2026-12-20): the first
-commit made after the date fails at its push. The gate warns 30 days ahead, naming the entries due. It also fails on a malformed entry.
+commit made after the date fails at its push. A run on a person's machine judges 7 days ahead of the clock
+(`localLeadDays`), so the date is met there first, never by the night: the push skips the gate for a tree it already passed,
+and a commit made just after the date used to reach GitHub that way. The gate warns 30 days ahead, naming the entries due,
+where the check runs and again in the run's last lines. It also fails on a malformed entry.
 Fewer sites than the entry are reported, so the entry can be lowered. Refresh on purpose with
 `node dist/scripts/gate/testTimingScan.js --baseline` (it prints the current counts).
 
