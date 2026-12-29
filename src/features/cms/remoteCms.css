@@ -891,13 +891,17 @@
     order: 1;
     flex: 1 1 100%;
     width: auto;
+    /* A stated height, not the font's line and some padding: Windows' font has a taller line than macOS's, and the table
+       view (cmsTable.css) allows for this height to draw its empty card in the same place. */
+    height: 34px;
   }
   /* An open item takes the whole screen; its back button returns to the list. */
   .cms-view:has(> .remote-cms-item) > .cms-items {
     display: none;
   }
   .remote-cms-search input {
-    padding: 8px 0;
+    align-self: stretch;
+    padding: 0;
     /* 16px keeps iOS from zooming the page when the search is focused. */
     font-size: 16px;
   }

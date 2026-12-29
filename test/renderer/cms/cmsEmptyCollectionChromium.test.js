@@ -93,6 +93,23 @@ window.look = {
   choose(name) {
     document.querySelectorAll('.cms-items-view-toggle button')[name === 'table' ? 1 : 0].click();
   },
+  // How tall one line of the app's font is at the size a narrow window's search uses.
+  lineHeight() {
+    const line = document.createElement('div');
+    line.style.cssText = 'position:absolute;visibility:hidden;font-size:16px;line-height:normal';
+    line.textContent = 'Search';
+    document.body.append(line);
+    const { height } = line.getBoundingClientRect();
+    line.remove();
+    return height;
+  },
+  // A font of the computer's own, with lines taller than any platform's own font draws.
+  tallFont() {
+    const style = document.createElement('style');
+    style.id = 'tall-font';
+    style.textContent = "@font-face { font-family: TallLines; src: local('Arial'), local('Liberation Sans'), local('DejaVu Sans'), local('Segoe UI'); ascent-override: 115%; descent-override: 30%; line-gap-override: 0%; } :root { --font: TallLines, sans-serif; }";
+    document.head.append(style);
+  },
   search(words) {
     const input = document.querySelector('.cms-table-search input, .remote-cms-search input');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, words);
@@ -184,6 +201,20 @@ app.whenReady().then(async () => {
     await choose('table');
     out.sizes['touch ' + at.name] = { list, table: await js('look.card()') };
   }
+  // The same by touch in a font with taller lines: a 16px line is 18px tall in macOS's font, 21px in Windows' Segoe UI
+  // and 23px in this one, so a height that follows the font gives itself away on every platform.
+  out.lineHeights = [await js('look.lineHeight()')];
+  await js('look.tallFont()');
+  await drawn('the taller font', "document.fonts.check('16px TallLines') && look.lineHeight() > " + out.lineHeights[0]);
+  out.lineHeights.push(await js('look.lineHeight()'));
+  for (const at of SIZES.filter(({ width }) => width > 600)) {
+    await size(at);
+    await choose('list');
+    const list = await js('look.card()');
+    await choose('table');
+    out.sizes['touch, taller lines, ' + at.name] = { list, table: await js('look.card()') };
+  }
+  await js("document.getElementById('tall-font').remove()");
   await touch(false);
   await drawn('a mouse again', "!matchMedia('(pointer: coarse)').matches");
   await size(SIZES[1]);
@@ -231,6 +262,7 @@ function checkAll(out) {
   for (const [name, views] of Object.entries(out.sizes)) {
     checkSameCard(name, views);
   }
+  check('the taller font did draw taller lines', out.lineHeights[1] > out.lineHeights[0] + 1, JSON.stringify(out.lineHeights));
   const { list } = out.sizes.wide;
   check('the card names the collection and offers the first item', /^No products yet/.test(list.words) && list.button, list.words);
   check('sideways: the table did scroll', out.sideways.scrolled > 0, JSON.stringify(out.sideways));
