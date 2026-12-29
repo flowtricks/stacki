@@ -69,7 +69,7 @@ test('a new site can be created with npm, pnpm or bun, and nothing else yet', ()
 
 test('each package manager installs dependencies with its own command', () => {
   assert.deepEqual(installArguments('npm'), ['install', '--no-audit', '--no-fund']);
-  assert.deepEqual(installArguments('pnpm'), ['install', '--config.strict-dep-builds=false']);
+  assert.deepEqual(installArguments('pnpm'), ['install', '--no-frozen-lockfile', '--config.strict-dep-builds=false']);
   assert.deepEqual(installArguments('yarn'), ['install']);
   assert.deepEqual(installArguments('bun'), ['install']);
 });
@@ -117,8 +117,8 @@ test('on Windows a package manager named bare is started through the shell, and 
   }
 });
 
-test('Bun runs the scaffolder itself; every other manager goes through npm', () => {
-  assert.deepEqual(PACKAGE_MANAGERS.map(scaffolderManager), ['npm', 'npm', 'npm', 'bun']);
+test('every manager offered for a new site runs the scaffolder itself; Yarn goes through npm', () => {
+  assert.deepEqual(PACKAGE_MANAGERS.map(scaffolderManager), ['npm', 'pnpm', 'npm', 'bun']);
 });
 
 // Goal: a Bun site on Windows can add its deploy tool. Method: resolve the command as Windows would; the other

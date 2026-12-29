@@ -120,7 +120,7 @@ test('a missing install starts once, with the project manager and the new-site f
   assert.equal(installs.ensure(projectPath).kind, 'installing');
   const joined = installs.install(projectPath);
   assert.equal(fake.runs.length, 1);
-  assert.deepEqual(fake.runs[0].argumentsList, ['install', '--config.strict-dep-builds=false']);
+  assert.deepEqual(fake.runs[0].argumentsList, ['install', '--no-frozen-lockfile', '--config.strict-dep-builds=false']);
   assert.equal(installs.output(projectPath).running, true);
   assert.match(installs.output(projectPath).log, /> pnpm install[\s\S]*progress line/);
   check.current = { kind: 'ready' };

@@ -13,12 +13,16 @@ import { parsePackageManagerField, type PackageManager } from '../../shared/prop
 export const PNPM_TOLERATE_IGNORED_BUILDS = '--config.strict-dep-builds=false';
 
 // Installs a project's dependencies with its own manager.
+//
+// pnpm: Stacki's runner sets CI, and with CI set pnpm refuses to install a project whose lockfile is behind its
+// package.json (ERR_PNPM_OUTDATED_LOCKFILE), which is what a `git pull` or an edited package.json leaves. The other
+// managers bring the lockfile up to date, as pnpm does in a terminal, so it is told to.
 export function installArguments(manager: PackageManager): readonly string[] {
   switch (manager) {
     case 'npm':
       return ['install', '--no-audit', '--no-fund'];
     case 'pnpm':
-      return ['install', PNPM_TOLERATE_IGNORED_BUILDS];
+      return ['install', '--no-frozen-lockfile', PNPM_TOLERATE_IGNORED_BUILDS];
     case 'yarn':
     case 'bun':
       return ['install'];

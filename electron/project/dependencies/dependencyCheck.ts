@@ -3,9 +3,9 @@
 //
 // The check is cheap on purpose, since it runs on every open: each direct dependency (`dependencies` and
 // `devDependencies`) must have its folder with a package.json in a node_modules the project installs to (the project,
-// or its workspace's root, electron/lib/installFolders.ts). With an npm lockfile, the version installed must also be
-// the version locked, which is what a pulled lockfile changes. pnpm, Yarn and Bun lockfiles are not parsed: their
-// formats differ per version, and a missing package is what a stale install of theirs shows first.
+// or its workspace's root, electron/lib/installFolders.ts). With an npm, pnpm or Bun lockfile, the version installed
+// must also be the version locked, which is what a pulled lockfile changes (lockedVersions.ts reads the last two). Yarn's
+// lockfiles are not parsed: a missing package is what a stale install of Yarn's shows first.
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
@@ -13,6 +13,7 @@ import { toRecord } from '../../../shared/core/record';
 import type { DependencyNeed } from '../../../shared/ipc/dependencyInstall';
 import type { PackageManager } from '../../../shared/properties/packageManager';
 import { installFolders, usesYarnPlugAndPlay } from '../../lib/installFolders';
+import { bunLockedVersions, pnpmLockedVersions, type LockedQuery } from './lockedVersions';
 
 export const DEPENDENCY_CHECK_LIMITS = {
   /** Direct dependencies looked at; a manifest with more is checked by its first ones. */
@@ -39,13 +40,15 @@ export function checkDependencies(projectPath: string, manager: PackageManager):
     return { kind: 'ready' };
   }
   const names = directDependencies(manifest);
-  const folders = installFolders(projectPath).map((folder) => path.join(folder, 'node_modules'));
+  const installs = installFolders(projectPath);
+  const folders = installs.map((folder) => path.join(folder, 'node_modules'));
   if (names.length > 0 && !folders.some((folder) => fs.existsSync(folder))) {
     const first = names[0];
     assert(first !== undefined, 'checkDependencies: a non-empty list has a first name');
     return { kind: 'needs-install', need: 'missing', first };
   }
-  const locked = manager === 'npm' ? lockedVersions(projectPath) : undefined;
+  const projectName = typeof manifest['name'] === 'string' ? manifest['name'] : undefined;
+  const locked = lockedVersions(manager, { projectPath: path.resolve(projectPath), folders: installs, projectName, names });
   for (const name of names) {
     const installed = installedVersion(folders, name);
     if (installed === undefined) {
@@ -53,7 +56,7 @@ export function checkDependencies(projectPath: string, manager: PackageManager):
     }
     const wanted = locked?.get(name);
     if (wanted !== undefined) {
-      if (wanted !== installed) {
+      if (wanted !== installed && !(manager === 'bun' && leftoverCopy(folders, name, wanted))) {
         return { kind: 'needs-install', need: 'outdated', first: name };
       }
     }
@@ -80,6 +83,12 @@ export function directDependencies(manifest: Readonly<Record<string, unknown>>):
   return [...names];
 }
 
+// Bun leaves a workspace member's own copy behind when the member goes back to the version the root shares, and then
+// says there is nothing to change. An install would not remove it, so it would be asked for on every open.
+function leftoverCopy(folders: readonly string[], name: string, wanted: string): boolean {
+  return folders.slice(1).some((folder) => installedVersion([folder], name) === wanted);
+}
+
 // A name that is a folder inside node_modules, never a path out of it.
 function validPackageName(name: string): boolean {
   return /^(@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*$/i.test(name) && !name.includes('..');
@@ -97,9 +106,26 @@ function installedVersion(folders: readonly string[], name: string): string | un
   return undefined;
 }
 
+function lockedVersions(manager: PackageManager, query: LockedQuery): ReadonlyMap<string, string> | undefined {
+  switch (manager) {
+    case 'npm':
+      return npmLockedVersions(query.projectPath);
+    case 'pnpm':
+      return pnpmLockedVersions(query);
+    case 'bun':
+      return bunLockedVersions(query);
+    case 'yarn':
+      return undefined;
+    default: {
+      const exhaustive: never = manager;
+      return exhaustive;
+    }
+  }
+}
+
 // An npm lockfile, v2 or v3, says `packages["node_modules/<name>"].version`. A v1 lockfile, a link or a missing version is not
 // compared, so only a real difference asks for an install.
-function lockedVersions(projectPath: string): ReadonlyMap<string, string> | undefined {
+function npmLockedVersions(projectPath: string): ReadonlyMap<string, string> | undefined {
   const lockfile = readJsonRecord(path.join(projectPath, 'package-lock.json'), DEPENDENCY_CHECK_LIMITS.lockfileBytesMax);
   const packages = toRecord(lockfile?.['packages']);
   if (packages === undefined) {
