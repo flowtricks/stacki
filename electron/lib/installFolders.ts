@@ -73,18 +73,16 @@ export function astroManifestPath(projectPath: string, homePath: string = os.hom
 
 /** The version of `name` this project runs: its own copy, or its workspace's. Undefined when it is not installed or not readable. */
 export function installedPackageVersion(projectPath: string, name: string, homePath: string = os.homedir()): string | undefined {
-  for (const folder of installFolders(projectPath, homePath)) {
-    const manifest = path.join(folder, 'node_modules', ...name.split('/'), 'package.json');
-    if (fs.existsSync(manifest)) {
-      try {
-        const version = parseRecord(readJson(manifest))['version'];
-        return typeof version === 'string' ? version : undefined;
-      } catch {
-        return undefined;
-      }
-    }
+  const folder = installedPackageFolder(projectPath, name, homePath);
+  if (folder === undefined) {
+    return undefined;
   }
-  return undefined;
+  try {
+    const version = parseRecord(readJson(path.join(folder, 'package.json')))['version'];
+    return typeof version === 'string' ? version : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Whether the packages for this project were installed by Yarn Plug'n'Play, which leaves no node_modules to run from. */

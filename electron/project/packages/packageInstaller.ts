@@ -16,14 +16,14 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
-import { packageManagerLabel, type PackageManager } from '../../../shared/properties/packageManager';
+import { LOCKFILES_BY_MANAGER, packageManagerLabel, type PackageManager } from '../../../shared/properties/packageManager';
 import type { FailureReason, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { installFolders } from '../../lib/installFolders';
 import { checkBunCanStart, settleBunRun, type BunRun } from './bunInstall';
 import { bunEntries, forgetStoreCopies, removeBunStrays } from './bunModules';
 import { BUN_SETTINGS_FILE, withoutSecrets } from './bunProject';
-import { BUN_LOCKFILES, LOCKFILE_NAMES } from './lockfiles';
+import { LOCKFILE_NAMES } from './lockfiles';
 import { isModernYarn, managerCommand, PNPM_AGREEMENT_CHECK, type ManagerAction, type ManagerCommand } from './packageCommands';
 import { forgetPnpmRecords, moduleEntries, removeStrayEntries } from './pnpmModules';
 import { needsFreshModules, PNPM_WORKSPACE_FILE, readPnpmProject } from './pnpmProject';
@@ -79,7 +79,7 @@ export function takeSnapshot(root: string, homePath: string = os.homedir()): Sna
   const files: KeptFile[] = [];
   let total = 0;
   const folders = installFolders(root, homePath);
-  const usesBun = folders.some((folder) => BUN_LOCKFILES.some((name) => fs.existsSync(path.join(folder, name))));
+  const usesBun = folders.some((folder) => LOCKFILES_BY_MANAGER.bun.some((name) => fs.existsSync(path.join(folder, name))));
   // Bun's settings are kept only where Bun installs: an undo is refused when a kept file changed since.
   const names = usesBun ? [...MANIFEST_NAMES, BUN_SETTINGS_FILE] : MANIFEST_NAMES;
   for (const folder of folders) {

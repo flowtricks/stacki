@@ -13,8 +13,6 @@ import { parseVersion } from '../../../shared/properties/packages/semver';
 
 export const LOCKFILE_NAMES = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'] as const;
 export type LockfileName = (typeof LOCKFILE_NAMES)[number];
-/** Bun's: the text one first, which Bun reads when both are there. */
-export const BUN_LOCKFILES = ['bun.lock', 'bun.lockb'] as const satisfies readonly LockfileName[];
 
 export interface LockedPackage {
   readonly name: string;

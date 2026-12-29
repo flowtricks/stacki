@@ -11,7 +11,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
-import { BUN_LOCKFILES, readLockfile, type LockfileRead } from './lockfiles';
+import { LOCKFILES_BY_MANAGER } from '../../../shared/properties/packageManager';
+import { readLockfile, type LockfileRead } from './lockfiles';
 import { settledManifest } from './manifestPreview';
 import { BUN_AGREEMENT_CHECK, commandText, type ManagerCommand } from './packageCommands';
 
@@ -30,7 +31,7 @@ type Settled = 'as-written' | 'trust-removed';
 
 /** Rejects when this Bun cannot run, or cannot read the project's lockfile. Nothing is changed. */
 export async function checkBunCanStart(run: BunRun): Promise<void> {
-  if (!BUN_LOCKFILES.some((name) => fs.existsSync(path.join(run.root, name)))) {
+  if (!LOCKFILES_BY_MANAGER.bun.some((name) => fs.existsSync(path.join(run.root, name)))) {
     return; // No lockfile here: Bun makes one.
   }
   run.onLog(`> ${commandText(BUN_AGREEMENT_CHECK)}\n`);
@@ -121,7 +122,7 @@ export async function settleBunRun(run: BunRun, before: { readonly manifest: str
       );
     }
   }
-  if (BUN_LOCKFILES.some((name) => fs.existsSync(path.join(run.root, name)))) {
+  if (LOCKFILES_BY_MANAGER.bun.some((name) => fs.existsSync(path.join(run.root, name)))) {
     run.onLog(`\n> ${commandText(BUN_AGREEMENT_CHECK)}\n`);
     await run.run(BUN_AGREEMENT_CHECK);
   }

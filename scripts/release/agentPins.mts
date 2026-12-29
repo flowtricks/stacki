@@ -18,6 +18,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { assert } from '../policy/assert.mts';
+import { downloadText, newestOnNpm } from './npmLatest.mts';
 import { systemHttpFetcher, type HttpFetcher } from './releaseCommands.mts';
 import { parseJson, readList, readRecord, readString } from './releaseJson.mts';
 import { fail, ok, type Result } from './releaseResult.mts';
@@ -102,35 +103,20 @@ export function codexModels(text: string): Result<readonly string[]> {
   return ok(names);
 }
 
-async function body(fetcher: HttpFetcher, url: string): Promise<Result<string>> {
-  const answer = await fetcher({ url, method: 'GET', redirect: 'follow' });
-  if (!answer.ok) {
-    return answer;
-  }
-  return answer.value.status === 200 ? ok(answer.value.body) : fail('http-status', `${url}: answered ${answer.value.status}`);
-}
-
-async function newestOnNpm(fetcher: HttpFetcher, packageName: string): Promise<Result<string>> {
-  const text = await body(fetcher, `https://registry.npmjs.org/${packageName}/latest`);
-  const parsed = text.ok ? parseJson(text.value, packageName) : text;
-  const record = parsed.ok ? readRecord(parsed.value, packageName) : parsed;
-  return record.ok ? readString(record.value, 'version', packageName) : record;
-}
-
 const codexModelsURL = (version: string): string =>
   `https://raw.githubusercontent.com/openai/codex/rust-v${version}/codex-rs/models-manager/models.json`;
 
 /** The models a CLI newer than the pin's minimum lists and the minimum does not. */
 async function missingModels(fetcher: HttpFetcher, pin: AgentPin): Promise<Result<readonly string[]>> {
   if (pin.agent === 'claude') {
-    const changelog = await body(fetcher, CLAUDE_CHANGELOG_URL);
+    const changelog = await downloadText(fetcher, CLAUDE_CHANGELOG_URL);
     return changelog.ok ? ok(claudeModelsAfter(changelog.value, pin.cliVersionMin)) : changelog;
   }
   const newest = await newestOnNpm(fetcher, CODEX_PACKAGE);
   if (!newest.ok) {
     return newest;
   }
-  const texts = await Promise.all([body(fetcher, codexModelsURL(newest.value)), body(fetcher, codexModelsURL(pin.cliVersionMin))]);
+  const texts = await Promise.all([downloadText(fetcher, codexModelsURL(newest.value)), downloadText(fetcher, codexModelsURL(pin.cliVersionMin))]);
   const [now, then] = texts.map((text) => (text.ok ? codexModels(text.value) : text));
   assert(now !== undefined, 'agentPins: the newest list was asked for');
   assert(then !== undefined, 'agentPins: the minimum list was asked for');

@@ -13,22 +13,12 @@
 
 import { pathToFileURL } from 'node:url';
 import { TESTED_MAJORS } from '../../shared/properties/packages/testedMajors.ts';
+import { newestOnNpm } from './npmLatest.mts';
 import { systemHttpFetcher, type HttpFetcher } from './releaseCommands.mts';
-import { parseJson, readRecord, readString } from './releaseJson.mts';
 import { fail, ok, type Result } from './releaseResult.mts';
 
 async function newestMajorOnNpm(fetcher: HttpFetcher, name: string): Promise<Result<{ readonly version: string; readonly major: number }>> {
-  const url = `https://registry.npmjs.org/${name}/latest`;
-  const answer = await fetcher({ url, method: 'GET', redirect: 'follow' });
-  if (!answer.ok) {
-    return answer;
-  }
-  if (answer.value.status !== 200) {
-    return fail('http-status', `${url}: answered ${answer.value.status}`);
-  }
-  const parsed = parseJson(answer.value.body, name);
-  const record = parsed.ok ? readRecord(parsed.value, name) : parsed;
-  const version = record.ok ? readString(record.value, 'version', name) : record;
+  const version = await newestOnNpm(fetcher, name);
   if (!version.ok) {
     return version;
   }
