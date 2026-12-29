@@ -106,8 +106,8 @@ Windows and Linux the mode's window has not been driven by a test.
 
 Where the systems differ: only macOS clones `node_modules` in one call (elsewhere it is copied, which is slower and
 cannot be cancelled until it ends). On Windows a folder linked inside the project is copied as a junction; a file
-linked inside it needs the right to make symbolic links, without which the mode says the copy failed; and a
-`node_modules` whose top-level entries are junctions with whole paths (pnpm) is refused as linking outside the copy.
+linked inside it needs the right to make symbolic links, without which the mode says the copy failed. Package links
+(pnpm, Bun's isolated linker) are junctions with whole paths there, so they are made again to name the copy's own.
 
 ## Stopping what a crash left running
 
@@ -138,8 +138,10 @@ and main refuses to begin a session.
 
 - **The copy is elsewhere.** `electron/handlers/designMode/designSandbox.ts` copies the project to
   `<user data>/design-sandboxes/<id>/` (on macOS `~/Library/Application Support/Stacki/`), folders mode 0700, with
-  the top-level node_modules cloned copy-on-write in one call. Dependency, build, cache and worktree folders are skipped
-  at every depth; a preflight with hard bounds refuses a project too large, naming its largest folder, before
+  the top-level node_modules cloned copy-on-write in one call. A site in a workspace is copied as deep as it sits
+  there, below a clone of the root's node_modules (`electron/handlers/designMode/designModules.ts`); a package of its
+  own that is really anywhere else, a sibling project of the workspace included, refuses the copy.
+  Dependency, build, cache and worktree folders are skipped at every depth; a preflight with hard bounds refuses a project too large, naming its largest folder, before
   anything is copied; the walk and the copy are asynchronous and can be cancelled. The project itself is the
   original the frames are compared with (read only), so nothing is copied twice. A project that links outside itself is refused, because a write through such a
   link would leave the copy.
@@ -218,7 +220,7 @@ byte-identical afterwards.
      `src/features/structure/unlinkMenu.ts` and `src/features/style/model/inlineDefault.ts` entries.
    - `test/shared/ipc/ipcPayloads.test.ts`: the `'design:session'` sample.
    - `test/electron/app/mainBoundaries.test.ts`: the Design mode comment line, and the channel count one lower (it counts `design:session`).
-   - `test/electron/documents/singleWriter.test.ts`: the comment and the four `electron/handlers/designMode/` entries.
+   - `test/electron/documents/singleWriter.test.ts`: the comment and the five `electron/handlers/designMode/` entries.
    - `scripts/gate/testSuites.ts`: the comments and the six `test/renderer/app/designMode/` soak entries (four run alone; all six run in the nightly tier).
 3. Optionally delete `design-drafts/` (and `design-sandboxes/`, which is empty unless the app crashed during a
    session) from Stacki's user data folder: once the feature is gone nothing reads or sweeps them.

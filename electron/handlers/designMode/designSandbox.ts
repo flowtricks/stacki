@@ -7,20 +7,21 @@
 //
 // What: one copy, `site/<project name>/`, which the window opens and every panel writes to. Only what the preview
 // renders is copied: dependency, build, cache and history folders are skipped at every depth (DESIGN_SKIPPED_NAMES),
-// so a project that holds a second app with its own node_modules costs nothing for it. The project's own top-level
-// node_modules is cloned in one call (`cp -c`, copy-on-write on macOS: seconds, and no disk until a file changes;
-// Windows and Linux copy it file by file, copy-on-write where the file system can),
-// because Astro resolves packages by walking up from the project; a symlinked one would let the dev server write its
-// caches into the project's own. The project itself stands as the original the frames are compared with (read only,
-// never written: the fence refuses it), so nothing is copied twice.
+// so a project that holds a second app with its own node_modules costs nothing for it. The packages the project runs
+// on are copied too (designModules.ts): its own node_modules and, in a workspace, the root's, with the copy as deep
+// below it as the project is. Each is cloned in one call (`cp -c`, copy-on-write on macOS: seconds, and no disk until
+// a file changes; Windows and Linux copy it file by file, copy-on-write where the file system can), because Astro
+// resolves packages by walking up from the project; a symlinked one would let the dev server write its caches into
+// the project's own. The project itself stands as the original the frames are compared with (read only, never
+// written: the fence refuses it), so nothing is copied twice.
 //
 // How: a preflight walks the project first, with hard bounds on files, bytes and time (DESIGN_SANDBOX_LIMITS), and
 // refuses at once, naming the largest folder, before anything is copied. The walk and the copy are asynchronous with
 // a bounded number of operations in flight, so the main process keeps answering the window, and both stop when the
 // person cancels.
 //
-// A project whose files link outside it (a symlink to another folder, a node_modules that lives in a parent folder)
-// is refused: the copy could not be sealed, because a write through such a link would land outside it.
+// A project whose files link outside it (a symlink to another folder, a package that is neither its own nor its
+// workspace's install) is refused: the copy could not be sealed, because a write through such a link would land outside it.
 //
 // Lifetime: removed when the mode ends, when the app quits, and, for a copy a crash left behind, the next time the
 // app starts (`sweepSandboxes`), along with any dev server still running from it (designLeftovers.ts), so the `.env`
@@ -33,6 +34,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { isPathWithin } from '../../lib/platform';
 import { stopServersIn, type StopOutcome } from './designLeftovers';
+import { INSTALL_FOLDERS_MAX } from '../../lib/installFolders';
+import { copyModules, inBatches, inCopy, modulesSealed, planModules, type ModulesPlan } from './designModules';
 import type { DesignEnterRefusal } from '../../../shared/ipc/designSession';
 
 export const DESIGN_SANDBOX_LIMITS = {
@@ -43,10 +46,6 @@ export const DESIGN_SANDBOX_LIMITS = {
   preflightMsMax: 8_000,
   /** Folders deep, below the project. */
   walkDepthMax: 64,
-  /** File system operations in flight at once, during the walk and the copy. */
-  operationsInFlightMax: 16,
-  /** How long cloning node_modules may take. */
-  cloneTimeoutMs: 300_000,
   /** Sandboxes swept at once; more is a leak, not a session. */
   sandboxesMax: 64,
   /** Retries of a delete the system refuses for the moment (a locked file), waiting longer each time: 3 s in all. */
@@ -137,10 +136,9 @@ export async function createSandbox(input: {
 }): Promise<SandboxResult> {
   const realRoot = await fs.promises.realpath(input.realRoot);
   const cancel = input.cancel ?? { cancelled: () => false };
-  const astro = await linkTarget(path.join(realRoot, 'node_modules', 'astro'));
-  if (astro === undefined || !isPathWithin(realRoot, astro) || !fs.existsSync(path.join(astro, 'package.json'))) {
-    // Its packages are installed in a folder above it (a workspace), which a copy elsewhere cannot reach. A pnpm or an
-    // isolated Bun workspace has relative links to them here, which lead nowhere from the copy.
+  // Its own packages, or its workspace's; a package that is anywhere else cannot be sealed in.
+  const modules = await planModules(realRoot);
+  if (modules === 'outside-link') {
     return { ok: false, reason: 'outside-link' };
   }
   // Nothing is made before the preflight answers: a refusal leaves no trace.
@@ -152,12 +150,14 @@ export async function createSandbox(input: {
   ensurePrivateDirectory(parent);
   const root = path.join(parent, randomUUID());
   ensurePrivateDirectory(root);
-  if (isPathWithin(realRoot, fs.realpathSync.native(root))) {
+  if (isPathWithin(modules.top, fs.realpathSync.native(root))) {
     throw new Error('Assertion failed: createSandbox: the sandbox is outside the project');
   }
   // The copy keeps the project's folder name, so the window's title and project menu name the person's site.
-  const live = path.join(root, 'site', path.basename(realRoot));
-  const outcome = await fillSandbox({ realRoot, live, entries: plan.entries, cancel });
+  // A site in a workspace sits in the copy as deep as it does there, so its packages above it are found the same way.
+  const copyTop = path.join(root, 'site', path.basename(modules.top));
+  const live = inCopy(modules, copyTop, realRoot);
+  const outcome = await fillSandbox({ realRoot, live, copyTop, modules, entries: plan.entries, cancel });
   if (outcome !== 'done') {
     await discardSandbox(root, { kind: 'stopped', signalled: 0 });
     return { ok: false, reason: outcome };
@@ -168,21 +168,23 @@ export async function createSandbox(input: {
 async function fillSandbox(input: {
   readonly realRoot: string;
   readonly live: string;
+  readonly copyTop: string;
+  readonly modules: ModulesPlan;
   readonly entries: readonly CopyEntry[];
   readonly cancel: DesignCancel;
 }): Promise<'done' | DesignEnterRefusal> {
-  const { realRoot, live, entries, cancel } = input;
+  const { realRoot, live, copyTop, modules, entries, cancel } = input;
   try {
-    await fs.promises.mkdir(path.dirname(live), { mode: PRIVATE_MODE });
+    await fs.promises.mkdir(path.dirname(live), { recursive: true, mode: PRIVATE_MODE });
     await copyPlanned(realRoot, live, entries, cancel);
     if (cancel.cancelled()) {
       return 'cancelled';
     }
-    await cloneModules(path.join(realRoot, 'node_modules'), path.join(live, 'node_modules'));
+    await copyModules(modules, { realRoot, copyTop, cancelled: cancel.cancelled });
     if (cancel.cancelled()) {
       return 'cancelled';
     }
-    return (await modulesSealed(path.join(live, 'node_modules'), live)) ? 'done' : 'outside-link';
+    return (await modulesSealed(modules, copyTop)) ? 'done' : 'outside-link';
   } catch {
     return cancel.cancelled() ? 'cancelled' : 'copy-failed';
   }
@@ -271,21 +273,6 @@ function largestFolder(filesByTop: ReadonlyMap<string, number>): string | undefi
   return largest?.name;
 }
 
-/** Runs `work` on every item, with at most operationsInFlightMax at once. */
-async function inBatches<T>(items: readonly T[], work: (item: T) => Promise<void>): Promise<void> {
-  let index = 0;
-  const lanes = Array.from({ length: Math.min(DESIGN_SANDBOX_LIMITS.operationsInFlightMax, items.length) }, async () => {
-    while (index < items.length) {
-      const item = items[index];
-      index += 1;
-      if (item !== undefined) {
-        await work(item);
-      }
-    }
-  });
-  await Promise.all(lanes);
-}
-
 function depthOf(rel: string): number {
   return rel.split('/').length;
 }
@@ -350,55 +337,6 @@ function linkToMake(entry: Extract<CopyEntry, { kind: 'link' }>, destination: st
   return { target: entry.target, type: undefined };
 }
 
-/** Clones node_modules. macOS clones the whole tree in one call; elsewhere Node copies it, cloning where it can. */
-async function cloneModules(source: string, target: string): Promise<void> {
-  if (process.platform === 'darwin') {
-    await run('cp', ['-c', '-R', source, target]);
-    return;
-  }
-  await fs.promises.cp(source, target, { recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE });
-}
-
-function run(command: string, args: readonly string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { stdio: 'ignore', timeout: DESIGN_SANDBOX_LIMITS.cloneTimeoutMs });
-    child.once('error', reject);
-    child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`${command} exited with ${String(code)}`))));
-  });
-}
-
-/** Whether every package link at the top of node_modules (where npm, pnpm, yarn and Bun put them) stays inside the copy. */
-export async function modulesSealed(modules: string, live: string): Promise<boolean> {
-  const realLive = await fs.promises.realpath(live);
-  const folders = [modules];
-  for (const dirent of await fs.promises.readdir(modules, { withFileTypes: true })) {
-    if (dirent.isDirectory() && dirent.name.startsWith('@')) {
-      folders.push(path.join(modules, dirent.name));
-    }
-  }
-  for (const folder of folders) {
-    for (const dirent of await fs.promises.readdir(folder, { withFileTypes: true })) {
-      if (!dirent.isSymbolicLink()) {
-        continue;
-      }
-      const real = await linkTarget(path.join(folder, dirent.name));
-      if (real !== undefined && !isPathWithin(realLive, real)) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
-// A link whose target is missing points nowhere a write could follow.
-async function linkTarget(link: string): Promise<string | undefined> {
-  try {
-    return await fs.promises.realpath(link);
-  } catch {
-    return undefined;
-  }
-}
-
 /** Refusals that may pass: a file or folder held for the moment, or too many files open at once. */
 const TRANSIENT_REMOVE_CODES: ReadonlySet<unknown> = new Set(['EBUSY', 'EMFILE', 'ENFILE', 'ENOTEMPTY', 'EPERM']);
 
@@ -452,8 +390,8 @@ export function scrubSecrets(root: string): number {
       }
       const full = path.join(next.folder, entry.name);
       if (entry.isDirectory()) {
-        // The copy sits two folders (`site/<name>/`) below the sandbox's root.
-        if (entry.name !== 'node_modules' && next.depth < DESIGN_SANDBOX_LIMITS.walkDepthMax + 2) {
+        // The copy sits two folders (`site/<name>/`) below the sandbox's root, and deeper when it mirrors a workspace.
+        if (entry.name !== 'node_modules' && next.depth < DESIGN_SANDBOX_LIMITS.walkDepthMax + 2 + INSTALL_FOLDERS_MAX) {
           pending.push({ folder: full, depth: next.depth + 1 });
         }
       } else if (isSecretFile(entry.name)) {

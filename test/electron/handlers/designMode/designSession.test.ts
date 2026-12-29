@@ -120,7 +120,7 @@ test('a project that links outside itself, or keeps its packages above it, is re
   fs.rmSync(path.join(hoisted.project, 'node_modules'), { recursive: true });
   assert.deepEqual(await createSandbox({ appDataRoot: hoisted.appData, realRoot: hoisted.project }), { ok: false, reason: 'outside-link' });
 
-  // A pnpm or an isolated Bun workspace: the member has a link to each package, and the packages are at the root.
+  // Its packages are links to a folder outside any workspace, so a copy cannot tell what it would have to bring along.
   const member = scratch();
   const packages = path.join(member.project, 'node_modules');
   const store = path.join(path.dirname(member.project), 'store', 'astro');

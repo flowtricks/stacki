@@ -9,7 +9,7 @@ import { assert } from '../../shared/core/assert';
 import { parseRecord, readJson } from './mainHelpers';
 
 /** Folder levels above a project looked at for its workspace. Real workspaces nest a few. */
-const INSTALL_FOLDERS_MAX = 16;
+export const INSTALL_FOLDERS_MAX = 16;
 
 /**
  * The folders whose `node_modules` an install for this project fills, nearest first: the project, and, when it is
