@@ -47,7 +47,8 @@ platform:** CSSOM drops comments and formatting, and edits must preserve the aut
 
 ### `smol-toml`
 
-**Does:** reads TOML content files (`electron/content/formats/toml.ts`). **Why not the platform:** no TOML
+**Does:** reads TOML content files (`electron/content/formats/toml.ts`) and a Bun project's `bunfig.toml`
+(`electron/project/packages/bunProject.ts`). **Why not the platform:** no TOML
 parser in Node. **Cost:** small, dependency-free.
 
 ### `typescript`
@@ -173,7 +174,8 @@ JSX. **Cost:** build-time only.
 ### `bun`
 
 **Does:** the real Bun that `test/helpers/bunSite.ts` installs small sites with, offline, in both layouts Bun has
-(hoisted, and isolated under `node_modules/.bun`); it is never shipped in the app. **Why not the platform:** Node.js has
+(hoisted, and isolated under `node_modules/.bun`), to hold Settings > Packages to what Bun does
+(`test/electron/project/packages/bunProject.test.ts`); it is never shipped in the app. **Why not the platform:** Node.js has
 no Bun, a machine's own may be missing or any version, and a stand-in would only repeat our own idea of Bun. **Cost:**
 one program for the machine's own platform, about 140 to 160 MB on disk after `npm ci`; the other platforms' packages
 are locked and never downloaded. Its install script only links that program into `node_modules/bun` (with scripts off,

@@ -20,8 +20,8 @@ the project's packages and health, and one change at a time, safe by default.
 
 - package.json's `dependencies` and `devDependencies`, as written.
 - The lockfile of the manager the project uses: npm's `package-lock.json` (versions 1 to 3), pnpm's
-  `pnpm-lock.yaml`, Yarn's `yarn.lock` (classic and 2+) and Bun's `bun.lock`; Bun's binary `bun.lockb` gives direct
-  packages only. Read as data, never by running a manager (`lockfiles.ts`).
+  `pnpm-lock.yaml`, Yarn's `yarn.lock` (classic and 2+) and Bun's `bun.lock`; Bun's binary `bun.lockb` is not
+  read, so versions come from node_modules. Read as data, never by running a manager (`lockfiles.ts`).
 - node_modules: each direct package's own description, peers, Node.js range and commands.
 - Where each is used: astro.config's integrations and adapter (the shared config engine), imports of config
   files, imports in `src/` code and `@import` in styles, and package.json scripts that run a package's command.
@@ -44,7 +44,7 @@ needs attention" with the offers to check. Rows, in order: security warnings; No
 installed Astro (`engines.node`), with how to update it (Stacki never installs Node.js); Astro missing; the package
 manager (not found, conflicting lockfiles, no lockfile, not installed); packages that need a look (peers, Node.js);
 a newer Astro ("Your site runs on Astro 7.4. A newer version, 7.5, is available.", Update); other updates counted;
-then quiet offers (changes are npm-only for this manager, updates not checked, security off). Worked out by the pure
+then quiet offers (Stacki only looks at this manager's projects, updates not checked, security off). Worked out by the pure
 `projectHealth()` so Studio can show the same rows.
 
 ## Online checks
@@ -76,7 +76,7 @@ Runs a setup step, and Needs its setup step to work (sharp, esbuild and other kn
 
 ## Changes
 
-One change at a time: one package, or "Update all" (several updates as one change, owner 2026-12-03), on Desktop only, with npm or pnpm and a lockfile; Yarn, Bun,
+One change at a time: one package, or "Update all" (several updates as one change, owner 2026-12-03), on Desktop only, with npm, pnpm or Bun and a lockfile; Yarn,
 workspaces and projects without a lockfile are look-only and say why. A change needs package.json and the lockfile
 to have no unsaved changes against History (or no repository at all).
 
@@ -93,7 +93,7 @@ to have no unsaved changes against History (or no repository at all).
 6. **Kept**, joining the app's undo, and the preview is asked to restart. **Or put back** on any failure, cancel or
    timeout: astro.config, package.json and lockfiles written back, then the manager's install with scripts blocked,
    so node_modules matches; after a failed build the site is built once more to say whether it built before. When
-   putting back cannot finish, the files that differ are named and the toast says to run the project's own `npm install` or `pnpm install`.
+   putting back cannot finish, the files that differ are named and the toast says to run the project's own `npm install`, `pnpm install` or `bun install`.
 
 Undo and redo are runs of their own (put the files back, reinstall). Neither can reverse what an install script
 did. Progress shows as a status toast with Cancel and Show output, and a bar on the screen; the output view keeps
@@ -124,6 +124,36 @@ A package written as `catalog:`, `workspace:`, `link:` or from Git cannot be upd
 Not proven: Windows and Linux runs (command text and program lookup are tested), a virtual store moved elsewhere
 (`virtualStoreDir`), and `nodeLinker: hoisted`.
 
+### Bun
+
+Every rule here was seen on a real Bun (1.3.0, 1.3.14, 1.4.0, 1.4.5 and 1.5.0 on macOS), in both of its layouts: hoisted (flat,
+like npm's) and isolated (links into `node_modules/.bun`). `bunProject.test.ts` runs the real service on the Bun that `npm ci`
+installs, with a registry on this computer and a home and cache of its own. To run it on another version, put that one in a
+temporary folder, then `STACKI_TEST_BUN=<folder> npm test -- electron/project/packages/bunProject`.
+
+**Oldest version: 1.3.0** (`BUN_VERSION_MIN`). Older ones ignore bunfig.toml's `minimumReleaseAge`, a safety setting, and most
+ignore `linker = "isolated"`. Below it the panel only looks and says to run `bun upgrade`.
+
+| What Bun does | What Stacki does |
+|---|---|
+| `bun add name@version` writes the version exactly | Updates use `bun update`, which keeps `^`, `~` and exact. Entries it writes differently from version to version (`*`, `1.x`, `>=1`, `latest`, a prerelease) become exact, and the review shows it. A newly added package is exact |
+| `exact = true` in bunfig.toml (or `save-exact` in .npmrc) makes every changed version exact | Read before the review, so it shows what will be written |
+| Runs the install scripts of `trustedDependencies` by itself | `--ignore-scripts` on every command. When allowed for one run, `--trust`; the list Bun then writes is taken out again |
+| Re-sorts lists, turns CRLF into LF and moves keys, each version differently | package.json is written back exactly as reviewed. If Bun wrote anything the review did not show, everything is put back |
+| Given a lockfile it cannot read (from a newer Bun), forgets every locked version, installs the newest and reports success | Bun checks the lockfile first; when it cannot read it, nothing is touched |
+| Reports success when `overrides` held a package back, and when an update leaves a patch unused | Stacki compares what is installed with the review, bun.lock and the project's patches; any difference puts everything back |
+| Never takes out what the lockfile does not name: added packages, `.old-…` and `.bun-tmp-…` folders of a stopped run | The put back, undo and redo take out what was not there before (`bunModules.ts`). Links are never followed, and test builds (`.stacki-build`) are never touched |
+| Prints a registry's user and password in an error (up to 1.4) | Addresses, tokens and passwords are taken out of the output |
+| Looks for a workspace above the repository too | Such a site is look-only |
+
+The registry, scopes, linker, minimum release age and cache folder in bunfig.toml are Bun's to read, and are kept: the file is
+part of what is put back. A binary `bun.lockb` is look-only: it is never converted without asking, and the panel gives the
+command that makes a text `bun.lock` with the same versions.
+
+A package written as `catalog:`, `workspace:`, `link:`, `file:` or from Git cannot be updated here, as with npm, and does not
+stop other changes. Not proven: Windows and Linux runs by hand (the suite runs there every night), and a store shared
+between projects (`globalStore`) beyond never following its links.
+
 ## Who may do what
 
 `panel:packages` shows the screen (not in the client defaults). Planning, running and cancelling a change also
@@ -134,7 +164,7 @@ the caller's permissions.
 
 - Studio: no screen yet (status only by design; the shared contract and `projectHealth()` are in its shared
   sources). Studio never runs a package manager.
-- Changes with Yarn and Bun (look only), workspaces, and packages from Git, local folders or aliases.
+- Changes with Yarn (look only), workspaces, and packages from Git, local folders or aliases.
 - The preview restart: `requestPreviewRestart()` is a no-op until preview auto-restart lands.
 - Not verified against the live services: the registry's search reply's `downloads` field, the advisory service's
-  reply shape (both parsed defensively, tested against stored shapes), and real npm installs (tests use a stand-in npm; pnpm's run a real one).
+  reply shape (both parsed defensively, tested against stored shapes), and real npm installs (tests use a stand-in npm; pnpm's and Bun's run a real one).
