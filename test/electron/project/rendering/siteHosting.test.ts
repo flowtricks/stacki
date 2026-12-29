@@ -90,7 +90,11 @@ function stand() {
     calls.push('fail:' + name);
     return Promise.resolve({ ok: false as const, error: 'stand-in failure' });
   };
-  return { calls, installOk, removeOk, fails };
+  const installFails = (root: string, name: string) => {
+    calls.push('fail:' + name);
+    return Promise.resolve({ ok: false as const, error: { kind: 'failed' as const, detail: 'stand-in failure' } });
+  };
+  return { calls, installOk, installFails, removeOk, fails };
 }
 
 const writer = (root: string) => (plan: { readonly files: readonly { file: string; before: string; after: string }[] }) => {
@@ -231,7 +235,7 @@ test('apply: a failed install, a stale review or a refused plan writes nothing',
       plain.root,
       { change, revision: planned.value.revision, removePackage: false },
       undefined,
-      { install: pm.fails, remove: pm.removeOk },
+      { install: pm.installFails, remove: pm.removeOk },
       writer(plain.root),
     );
     assert.ok(!failed.ok);

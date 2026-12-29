@@ -17,16 +17,17 @@ import { applyRelocationStep, type RelocationStore } from '../project/pageReloca
 import { stepOf } from '../project/rendering/renderingSteps';
 import { planHosting } from '../project/rendering/siteHosting';
 import { trackInstall } from '../preview/installActivity';
+import { setupInstallMessage, type SetupInstallProblem } from '../project/packages/testedInstall';
 import { removePackage } from '../project/seo/seoInstall';
 import { runCreateCommand } from '../project/starter';
 import { desktopInstall, hostAdapterOf } from './pageRenderingHandlers';
 import type { MainHost } from './mainHost';
 
-/** A package manager step: install or remove one adapter package. Tests pass a stand-in. */
+/** Removes one adapter package. Tests pass a stand-in. */
 export type PackageStep = (root: string, packageName: string) => Promise<Result<void, string>>;
 
 export interface HostingPackages {
-  readonly install: PackageStep;
+  readonly install: (root: string, packageName: string) => Promise<Result<void, SetupInstallProblem>>;
   readonly remove: PackageStep;
 }
 
@@ -79,7 +80,7 @@ export async function applyHosting<T>(
     const installed = await packages.install(root, plan.install);
     if (!installed.ok) {
       console.warn('Installing an adapter failed.', installed.error);
-      return err({ code: 'install-failed', ...described('siteHosting.error.install', { package: plan.install }) });
+      return err({ code: 'install-failed', ...setupInstallMessage(installed.error, described('siteHosting.error.install', { package: plan.install })) });
     }
   }
   const applied = write(plan);

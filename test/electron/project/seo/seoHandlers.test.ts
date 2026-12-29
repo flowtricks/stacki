@@ -80,7 +80,7 @@ test('a failed install through Desktop restores the manifest and lockfile, with 
   const root = seoProject({ 'package.json': '{"name":"a"}\n', 'package-lock.json': '{"lock":1}\n' });
   const calls: string[][] = [];
   const environments: Readonly<Record<string, string>>[] = [];
-  const result = await installPackage(root, '@astrojs/sitemap', async (program, args, cwd, _onLog, options) => {
+  const result = await installPackage(root, { name: '@astrojs/sitemap', version: undefined }, async (program, args, cwd, _onLog, options) => {
     assert.equal(program, 'npm');
     calls.push([...args]);
     environments.push(options.env);
@@ -99,7 +99,7 @@ test('a failed install through Desktop restores the manifest and lockfile, with 
   assert.deepEqual(environments[0], { npm_config_save_prefix: '^' });
   // node_modules is put back in line with the restored files, scripts still blocked.
   assert.deepEqual(calls[1], ['install', '--prefer-offline', '--no-audit', '--no-fund', '--ignore-scripts']);
-  await assert.rejects(installPackage(root, 'left-pad', async () => ''));
+  await assert.rejects(installPackage(root, { name: 'left-pad', version: undefined }, async () => ''));
 });
 
 test('what code makes is asked only of the open project’s own preview, on this computer', async (context) => {

@@ -13,6 +13,7 @@ import {
   type AccountState,
 } from '../../shared/ipc/publishAccount';
 import type { PackageManager } from '../../shared/properties/packageManager';
+import { newestTestedMajor } from '../../shared/properties/packages/testedVersions';
 import { homedir } from 'node:os';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { err, ok, type Result } from '../../shared/core/result';
@@ -720,18 +721,20 @@ export function vercelInstallArguments(home: string, platform: NodeJS.Platform):
   return platform === 'win32' ? ['install', '--global', 'vercel'] : ['install', '--global', '--prefix', vercelInstallPrefix(home), 'vercel'];
 }
 
-// Adds the latest Wrangler as a development dependency with the site's manager. Sign-in no longer uses this (it installs
+// Adds Wrangler as a development dependency with the site's manager, the newest release of the major Stacki is tested
+// with: a new major can change what a deploy does. Sign-in no longer uses this (it installs
 // Stacki's own pinned copy); Worker setup still adds Wrangler to a site that deploys with it.
 export function wranglerInstallArguments(manager: PackageManager): readonly string[] {
+  const tool = `wrangler@${newestTestedMajor('wrangler')}`;
   switch (manager) {
     case 'npm':
-      return ['install', '--save-dev', 'wrangler'];
+      return ['install', '--save-dev', tool];
     case 'pnpm':
-      // pnpm 10 and earlier refuse to add to the folder that holds pnpm-workspace.yaml unless told it is meant.
-      return ['add', '--save-dev', PNPM_TOLERATE_IGNORED_BUILDS, '--config.ignore-workspace-root-check=true', 'wrangler'];
+      // Version 10 of pnpm and earlier refuse to add to the folder that holds pnpm-workspace.yaml unless told it is meant.
+      return ['add', '--save-dev', PNPM_TOLERATE_IGNORED_BUILDS, '--config.ignore-workspace-root-check=true', tool];
     case 'yarn':
     case 'bun':
-      return ['add', '--dev', 'wrangler'];
+      return ['add', '--dev', tool];
     default: {
       const exhaustive: never = manager;
       return exhaustive;

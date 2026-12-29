@@ -139,8 +139,8 @@ test('adapter: a failed install writes nothing, and the installer puts package.j
   const site = project({ 'astro.config.mjs': CONFIG, 'src/pages/about.astro': ABOUT, 'package.json': PACKAGE });
   try {
     const before = site.snapshot();
-    const failing = (root: string, name: string) =>
-      installPackage(root, name, (_program, args, cwd) => {
+    const failing = async (root: string, name: string) => {
+      const installed = await installPackage(root, { name, version: undefined }, (_program, args, cwd) => {
         if (!args.includes('@astrojs/node')) {
           // The installer's own restore: a plain install over the package files it has already put back.
           return Promise.resolve('');
@@ -150,6 +150,8 @@ test('adapter: a failed install writes nothing, and the installer puts package.j
         fs.writeFileSync(path.join(cwd, 'package-lock.json'), '{}');
         return Promise.reject(new Error('offline'));
       });
+      return installed.ok ? installed : { ok: false as const, error: { kind: 'failed' as const, detail: installed.error } };
+    };
     const result = await addAdapter(site.root, 'about.astro', 'node', failing);
     assert.deepEqual(result.ok ? 'ok' : result.error.code, 'install-failed');
     assert.deepEqual(site.snapshot(), before);

@@ -13,12 +13,14 @@ import {
   parseAdvisories,
   parseLatestManifest,
   parsePackument,
+  parsePublishedVersions,
   type PackumentFacts,
   parseSearchPage,
   parseWeeklyDownloads,
   type LatestManifest,
   type RegistryAdvisory,
 } from '../../../shared/properties/packages/registryReplies';
+import type { PublishedVersion } from '../../../shared/properties/packages/testedVersions';
 import type { SafeFetch } from '../../lib/safeFetch/safeFetch';
 
 export const REGISTRY_ORIGIN = 'https://registry.npmjs.org';
@@ -128,6 +130,19 @@ export class RegistryClient {
     try {
       const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(reply.value.body));
       return ok(parsePackument(parsed, name, now));
+    } catch {
+      return err('registry');
+    }
+  }
+
+  /** Every published version with the Astro it asks for, from the full document: only that lists more than the newest. */
+  async publishedVersions(name: string): Promise<Result<readonly PublishedVersion[], RegistryFailure>> {
+    const reply = await getJson(this.fetch, `${REGISTRY_ORIGIN}/${registryPath(name)}`, PACKAGES_LIMITS.packumentBytesMax);
+    if (!reply.ok) {
+      return reply;
+    }
+    try {
+      return ok(parsePublishedVersions(reply.value, name));
     } catch {
       return err('registry');
     }

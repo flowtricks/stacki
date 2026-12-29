@@ -193,7 +193,7 @@ test('Wrangler is added by pnpm to a site that is also the root of a workspace',
   // Every pnpm-workspace.yaml makes one, and pnpm 11 writes its settings there. pnpm 10 and earlier refuse to add to
   // that folder unless told; the pnpm of these tests may be newer, so the option is checked by name as well.
   const site = await pnpmSite(context, {
-    library: { tiny: { '1.0.0': {} }, wrangler: { '4.0.0': {} } },
+    library: { tiny: { '1.0.0': {} }, wrangler: { '4.0.0': {}, '4.2.0': {}, '5.0.0': {} } },
     manifest: { dependencies: { tiny: '1.0.0' } },
     files: { 'pnpm-workspace.yaml': "packages:\n  - 'packages/*'\n" },
   });
@@ -201,6 +201,9 @@ test('Wrangler is added by pnpm to a site that is also the root of a workspace',
   assert.ok(list.includes('--config.ignore-workspace-root-check=true'));
   await runPublishCommandOutput(site.root, { executable: 'pnpm', arguments: list, environment: {} });
   assert.ok(projectHasWrangler(site.root));
+  // Wrangler 5 is out in this library, and Stacki has not been tested with it: setup takes the newest 4.
+  const manifest = fs.readFileSync(path.join(site.root, 'node_modules', 'wrangler', 'package.json'), 'utf8');
+  assert.match(manifest, /"version":\s*"4\.2\.0"/);
 });
 
 /** Runs `check` with PATH holding only `folder`, where a manager was put. */

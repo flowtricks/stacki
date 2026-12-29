@@ -18,9 +18,15 @@ export const SEO_INSTALL_LIMITS = {
 
 const PACKAGES: ReadonlySet<string> = new Set(['@astrojs/sitemap', ...ADAPTER_PACKAGE_NAMES]);
 
-export async function installPackage(root: string, name: string, run: CommandRunner): Promise<Result<void, string>> {
+/** `version`: the exact release a setup chose (packages/testedInstall.ts); undefined takes the newest. package.json keeps a `^` range either way. */
+export interface SetupPackage {
+  readonly name: string;
+  readonly version: string | undefined;
+}
+
+export async function installPackage(root: string, { name, version }: SetupPackage, run: CommandRunner): Promise<Result<void, string>> {
   assert(PACKAGES.has(name), 'Only the packages the editors set up are installed');
-  return runManager(root, { kind: 'add', targets: [installTarget(name, undefined)], section: 'dependencies', exact: false }, name, run);
+  return runManager(root, { kind: 'add', targets: [installTarget(name, version)], section: 'dependencies', exact: false }, name, run);
 }
 
 /**

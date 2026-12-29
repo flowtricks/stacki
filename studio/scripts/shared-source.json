@@ -1696,6 +1696,8 @@
     "shared/properties/packages/packageNames.ts",
     "shared/properties/packages/packagesLimits.ts",
     "shared/properties/packages/semver.ts",
+    "shared/properties/packages/testedMajors.ts",
+    "shared/properties/packages/testedVersions.ts",
     "shared/properties/secrets.ts",
     "shared/properties/selectorUsage.ts",
     "shared/properties/siteHosting.ts",

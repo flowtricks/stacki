@@ -84,7 +84,7 @@ export function registerSeoHandlers(host: Host, options: SeoHandlerOptions): voi
     // The one safe installer the Packages screen uses too: scripts blocked, everything put back on failure.
     install: (root, name) =>
       trackInstall(() =>
-        installPackage(root, name, (program, args, cwd, onLog, options) => {
+        installPackage(root, { name, version: undefined }, (program, args, cwd, onLog, options) => {
           // The package manager is a Node shim; a GUI launch has no PATH for it until this runs.
           ensureToolPath();
           return runCreateCommand(program, args, cwd, onLog, options);

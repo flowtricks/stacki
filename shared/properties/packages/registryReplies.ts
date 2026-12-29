@@ -8,6 +8,7 @@ import { ADVISORY_SEVERITIES, type AdvisorySeverity, type SearchHit } from './pa
 import { packageNameOf } from './packageNames';
 import { PACKAGES_LIMITS } from './packagesLimits';
 import { parseVersion } from './semver';
+import type { PublishedVersion } from './testedVersions';
 
 export interface LatestManifest {
   readonly name: string;
@@ -219,6 +220,23 @@ export function readmeSummary(input: unknown): string | undefined {
  */
 export function parsePackument(input: unknown, name: string, now: number): PackumentFacts {
   return { created: parsePackumentCreated(input, name, now), readme: readmeSummary(toRecord(input)?.['readme']) };
+}
+
+/** Every version in a package's full document, with the Astro each asks for. Throws when the reply is not the document for `name`. */
+export function parsePublishedVersions(input: unknown, name: string): readonly PublishedVersion[] {
+  const value = toRecord(input);
+  const versions = toRecord(value?.['versions']);
+  if (value?.['name'] !== name || versions === undefined) {
+    throw new Error('A package document names the package and lists its versions');
+  }
+  return Object.entries(versions).flatMap(([version, manifest]) => {
+    if (parseVersion(version) === undefined) {
+      return [];
+    }
+    const fields = toRecord(manifest);
+    const astro = plain(toRecord(fields?.['peerDependencies'])?.['astro'], PACKAGES_LIMITS.specCharsMax);
+    return [{ version, astro, deprecated: typeof fields?.['deprecated'] === 'string' && fields['deprecated'].length > 0 }];
+  });
 }
 
 /** Parses a `/-/v1/search` page into hits, best first, bounded. Throws when the reply is not a search page. */
