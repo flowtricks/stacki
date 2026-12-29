@@ -31,14 +31,17 @@ const MOTION_SETTLED_EXPRESSION = `(document.querySelector('[data-popup-phase="o
 
 const pause = (durationMs) => new Promise((resolve) => setTimeout(resolve, durationMs));
 
-const describeObserved = (value) => {
+const serializeObserved = (value) => {
   try {
     const text = JSON.stringify(value);
-    return text === undefined ? String(value) : text.slice(0, 2000);
+    return text === undefined ? String(value) : text;
   } catch (error) {
     return `<unserializable: ${String(error)}>`;
   }
 };
+
+// For a message only, so it is cut short. Never compared: two values that differ past the cut would read as the same.
+const describeObserved = (value) => serializeObserved(value).slice(0, 2000);
 
 const assertWaitOptions = (options) => {
   if (typeof options !== 'object' || options === null) {
@@ -142,7 +145,9 @@ async function waitForSteady(options) {
   const outcome = await pollUntil({
     ...options,
     until: (value) => {
-      const text = describeObserved(value);
+      // Whole: a page's state cut at 2,000 characters read as at rest while the end of it still changed, and a code window
+      // was read before it had scrolled to its line (codeWindowAstroChipsChromium, run 52430575436).
+      const text = serializeObserved(value);
       const holds = options.until(value);
       if (holds && text === previous) {
         steady += 1;

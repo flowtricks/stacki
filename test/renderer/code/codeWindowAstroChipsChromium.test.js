@@ -186,7 +186,8 @@ app.whenReady().then(async () => {
     await shoot('before-javascript');
     // After: the file's own language.
     await host('window.mount(' + JSON.stringify(output.language) + ', "source", ${STYLE_TAIL_LINE})');
-    output.after = await waitForSteady({ what: 'the chips drawn', read: () => host('window.read()'), until: (state) => state.mounted && state.tokens.length > 0 });
+    // The window opens at the top, draws the chips there, then scrolls: the chips to read are the revealed line's.
+    output.after = await waitForSteady({ what: 'the chips drawn at the revealed line', read: () => host('window.read()'), until: (state) => state.mounted && state.tokens.some((text) => text.includes('text-2')) });
     await shoot('after-astro');
     // The caret inside the --text-2 chip turns it to text; typing there edits the raw text.
     // A chip turns to text only in a focused editor, and a hidden window never has the system's focus:

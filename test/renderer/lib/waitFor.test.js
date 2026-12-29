@@ -106,6 +106,22 @@ test('waitForSteady never takes a value that is overwritten: a late change start
   });
 });
 
+test('waitForSteady compares all of a value: a change past what a message quotes is still a change', async () => {
+  // A page's state starts with hundreds of the same chips; only its end says that the view has moved on.
+  const same = 'x'.repeat(5000);
+  const ends = ['top', 'top', 'line', 'line', 'line'];
+  let index = 0;
+  const value = await waitForSteady({
+    what: 'the long state steady',
+    read: () => ({ same, end: ends[Math.min(index++, ends.length - 1)] }),
+    until: () => true,
+    steadyPollCount: 3,
+    pollIntervalMs: 1,
+    now: () => 0,
+  });
+  assert.equal(value.end, 'line');
+});
+
 /** A read whose every call takes `readMs` on a simulated clock, answering `at(time)`; the clock is the `now` to pass. */
 const slowReads = (readMs, at) => {
   let clockMs = 0;
