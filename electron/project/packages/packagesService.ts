@@ -26,6 +26,7 @@ import {
 } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { updateKindOf, versionMeets } from '../../../shared/properties/packages/semver';
+import { clearTestBuilds } from './buildFolder';
 import { planChange, type PlannedChange } from './packageChange';
 import { PackageJobs } from './packageJobs';
 import { PackageUndoStore, runChange, runRevert } from './packageRun';
@@ -138,6 +139,9 @@ export class PackagesService {
   async read(root: string, caller: PackagesCaller): Promise<PackagesResult<PackagesState>> {
     if (!caller.packages) {
       return err({ code: 'needs-permission' });
+    }
+    if (!this.jobs.busy()) {
+      clearTestBuilds(root); // Left by a Stacki that ended in the middle of one.
     }
     return ok((await this.describe(root)).state);
   }

@@ -141,7 +141,7 @@ function host(value, project, overrides = {}) {
     flags: () => reply([]),
     plan: () => Promise.resolve({ ok: false, error: { code: 'busy' } }),
     start: () => Promise.resolve({ ok: false, error: { code: 'busy' } }),
-    job: () => reply({ job: undefined, log: '' }),
+    job: () => reply({ job: undefined, log: '', failedBuilds: [] }),
     cancel: () => reply({ cancelled: true }),
     record: () => undefined,
     watch: () => () => undefined,

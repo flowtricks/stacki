@@ -4,14 +4,15 @@
 //
 // Goal: at the panel widths the redesign is held to (280px, its minimum; 340px; 380px, the Settings panel's usual
 // width) and in every state a designer meets (things to look at, all up to date, another package manager that only
-// looks, a long list, an empty project, offline, a change running, a change that failed), the panel leads with Add
+// looks, a long list, an empty project, offline, a change running, a change whose build failed), the panel leads with Add
 // package and "Keep things up to date", groups packages by purpose with Other last, and holds the layout rules:
 // nothing runs past the panel's padding or scrolls sideways, no control or label wraps to a second line, a long name
 // is cut with an ellipsis, every "?" sits on its label's middle, text reads at WCAG AA (4.5:1) against what is drawn
 // under it, nothing draws a border, and every control carries a help topic or a stated plain reason (the help check,
 // helpTopics.ts). The windows hold the same help and gutter rules: Update packages ticks small updates and lists major
 // ones apart, unticked; a package's details show the README summary, its links and a still-used Remove; Add a package
-// keeps each result's whole name with its version, downloads and integration mark; the output highlights the commands.
+// keeps each result's whole name with its version, downloads and integration mark; the output highlights the commands;
+// a failed build's output leads with the error to fix, then what each build printed, each with Copy.
 // Negative space: an offline check says offline (never an all-clear), a project that only looks never offers a
 // change, a failed change is a toast, never a paragraph.
 // Methodology: stand-in sites in the OS temp folder are described by the real packages service in Node (no network,
@@ -496,8 +497,16 @@ app.whenReady().then(async () => { try {
   dialogs.outputHighlighted = await js('document.querySelectorAll("dialog[open] [data-output] .code-token").length');
   await shot('dialog-output', 'dialog[open] .modal');
   await close();
+  // A failed build's output, from the toast: why first, then what each build printed.
+  await js('[...document.querySelectorAll(".toast button")].find((button) => button.textContent === "Show output").click()');
+  await until('document.querySelector("dialog[open] [data-build-error]")');
+  await motionSettled();
+  const failedDialog = await steady(DIALOG);
+  const failedOutput = await js('({ why: document.querySelector("dialog[open] .packages-output-why").textContent, error: document.querySelector("dialog[open] [data-build-error]").textContent, builds: [...document.querySelectorAll("dialog[open] section[data-build]")].map((b) => ({ site: b.dataset.build, text: b.querySelector(".log-block").textContent, copy: b.querySelector("button").textContent })) })');
+  await shot('dialog-failed-build', 'dialog[open] .modal');
+  await close();
   const asked = await js('window.packagesAsked');
-  console.log('RESULT ' + JSON.stringify({ measured, dialogs, failureToast, asked, shots }));
+  console.log('RESULT ' + JSON.stringify({ measured, dialogs, failedDialog, failedOutput, failureToast, asked, shots }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -650,7 +659,13 @@ app.whenReady().then(async () => { try {
         );
       }
       const { dialogs } = seen;
-      for (const [name, dialog] of Object.entries({ updateAll: dialogs.updateAll, details: dialogs.details, add: dialogs.add, output: dialogs.output })) {
+      for (const [name, dialog] of Object.entries({
+        updateAll: dialogs.updateAll,
+        details: dialogs.details,
+        add: dialogs.add,
+        output: dialogs.output,
+        failedBuild: seen.failedDialog,
+      })) {
         check(`${name} window: every control has a help topic or a plain reason`, dialog.unexplained.length === 0, JSON.stringify(dialog.unexplained));
         check(`${name} window: every scroll box keeps a stable gutter`, dialog.scrollers.length === 0, JSON.stringify(dialog.scrollers));
         check(`${name} window: nothing scrolls sideways`, dialog.sideways.length === 0, JSON.stringify(dialog.sideways));
@@ -696,6 +711,22 @@ app.whenReady().then(async () => { try {
         JSON.stringify(dialogs.addResults),
       );
       check('output: the command is highlighted apart from the log', dialogs.outputHighlighted > 0, String(dialogs.outputHighlighted));
+      check(
+        'failed build: the error the site already had leads, without progress or stack',
+        /already had this error/.test(seen.failedOutput.why) &&
+          /^\[CompilerError\]/.test(seen.failedOutput.error) &&
+          !/Stack trace|\[build\]/.test(seen.failedOutput.error),
+        JSON.stringify(seen.failedOutput),
+      );
+      check(
+        'failed build: both builds’ output is shown, each with Copy',
+        JSON.stringify(seen.failedOutput.builds.map((build) => [build.site, build.copy, /Stack trace/.test(build.text)])) ===
+          JSON.stringify([
+            ['changed', 'Copy', true],
+            ['unchanged', 'Copy', true],
+          ]),
+        JSON.stringify(seen.failedOutput.builds),
+      );
       check('a failed change is a toast that says everything was put back', typeof seen.failureToast === 'string', String(seen.failureToast));
       if (seen.shots.length > 0) {
         console.log(`packages-screen: ${seen.shots.length} screenshots in ${process.env.PACKAGES_SHOTS}`);

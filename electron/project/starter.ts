@@ -49,6 +49,9 @@ const RUN_TIMEOUT_MS = 5 * 60 * 1000;
 // How long a stopped run may take to end its tree before the stop settles anyway; `taskkill /T /F` ends one in well
 // under a second, so this only bounds a process that will not die.
 const STOPPED_WAIT_MS = 10_000;
+// How long an ended run may take to hand over the output still in its pipes. They close at once unless something it
+// started lives on and holds them open; that is not waited for.
+const LAST_OUTPUT_WAIT_MS = 1_000;
 /** The message of the error a stopped run rejects with, so a caller can tell a cancel from a failure. */
 export const RUN_CANCELLED = 'The command was cancelled.';
 
@@ -153,12 +156,19 @@ const run = (cmd: string, args: readonly string[], cwd: string, onLog?: OnLog, o
     proc.on('exit', (code) => {
       clearTimeout(timer);
       if (stopping !== undefined) {
-        // The stop settles the promise, once the tree has closed.
-      } else if (code === 0) {
-        resolve(tail);
-      } else {
-        reject(new Error(`${cmd} ${args[0] ?? ''} exited with code ${code}.\n\n${tail}`));
+        return; // The stop settles the promise, once the tree has closed.
       }
+      const settle = (): void => {
+        clearTimeout(waiting);
+        if (code === 0) {
+          resolve(tail);
+        } else {
+          reject(new Error(`${cmd} ${args[0] ?? ''} exited with code ${code}.\n\n${tail}`));
+        }
+      };
+      // The last output, which is where the error is, can still be in the pipe when a program has ended.
+      const waiting = setTimeout(settle, LAST_OUTPUT_WAIT_MS);
+      child.once('close', settle);
     });
   });
 

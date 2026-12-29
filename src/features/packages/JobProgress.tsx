@@ -4,11 +4,13 @@
 // everything is put back. Once the run ends the toast says how, with "Show output" for a failure, and the row goes.
 import { useId, type CSSProperties } from 'react';
 import { assert } from '../../../shared/core/assert';
-import type { JobPhase, JobStatus } from '../../../shared/properties/packages/packagesContract';
+import type { FailedBuild, JobPhase, JobStatus } from '../../../shared/properties/packages/packagesContract';
+import type { MessageKey } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { centralIcon } from '../../ui/central/CentralIcon';
 import { close as centralClose } from '../../ui/central/centralGeometry';
 import { CodeBlock } from '../../ui/CodeBlock';
+import { useCopy, type CopyState } from '../../ui/copyText';
 import { LogBlock } from '../../ui/LogBlock';
 import Popup from '../../ui/Popup';
 import TipAnchor from '../../ui/TipAnchor';
@@ -76,13 +78,67 @@ export function JobProgress({ status, onDetails, onStop }: { readonly status: Jo
   );
 }
 
-/** The run's output: its commands highlighted as code, then the log as it came (logs are text, never highlighted). */
+const BUILD_TITLES = {
+  changed: 'packages.output.buildChanged',
+  unchanged: 'packages.output.buildUnchanged',
+} as const satisfies Record<FailedBuild['site'], MessageKey>;
+const COPY_WORDS = {
+  idle: 'workspace.notifications.copy',
+  copied: 'workspace.notifications.copied',
+  failed: 'workspace.notifications.copyFailed',
+} as const satisfies Record<CopyState, MessageKey>;
+
+/** One failed build's whole output, with its Copy button. */
+function BuildOutput({ build }: { readonly build: FailedBuild }) {
+  const translate = useTranslate();
+  const { state, copy } = useCopy();
+  const title = translate(BUILD_TITLES[build.site]);
+  return (
+    <section className="packages-output-build" data-build={build.site}>
+      <div className="packages-output-head">
+        <span className="packages-output-title">{title}</span>
+        <button type="button" className="ghost" data-copy={state} {...plain('copy')} onClick={() => copy(build.output)}>
+          {translate(COPY_WORDS[state])}
+        </button>
+      </div>
+      <LogBlock text={build.output} charsMax={16_000} label={title} />
+    </section>
+  );
+}
+
+/**
+ * Why the site did not build. The error comes first, on its own: the one the site has without the change when it has
+ * one, because that is the one to fix before any change can be kept.
+ */
+function FailedBuilds({ builds }: { readonly builds: readonly FailedBuild[] }) {
+  const translate = useTranslate();
+  const cause = builds.find((build) => build.site === 'unchanged') ?? builds[0];
+  if (cause === undefined) {
+    return undefined;
+  }
+  const words = translate(cause.site === 'unchanged' ? 'packages.output.errorUnchanged' : 'packages.output.errorChanged');
+  return (
+    <>
+      <p className="packages-output-why">{words}</p>
+      <div className="packages-output-error" data-build-error="">
+        <LogBlock text={cause.error} charsMax={16_000} label={words} />
+      </div>
+      {builds.map((build) => (
+        <BuildOutput key={build.site} build={build} />
+      ))}
+    </>
+  );
+}
+
+/** The run's output: a failed build's error and output, or its commands highlighted as code, then the log as it came (logs are text, never highlighted). */
 export function OutputDialog({ status, onClose }: { readonly status: JobStatus; readonly onClose: () => void }) {
   const translate = useTranslate();
   const titleId = useId();
   const job = status.job;
   const subject = job === undefined ? translate('packages.output.label') : translate(JOB_KEYS[job.kind], { name: job.name, count: job.count });
   const commands = outputCommands(status.log);
+  // While the run is still putting things back, its live output is what is read.
+  const whyShown = job?.state === 'finished' && status.failedBuilds.length > 0;
   return (
     <Popup className="modal packages-output-dialog" role="dialog" labelledBy={titleId} onClose={onClose}>
       {({ close }) => (
@@ -91,8 +147,12 @@ export function OutputDialog({ status, onClose }: { readonly status: JobStatus; 
             {subject}
           </div>
           <div className="modal-body packages-output-body" data-output="">
-            {commands.length > 0 && <CodeBlock text={commands.join('\n')} language="shell" label={translate('packages.review.command')} />}
-            <LogBlock text={status.log} charsMax={16_000} label={translate('packages.output.label')} />
+            {!whyShown && commands.length > 0 && <CodeBlock text={commands.join('\n')} language="shell" label={translate('packages.review.command')} />}
+            {whyShown ? (
+              <FailedBuilds builds={status.failedBuilds} />
+            ) : (
+              <LogBlock text={status.log} charsMax={16_000} label={translate('packages.output.label')} />
+            )}
           </div>
           <div className="modal-footer">
             <button type="button" {...plain('close')} onClick={close}>

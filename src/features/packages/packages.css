@@ -1211,6 +1211,34 @@ button.packages-file-row:focus-visible {
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
+.packages-output-body > * {
+  flex: 0 0 auto;
+}
+.packages-output-why {
+  margin: 0;
+  color: var(--text);
+}
+/* The error itself reads first: brighter than the output under it. */
+.packages-output-error .log-block {
+  color: var(--text);
+}
+.packages-output-build {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.packages-output-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.packages-output-title {
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+}
 
 /* What the registry says, in About: the README's first paragraph, facts and links. */
 .packages-details-readme {

@@ -4,19 +4,22 @@
 // here and the screen asks for its status, so nothing blocks the window.
 import { randomUUID } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
-import type { JobKind, JobOutcome, JobPhase, JobStatus, PackageJob } from '../../../shared/properties/packages/packagesContract';
+import type { FailedBuild, JobKind, JobOutcome, JobPhase, JobStatus, PackageJob } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 
 export interface JobControl {
   readonly signal: AbortSignal;
   readonly log: (text: string) => void;
   readonly phase: (phase: JobPhase) => void;
+  /** Keeps a failed test build's output on its own, so neither build's error is lost in the whole run's output. */
+  readonly failedBuild: (build: FailedBuild) => void;
 }
 
 interface Entry {
   readonly root: string;
   job: PackageJob;
   log: string;
+  failedBuilds: readonly FailedBuild[];
   readonly controller: AbortController;
 }
 
@@ -50,6 +53,7 @@ export class PackageJobs {
       root,
       job: { id, kind, name, count, state: 'running', phase: 'installing', startedAt: this.now() },
       log: '',
+      failedBuilds: [],
       controller: new AbortController(),
     };
     this.current = entry;
@@ -62,6 +66,10 @@ export class PackageJobs {
         if (entry.job.state === 'running') {
           entry.job = { ...entry.job, phase };
         }
+      },
+      failedBuild: (build) => {
+        entry.failedBuilds = [...entry.failedBuilds, build];
+        assert(entry.failedBuilds.length <= 2, 'A run builds the changed site once and the unchanged site once');
       },
     };
     void work(control)
@@ -98,9 +106,9 @@ export class PackageJobs {
   status(root: string): JobStatus {
     const entry = this.current?.root === root ? this.current : this.finished.get(root);
     if (entry === undefined) {
-      return { job: undefined, log: '' };
+      return { job: undefined, log: '', failedBuilds: [] };
     }
-    return { job: entry.job, log: entry.log.slice(-PACKAGES_LIMITS.logReplyCharsMax) };
+    return { job: entry.job, log: entry.log.slice(-PACKAGES_LIMITS.logReplyCharsMax), failedBuilds: entry.failedBuilds };
   }
 
   /** Resolves once no run is out; for tests and for a host closing down. Bounded by the runs' own time limits. */

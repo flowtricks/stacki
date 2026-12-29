@@ -136,10 +136,21 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
       outcome: { kind: 'restored', reason: 'build-failed', buildBefore: 'passed' },
     },
     log: 'npm ERR!',
+    failedBuilds: [{ site: 'changed', error: 'Cannot find package', output: 'building…\nCannot find package' }],
   });
   assert.equal(status.job?.state, 'finished');
-  assert.throws(() => parseJobStatus({ job: { id: 'j', kind: 'update', name: 'astro', state: 'running', phase: 'dancing', startedAt: 1 }, log: '' }));
-  assert.throws(() => parseJobStatus({ job: undefined, log: 'x'.repeat(16 * 1024 + 1) }));
+  assert.equal(status.failedBuilds[0]?.error, 'Cannot find package');
+  const failedBuild = { site: 'unchanged', error: 'x', output: 'x' };
+  const ended = { job: undefined, log: '' };
+  assert.equal(parseJobStatus({ ...ended, failedBuilds: [failedBuild, failedBuild] }).failedBuilds.length, 2);
+  assert.throws(() => parseJobStatus({ ...ended, failedBuilds: [failedBuild, failedBuild, failedBuild] }), 'a run builds twice at most');
+  assert.throws(() => parseJobStatus({ ...ended, failedBuilds: [{ ...failedBuild, site: 'other' }] }));
+  assert.throws(() => parseJobStatus({ ...ended, failedBuilds: [{ ...failedBuild, output: 'x'.repeat(16 * 1024 + 1) }] }));
+  assert.throws(() => parseJobStatus(ended), 'a reply always says which builds failed');
+  assert.throws(() =>
+    parseJobStatus({ job: { id: 'j', kind: 'update', name: 'astro', state: 'running', phase: 'dancing', startedAt: 1 }, log: '', failedBuilds: [] }),
+  );
+  assert.throws(() => parseJobStatus({ job: undefined, log: 'x'.repeat(16 * 1024 + 1), failedBuilds: [] }));
   assert.deepEqual(
     parsePackagesResult({ ok: false, error: { code: 'busy' } }, () => 1),
     { ok: false, error: { code: 'busy' } },

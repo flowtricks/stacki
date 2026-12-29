@@ -3,6 +3,11 @@
 // touched. Only the build runs: no install, no package script, no hook. The copy leaves out node_modules
 // (linked instead), git and every output folder; it is bounded in files and bytes. The build is bounded in time
 // and can be cancelled, and the temporary folder is removed however it ends.
+//
+// The output is written inside the copy, never beside it: a server-rendered site's build runs the bundle it has just
+// written to make the prerendered pages, and Node finds the packages that bundle imports in the node_modules folders
+// above it. For the same reason a site of a workspace is copied at its own depth, with the workspace around it linked:
+// its packages may be installed in the workspace's folder, and its config may reach there (`../../tsconfig.base.json`).
 import type { ChildProcess } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -11,6 +16,7 @@ import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
 import type { GeneratedProblem } from '../../../shared/properties/seo/seoGenerated';
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
+import { installFolders } from '../../lib/installFolders';
 import { stopProcessTree } from '../../lib/nodeTools';
 
 export const SEO_BUILD_PREFIX = 'stacki-seo-build-';
@@ -67,6 +73,47 @@ function copyProject(source: string, target: string, outputDirectory: string): b
   return fits;
 }
 
+/** Where the copy's build writes, inside the copy; no project has a folder of this name. */
+const OUTPUT_FOLDER = '.stacki-seo-output';
+
+function linkFolder(from: string, to: string): void {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  // A junction needs no permission on Windows and is a plain link elsewhere. Removing the copy removes only the link.
+  fs.symlinkSync(from, to, 'junction');
+}
+
+// Lays the folders around the project out around its copy, and says where the copy goes: `workspace` itself for a
+// project of its own. The other folders of a workspace are linked, and the files beside them copied.
+function placeWorkspace(root: string, workspace: string): string {
+  const folders = installFolders(root);
+  const top = folders.at(-1) ?? root;
+  const site = path.join(workspace, path.relative(top, root));
+  for (const [index, folder] of folders.entries()) {
+    const around = path.join(workspace, path.relative(top, folder));
+    fs.mkdirSync(around, { recursive: true });
+    const modules = path.join(folder, 'node_modules');
+    if (fs.existsSync(modules)) {
+      linkFolder(modules, path.join(around, 'node_modules'));
+    }
+    const inner = folders[index - 1];
+    if (inner === undefined) {
+      continue; // The project itself, which is copied.
+    }
+    const towardsProject = path.relative(folder, inner).split(path.sep)[0];
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      if (entry.name === towardsProject || NOT_COPIED.has(entry.name)) {
+        continue;
+      }
+      if (entry.isDirectory()) {
+        linkFolder(path.join(folder, entry.name), path.join(around, entry.name));
+      } else if (entry.isFile()) {
+        fs.copyFileSync(path.join(folder, entry.name), path.join(around, entry.name));
+      }
+    }
+  }
+  return site;
+}
+
 function exited(child: ChildProcess, timeoutMs: number, signal: AbortSignal): Promise<'ok' | GeneratedProblem> {
   return new Promise((resolve) => {
     let settled = false;
@@ -114,22 +161,20 @@ export async function buildInTemporary(
   signal: AbortSignal,
 ): Promise<Result<BuildFolder, GeneratedProblem>> {
   assert(path.isAbsolute(root), 'A project root is absolute');
-  const folder = fs.mkdtempSync(path.join(seams.temporaryRoot(), SEO_BUILD_PREFIX));
+  // The real path, because Astro compares the output folder with the folder it runs in, which the system reports by its
+  // real path (`/private/var` on macOS, the long name on Windows).
+  const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(seams.temporaryRoot(), SEO_BUILD_PREFIX)));
   assert(!folder.startsWith(root + path.sep), 'The temporary build is outside the project');
   const remove = (): Promise<void> =>
     fs.promises.rm(folder, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 }).catch((failure: unknown) => {
       console.warn('A temporary build folder could not be removed.', String(failure));
     });
   try {
-    const site = path.join(folder, 'site');
-    const out = path.join(folder, 'out');
+    const site = placeWorkspace(root, path.join(folder, 'site'));
+    const out = path.join(site, OUTPUT_FOLDER);
     if (!copyProject(root, site, outputDirectory)) {
       await remove();
       return err('too-large');
-    }
-    const modules = path.join(root, 'node_modules');
-    if (fs.existsSync(modules)) {
-      fs.symlinkSync(modules, path.join(site, 'node_modules'), 'junction');
     }
     if (signal.aborted) {
       await remove();

@@ -103,9 +103,14 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 1, reason: "the online font catalog cache in Stacki's own folder, never project text" },
     renameSync: { count: 1, reason: 'puts that cache in place whole' },
   },
+  'electron/project/packages/buildFolder.ts': {
+    writeFileSync: { count: 2, reason: "a .gitignore and a package.json in the test build's own folder inside node_modules, never project text" },
+    renameSync: { count: 2, reason: "moves an adapter's own build output aside for a test build and back after it; a move writes no bytes" },
+  },
   'electron/project/seo/seoBuild.ts': {
     cpSync: { count: 1, reason: 'copies the site into a temporary build folder to run its build; the project itself is not written' },
-    symlinkSync: { count: 1, reason: 'links node_modules into that temporary copy' },
+    copyFileSync: { count: 1, reason: "copies the files at a workspace's own level (its tsconfig, its package.json) beside that temporary copy" },
+    symlinkSync: { count: 1, reason: "links node_modules and a workspace's other folders into that temporary copy" },
   },
   'electron/content/contentRefs.ts': {
     renameSync: { count: 1, reason: 'moves a content entry; a move writes no bytes' },

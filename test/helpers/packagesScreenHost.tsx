@@ -39,9 +39,18 @@ type Mode = 'normal' | 'look' | 'offline' | 'running' | 'failed';
 
 const LOG = '> npm install gsap@3.13.0 zod@1.4.0 --save-prod --no-audit --no-fund --ignore-scripts\n\nadded 2 packages, changed 1 package in 3s\n';
 
+// What a real Astro 7 build prints when a page has a mistake.
+const BROKEN_BEFORE = "[CompilerError] Expected corresponding JSX closing tag for 'p'.\n  Location:\n    /Users/me/Sites/vets/src/pages/about.astro:14:12";
+const failedOutput = (error: string): string =>
+  `> astro build\n\n05:45:07 [build] output: "server"\n05:45:07 [build] adapter: @astrojs/node\n05:45:07 [build] Building static entrypoints...\n05:45:07 [ERROR] [vite] ✗ Build failed in 169ms\n${error}\n  Stack trace:\n    at compile (file:///Users/me/Sites/vets/node_modules/astro/dist/core/compile/compile.js:61:2)\n\nnode build exited with code 1.`;
+
 function jobOf(mode: Mode): JobStatus {
   if (mode === 'running') {
-    return { job: { id: 'run-1', kind: 'update-many', name: 'gsap', count: 2, state: 'running', phase: 'installing', startedAt: Date.now() }, log: LOG };
+    return {
+      job: { id: 'run-1', kind: 'update-many', name: 'gsap', count: 2, state: 'running', phase: 'installing', startedAt: Date.now() },
+      log: LOG,
+      failedBuilds: [],
+    };
   }
   if (mode === 'failed') {
     return {
@@ -51,13 +60,17 @@ function jobOf(mode: Mode): JobStatus {
         name: 'gsap',
         count: 1,
         state: 'finished',
-        outcome: { kind: 'restored', reason: 'install-failed', buildBefore: 'not-checked' },
+        outcome: { kind: 'restored', reason: 'build-failed', buildBefore: 'failed' },
         startedAt: Date.now(),
       },
-      log: `${LOG}npm error code E404\nnpm error 404 Not Found - GET https://registry.npmjs.org/gsap\n`,
+      log: `${LOG}${failedOutput("Cannot find module 'gsap/all'")}`,
+      failedBuilds: [
+        { site: 'changed', error: "Cannot find module 'gsap/all'", output: failedOutput("Cannot find module 'gsap/all'") },
+        { site: 'unchanged', error: BROKEN_BEFORE, output: failedOutput(BROKEN_BEFORE) },
+      ],
     };
   }
-  return { job: undefined, log: '' };
+  return { job: undefined, log: '', failedBuilds: [] };
 }
 
 function host(state: unknown, mode: Mode): PackagesHost {

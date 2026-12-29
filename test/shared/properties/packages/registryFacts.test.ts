@@ -58,6 +58,7 @@ test('a run says how many packages it changes, within range', () => {
   const job = (count: unknown) => ({
     job: { id: 'a', kind: 'update-many', name: 'gsap', count, state: 'running', phase: 'installing', startedAt: 1 },
     log: '',
+    failedBuilds: [],
   });
   assert.equal(parseJobStatus(job(3)).job?.count, 3);
   for (const count of [0, -1, 1.5, '2']) {

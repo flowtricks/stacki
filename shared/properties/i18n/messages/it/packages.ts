@@ -306,6 +306,10 @@ export const messages = {
   'packages.node.stepManager': 'Oppure, se usi un gestore di versioni:',
   'packages.node.stepRestart': 'Chiudi e riapri Stacki.',
   'packages.notInstalledShort': 'non installato',
+  'packages.output.buildChanged': 'Build con la modifica',
+  'packages.output.buildUnchanged': 'Build senza la modifica',
+  'packages.output.errorChanged': 'Con questa modifica, il tuo sito non si costruisce più per questo errore:',
+  'packages.output.errorUnchanged': 'Il tuo sito aveva già questo errore prima della modifica. Correggilo, poi riprova la modifica:',
   'packages.output.label': 'Output', // same
   'packages.output.show': 'Mostra l’output',
   'packages.ownDescription': 'La descrizione del pacchetto, così come l’hanno scritta i suoi autori.',

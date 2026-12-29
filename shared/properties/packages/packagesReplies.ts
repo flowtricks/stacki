@@ -24,6 +24,7 @@ import {
   parsePackageSection,
   parseUndoToken,
   type Advisory,
+  type FailedBuild,
   type JobOutcome,
   type JobStatus,
   type LatestState,
@@ -374,9 +375,21 @@ function parseJob(input: unknown): PackageJob {
   return { ...base, state, outcome: parseOutcome(value['outcome']) };
 }
 
+const FAILED_SITES = ['changed', 'unchanged'] as const;
+
+function parseFailedBuild(input: unknown): FailedBuild {
+  const value = record(input);
+  const text = shortText(PACKAGES_LIMITS.logReplyCharsMax);
+  return { site: oneOf(FAILED_SITES, value['site']), error: text(value['error']), output: text(value['output']) };
+}
+
 export function parseJobStatus(input: unknown): JobStatus {
   const value = record(input);
-  return { job: value['job'] === undefined ? undefined : parseJob(value['job']), log: shortText(PACKAGES_LIMITS.logReplyCharsMax)(value['log']) };
+  return {
+    job: value['job'] === undefined ? undefined : parseJob(value['job']),
+    log: shortText(PACKAGES_LIMITS.logReplyCharsMax)(value['log']),
+    failedBuilds: bounded(value['failedBuilds'], FAILED_SITES.length, parseFailedBuild),
+  };
 }
 
 export function parseJobStarted(input: unknown): { readonly id: string } {

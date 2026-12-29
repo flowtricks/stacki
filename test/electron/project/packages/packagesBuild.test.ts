@@ -82,7 +82,7 @@ test('a real Astro build keeps a working update and puts back one that breaks th
     await service.idle();
     const job = service.job(site.root, ALL);
     assert.ok(job.ok && job.value.job?.state === 'finished');
-    return { outcome: job.value.job.outcome, log: job.value.log };
+    return { outcome: job.value.job.outcome, log: job.value.log, failedBuilds: job.value.failedBuilds };
   };
   const kept = await update('1.1.0');
   assert.equal(kept.outcome.kind, 'kept', kept.log);
@@ -93,6 +93,12 @@ test('a real Astro build keeps a working update and puts back one that breaks th
   const broken = await update('2.0.0');
   assert.deepEqual(broken.outcome, { kind: 'restored', reason: 'build-failed', buildBefore: 'passed' }, broken.log);
   assert.match(broken.log, /hello/, 'the build’s own error is in the output');
+  assert.deepEqual(
+    broken.failedBuilds.map((build) => build.site),
+    ['changed'],
+  );
+  assert.match(broken.failedBuilds[0]?.error ?? '', /hello/, 'the error is told on its own');
+  assert.doesNotMatch(broken.failedBuilds[0]?.error ?? '', /Stack trace|\[build\]/);
   assert.deepEqual(snapshotFolder(path.join(site.root, 'node_modules', 'tiny-lib')), before);
   assert.equal(fs.readFileSync(path.join(site.root, 'package.json'), 'utf8'), manifest);
 });

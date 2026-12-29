@@ -296,6 +296,10 @@ export const messages = {
   'packages.node.stepManager': 'Atau, jika Anda memakai manajer versi:',
   'packages.node.stepRestart': 'Tutup lalu buka Stacki lagi.',
   'packages.notInstalledShort': 'belum dipasang',
+  'packages.output.buildChanged': 'Build dengan perubahan',
+  'packages.output.buildUnchanged': 'Build tanpa perubahan',
+  'packages.output.errorChanged': 'Dengan perubahan ini, situs Anda tidak bisa dibangun karena kesalahan ini:',
+  'packages.output.errorUnchanged': 'Situs Anda sudah memiliki kesalahan ini sebelum perubahan. Perbaiki dulu, lalu coba lagi perubahannya:',
   'packages.output.label': 'Output', // same
   'packages.output.show': 'Tampilkan output',
   'packages.ownDescription': 'Deskripsi paket itu sendiri, seperti yang ditulis pembuatnya.',

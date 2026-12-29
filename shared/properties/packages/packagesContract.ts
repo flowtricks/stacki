@@ -290,10 +290,21 @@ export type PackageJob =
       readonly startedAt: number;
     };
 
+/** A test build that failed: the site with the change, or the site as it was, built once more after the put back. */
+export interface FailedBuild {
+  readonly site: 'changed' | 'unchanged';
+  /** The error on its own, without the progress before it and the stack trace after it. */
+  readonly error: string;
+  /** The end of what the build printed. */
+  readonly output: string;
+}
+
 export interface JobStatus {
   readonly job: PackageJob | undefined;
   /** The end of the run's output, for the output view. */
   readonly log: string;
+  /** The run's failed test builds, in the order they ran: none, the changed site's, or both. */
+  readonly failedBuilds: readonly FailedBuild[];
 }
 
 export interface PackagesState {

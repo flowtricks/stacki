@@ -14,9 +14,10 @@
 // the reverse. Neither can reverse what an install script did (plan 4.2), and the screen says so.
 import { randomUUID } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
-import { changeNames, type FailureReason, type JobOutcome } from '../../../shared/properties/packages/packagesContract';
+import { changeNames, type FailedBuild, type FailureReason, type JobOutcome } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { applyTextStep, revertTextStep, type TextChange } from '../changeSteps/textSteps';
+import { buildError } from './buildError';
 import type { JobControl } from './packageJobs';
 import { changedSince, restoreProject, runInstalls, takeSnapshot, type InstallerContext, type Snapshot } from './packageInstaller';
 import type { PlannedChange } from './packageChange';
@@ -64,13 +65,35 @@ function buildFailure(error: unknown, signal: AbortSignal): FailureReason {
   return /took over \d+ minutes/.test(message) ? 'timeout' : 'build-failed';
 }
 
-async function builds(root: string, deps: PackagesHostDeps, control: JobControl, signal: AbortSignal): Promise<'passed' | FailureReason> {
+async function builds(
+  root: string,
+  deps: PackagesHostDeps,
+  control: JobControl,
+  build: { readonly site: FailedBuild['site']; readonly signal: AbortSignal },
+): Promise<'passed' | FailureReason> {
+  let output = '';
+  const log = (text: string): void => {
+    output = (output + text).slice(-PACKAGES_LIMITS.logReplyCharsMax);
+    control.log(text);
+  };
   try {
-    await testBuild(root, { run: deps.run, cli: deps.cli, ...(deps.homePath === undefined ? {} : { homePath: deps.homePath }) }, signal, control.log);
+    await testBuild(root, { run: deps.run, cli: deps.cli, ...(deps.homePath === undefined ? {} : { homePath: deps.homePath }) }, build.signal, log);
     return 'passed';
   } catch (error: unknown) {
-    control.log(`\n${error instanceof Error ? error.message.slice(0, 2000) : String(error)}\n`);
-    return buildFailure(error, signal);
+    const reason = buildFailure(error, build.signal);
+    const message = error instanceof Error ? error.message : String(error);
+    const failure = message.split('\n', 1)[0] ?? message; // A failed run repeats its output after this line.
+    if (reason === 'build-failed') {
+      // What the build printed says why; one that never started printed nothing past its own command line.
+      const printed = output.split('\n').some((line) => line.length > 0 && !line.startsWith('> '));
+      control.failedBuild({
+        site: build.site,
+        error: printed ? buildError(output) : failure,
+        output: `${output.trim()}\n\n${failure}`.trim().slice(-PACKAGES_LIMITS.logReplyCharsMax),
+      });
+    }
+    control.log(`\n${failure}\n`);
+    return reason;
   }
 }
 
@@ -114,7 +137,7 @@ async function failed(
   }
   control.phase('checking');
   control.log('\n> Building once more without the change\n');
-  const before = await builds(installer.root, deps, control, AbortSignal.timeout(PACKAGES_LIMITS.buildMsMax));
+  const before = await builds(installer.root, deps, control, { site: 'unchanged', signal: AbortSignal.timeout(PACKAGES_LIMITS.buildMsMax) });
   return { kind: 'restored', reason, buildBefore: before === 'passed' ? 'passed' : 'failed' };
 }
 
@@ -166,7 +189,7 @@ export async function runChange(
     }
   }
   control.phase('building');
-  const built = await builds(installer.root, deps, control, control.signal);
+  const built = await builds(installer.root, deps, control, { site: 'changed', signal: control.signal });
   if (built !== 'passed') {
     return failed(built, installer, snapshot, planned.config, deps, control);
   }
