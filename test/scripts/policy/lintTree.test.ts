@@ -1,25 +1,47 @@
 // Goal: linting the repository in groups checks exactly the files one whole run would, and a
 // finding in any group fails the run.
 // Method: ESLint itself says which of the repository's files each group ignores, and every file a
-// whole run lints must belong to exactly one group. The runner is driven with a stand-in for
+// whole run lints must belong to exactly one group. Studio's own ESLint config loads its rules from
+// studio/vendor/stacki, a generated copy no checkout has, so the test assembles it first, as every
+// Studio check does (scripts/policy/studioChecks.mts); assembling an up-to-date copy changes nothing.
+// Where Studio's packages are not installed it cannot be, and the test says it left Studio out. The runner is driven with a stand-in for
 // ESLint: all groups clean, then (negative space) each group failing in turn.
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
 import { LINT_GROUPS, lintTree } from '../../../scripts/policy/lintTree.mts';
+import { runChild } from '../../../scripts/policy/child.mts';
 import { repositoryFiles } from '../../../scripts/policy/scan.mts';
 
 // The runner starts every suite at the repository root.
 const REPOSITORY = process.cwd();
 const LINTED = /\.(?:cjs|js|jsx|mjs|mts|ts|tsx)$/;
+const STUDIO = path.join(REPOSITORY, 'studio');
 
-test('every file a whole run lints is linted by exactly one group', async () => {
+/** Makes Studio's ESLint config loadable; false where Studio's packages, which do that, are not installed. */
+function assembleStudio(): boolean {
+  const tsx = path.join(STUDIO, 'node_modules/tsx/dist/cli.mjs');
+  if (!existsSync(tsx)) {
+    return false;
+  }
+  const assembled = runChild(process.execPath, [tsx, 'scripts/assemble.ts'], { cwd: STUDIO });
+  assert.equal(assembled.status, 0, assembled.stdout + assembled.stderr);
+  return true;
+}
+
+test('every file a whole run lints is linted by exactly one group', async (context) => {
+  const studio = assembleStudio();
+  if (!studio) {
+    context.diagnostic('Studio is left out: its packages are not installed (npm run studio:install)');
+  }
   const whole = new ESLint({ cwd: REPOSITORY });
   const groups = LINT_GROUPS.map((group) => ({
     prefix: group.target === '.' ? '' : `${group.target}/`,
     eslint: new ESLint({ cwd: REPOSITORY, ignorePatterns: [...group.ignorePatterns] }),
   }));
-  const files = repositoryFiles(REPOSITORY).filter((file) => LINTED.test(file));
+  const files = repositoryFiles(REPOSITORY).filter((file) => LINTED.test(file) && (studio || !file.startsWith('studio/')));
   let lintedCount = 0;
   for (const file of files) {
     const expected = (await whole.isPathIgnored(file)) ? 0 : 1;
@@ -33,6 +55,11 @@ test('every file a whole run lints is linted by exactly one group', async () => 
     lintedCount += expected;
   }
   assert.ok(lintedCount > 0, 'the repository has files to lint');
+  assert.equal(
+    files.some((file) => file.startsWith('studio/')),
+    studio,
+    'Studio is checked wherever its packages are installed',
+  );
 });
 
 test('a finding in any group fails the run, and the other groups still run', () => {
