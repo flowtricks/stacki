@@ -3394,7 +3394,8 @@ version that cannot be read (Claude's native Windows `.exe`, a wrapper script) i
 Settings are handed to Claude Code on its command line (`settingsDelivery: 'argv'`): the adapter's own
 way needs 2.1.327, and an older one would open no chat at all. Codex's Fast mode is `off` and `fast`, and
 `ultrafast` for some accounts (a submenu then); a stored `on` from before codex-acp 2.16.0 reads as `fast`.
-The
+The first start after the panel opens reads the list even when the sign-in check answers meanwhile, and an
+adapter started on another copy or version of the CLI is replaced once idle, also when an update kept the path. The
 choices ride on `ai:chatCreate` (`settings`) and are applied with `session/set_config_option` once
 the chat's session exists, after the asking mode; a setting the agent no longer offers is skipped.
 The AI channels accept the open project's root itself (`MainHost.openProject`, compared through

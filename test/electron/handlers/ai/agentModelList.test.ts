@@ -9,7 +9,6 @@
 // Claude Code or Codex runs and nothing is signed in.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
@@ -20,6 +19,7 @@ import { claudeInstalledVersion, codexInstalledVersion, isOlderVersion } from '#
 import { codexUpdate } from '#dist/electron/handlers/ai/codexUpdate.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 import { parseAgentAvailability, parseSetupAction } from '#dist/shared/ipc/aiChat.js';
+import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 
 const FAKE_ADAPTER = path.resolve('test/fixtures/ai/fakeAdapter.mjs');
 const REMOVE_OPTIONS = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 } as const;
@@ -197,7 +197,7 @@ test('POSIX: a saved list is read again each run and after an update, which also
     context.skip('the native installer’s symlink layout is POSIX');
     return;
   }
-  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-models-')));
+  const home = longTemporaryFolder('stacki-models-');
   const bin = path.join(home, 'bin');
   const versions = path.join(home, 'claude', 'versions');
   fs.mkdirSync(bin);
@@ -257,6 +257,64 @@ test('POSIX: a saved list is read again each run and after an update, which also
   assert.equal(after.outdatedCli, undefined, 'up to date after the update');
   await settle('an adapter told to run the updated CLI', () => started.length === 2);
   assert.equal(started[1], updated);
+});
+
+test('POSIX: an update that keeps the CLI’s path, as npm’s does, replaces the adapter still running the old one', async (context) => {
+  if (process.platform === 'win32') {
+    context.skip('npm links its commands on POSIX; the Windows layout is read in the version test above');
+    return;
+  }
+  const home = longTemporaryFolder('stacki-models-');
+  const bin = path.join(home, 'bin');
+  const packageFolder = path.join(home, 'lib', 'node_modules', '@openai', 'codex');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(path.join(packageFolder, 'bin'), { recursive: true });
+  const script = path.join(packageFolder, 'bin', 'codex.js');
+  fs.writeFileSync(script, '#!/bin/sh\n', { mode: 0o755 });
+  fs.symlinkSync(script, path.join(bin, 'codex'));
+  const install = (version: string): void => fs.writeFileSync(path.join(packageFolder, 'package.json'), JSON.stringify({ version }));
+  install('0.150.0');
+  const userData = path.join(home, 'user');
+  const started: (string | undefined)[] = [];
+  const pushed: string[] = [];
+  const host = new AgentHost({
+    userData,
+    store: new ChatStore(path.join(userData, 'ai')),
+    send: (channel: string, payload: unknown) => {
+      if (channel === 'ai:agentStatus') {
+        pushed.push(JSON.stringify(payload));
+      }
+    },
+    files: { read: () => undefined, write: () => undefined, create: () => undefined, trash: async () => undefined },
+    snapshots: { snapshot: async () => undefined, changes: async () => [], blob: async () => undefined },
+    environment: () => ({ PATH: bin, HOME: home }),
+    now: Date.now,
+    version: 'test',
+    entryOf: (agent) => (agent === 'codex' ? FAKE_ADAPTER : undefined),
+    spawnAdapter: (entry, cwd, environment) => {
+      started.push(environment['CODEX_PATH']);
+      return spawn(process.execPath, [entry], { cwd, env: { ...environment }, stdio: ['pipe', 'pipe', 'pipe'] });
+    },
+  });
+  context.after(() => {
+    host.stopAll();
+    fs.rmSync(home, REMOVE_OPTIONS);
+  });
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(home, 'site-')));
+  const codex = () => host.agents(root).agents.find((entry) => entry.agent === 'codex');
+  const before = codex();
+  assert.ok(before?.state === 'ready');
+  assert.equal(before.outdatedCli, '0.150.0');
+  await settle('the first list', () => pushed.some((push) => push.includes('"Small"')));
+  codex();
+  assert.equal(started.length, 1, 'the same copy keeps its adapter');
+
+  install(ADAPTERS.codex.cliVersionMin);
+  const after = codex();
+  assert.ok(after?.state === 'ready');
+  assert.equal(after.outdatedCli, undefined);
+  await settle('a second adapter', () => started.length === 2);
+  assert.equal(started[1], started[0], 'at the same path');
 });
 
 test('an update runs only when asked, once for presses made together, and the CLI is checked again', async () => {

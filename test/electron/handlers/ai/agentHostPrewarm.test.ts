@@ -157,6 +157,18 @@ test('a focus starts one process and one empty session, and nothing anyone can s
   assert.deepEqual(fs.readdirSync(root), ['notes.txt'], 'nothing is created in the project');
 });
 
+test('a sign-in check that answers during the first start does not cost the agent its model list', async (context) => {
+  const { host, project, count } = warmHost();
+  context.after(() => host.stopAll());
+  // The panel asks for the agents, which reads both installed ones' lists; Claude's start takes the warm slot.
+  host.agents(project('site'));
+  assert.equal(host.prewarmPhase(), 'starting');
+  host.noteSignedIn('claude');
+  assert.equal(host.prewarmPhase(), 'empty', 'the session started under the old sign-in is not kept');
+  await settle('both lists', () => count('session/new') === 2);
+  await settle('neither session kept', () => count('session/delete') === 2);
+});
+
 test('rapid focus changes are one start, and a focus on a parked session starts nothing', async (context) => {
   const { host, project, count, spawned } = warmHost();
   context.after(() => host.stopAll());

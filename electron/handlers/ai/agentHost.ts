@@ -271,7 +271,7 @@ class AgentProcess {
 
   readonly agent: AgentId;
   readonly root: string;
-  /** The CLI file the adapter was told to run, as `findCli` answered it. */
+  /** The CLI the adapter was told to run: the host's `cliIdentity` of it, so an update that keeps its path shows too. */
   readonly cli: string;
   /** The environment the agent started with: what a `${NAME}` in a server it is given expands from. */
   readonly environment: Readonly<Record<string, string | undefined>>;
@@ -1564,9 +1564,10 @@ export class AgentHost {
     }
     const found = this.cliPath(agent);
     let running = this.processes.get(key);
-    // An update can put the CLI in a new file (the native installer does), while a running adapter still starts the
-    // old one. It is replaced as soon as it is idle; a chat on it resumes in the new one.
-    if (running !== undefined && found !== undefined && running.cli !== found && !this.isBusy(running)) {
+    // An update can put the CLI in a new file (the native installer does) or change it where it is (npm does), while a
+    // running adapter still starts the old one, or already runs it (Codex's stays up). It is replaced as soon as it is
+    // idle; a chat on it resumes in the new one.
+    if (running !== undefined && found !== undefined && running.cli !== this.cliIdentity(agent) && !this.isBusy(running)) {
       this.stop(running);
       running = undefined;
     }
@@ -1690,7 +1691,7 @@ export class AgentHost {
         }
         return ok(parsed.value);
       });
-    process = new AgentProcess({ agent, root, cli, environment: agentProcessEnvironment(shell) }, child, connection, ready, sessions);
+    process = new AgentProcess({ agent, root, cli: this.cliIdentity(agent), environment: agentProcessEnvironment(shell) }, child, connection, ready, sessions);
     child.stderr?.setEncoding('utf8');
     child.stderr?.on('data', (chunk: string) => {
       if (process !== undefined) {
@@ -2602,12 +2603,16 @@ export class AgentHost {
    */
   private async startSession(agent: AgentId, root: string, ticket: WarmTicket | undefined): Promise<void> {
     try {
+      // Read before the start: a CLI updated meanwhile is another one, whose list is still to be read.
+      const cli = this.cliIdentity(agent);
       const process = await this.ensureProcess(agent, root);
       if (!process.ok) {
         console.debug(`[ai] prewarm: the agent did not start (${process.error.code})`);
         return;
       }
-      if (ticket !== undefined && !this.slot.current(ticket)) {
+      // A stale ticket ends the start, unless the agent's model list was not read yet: the sign-in check often answers
+      // first and drops the ticket, and the menu then kept an older list until the composer was next focused.
+      if (ticket !== undefined && !this.slot.current(ticket) && !this.needsListing(agent)) {
         this.releaseAwake(process.value);
         return;
       }
@@ -2622,7 +2627,7 @@ export class AgentHost {
         const options = session.value.options.map(chatOption);
         if (options.length > 0) {
           const before = JSON.stringify(this.optionsOf(agent));
-          this.listedWith.set(agent, this.cliIdentity(agent));
+          this.listedWith.set(agent, cli);
           this.rememberOptions(agent, options, 'defaults');
           // Only news is published, so starting early never makes the panel redraw.
           if (JSON.stringify(this.optionsOf(agent)) !== before) {
