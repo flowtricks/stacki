@@ -9,6 +9,7 @@ import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { PackageManager } from '../packageManager';
 import type { ChangePreview } from '../siteSettings/changePreview';
+import type { LeftSetting } from './leftSetting';
 import { exactVersion, packageName, type PackageSource } from './packageNames';
 import { PACKAGES_LIMITS } from './packagesLimits';
 import type { UpdateKind } from './semver';
@@ -263,11 +264,22 @@ export const JOB_KINDS = ['add', 'update', 'update-many', 'remove', 'undo', 'red
 export type JobKind = (typeof JOB_KINDS)[number];
 export type FailureReason = 'install-failed' | 'build-failed' | 'config-failed' | 'cancelled' | 'timeout' | 'save-failed';
 
+export interface UntestedVersion {
+  readonly name: string;
+  readonly version: string;
+}
+
 export type JobOutcome =
   /** `failed`: the person kept it knowing that the site builds neither with nor without it. */
   | { readonly kind: 'kept'; readonly undo: string | undefined; readonly build: 'passed' | 'failed' }
   /** Everything was put back as it was; `buildBefore` says whether the site built without the change either. */
-  | { readonly kind: 'restored'; readonly reason: FailureReason; readonly buildBefore: 'passed' | 'failed' | 'not-checked' }
+  | {
+      readonly kind: 'restored';
+      readonly reason: FailureReason;
+      readonly buildBefore: 'passed' | 'failed' | 'not-checked';
+      /** A version Stacki has not been tested with, in the change or the site: a likely cause, and said as no more than that. */
+      readonly untested?: UntestedVersion;
+    }
   /**
    * The site failed to build with the change and, once it was put back, without it too: both were really built. The
    * person is asked whether to keep the change; until `offer` is started with `keep`, the site is as it was before.
@@ -330,6 +342,8 @@ export interface PackagesState {
   readonly online: OnlineFacts;
   /** The search for uses stopped at its bound: "No direct use found" is said more carefully. */
   readonly usesComplete: boolean;
+  /** The adapter needs cloudflare.config.ts and the site still has only this Wrangler file: `cf` is what the new one imports. */
+  readonly cloudflare: { readonly wranglerFile: string; readonly cfVersion: string } | undefined;
   /** Changes run on this host (Desktop); a host that only shows status (Studio) says false. */
   readonly canRun: boolean;
 }
@@ -381,14 +395,28 @@ export interface PackageDetails {
 }
 
 /** Something to know before a change runs, said in its review. A change with a notice never runs without that review. */
-export type PlanNotice = {
-  /** The change goes to a major version Stacki has not been tested with. */
-  readonly kind: 'untested-version';
-  readonly name: string;
-  readonly version: string;
-  /** The newest major version it was tested with. */
-  readonly tested: string;
-};
+export type PlanNotice =
+  | {
+      /** The change goes to a major version Stacki has not been tested with. */
+      readonly kind: 'untested-version';
+      readonly name: string;
+      readonly version: string;
+      /** The newest major version it was tested with. */
+      readonly tested: string;
+    }
+  | {
+      /** The new @astrojs/cloudflare reads cloudflare.config.ts; the change makes it from `source`, the Wrangler file. */
+      readonly kind: 'cloudflare-config';
+      readonly source: string;
+      /** Settings of `source` the new file does not have. */
+      readonly left: readonly LeftSetting[];
+    }
+  | {
+      /** The same, but the file could not be made: `unreadable` when `source` is not valid, `failed` when the tool was not to be had. */
+      readonly kind: 'cloudflare-config-failed';
+      readonly source: string;
+      readonly reason: 'unreadable' | 'failed';
+    };
 
 export interface PackagesPlan {
   /** Names the plan; a start must name the plan it was shown. */

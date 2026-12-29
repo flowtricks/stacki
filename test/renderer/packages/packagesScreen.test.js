@@ -302,6 +302,15 @@ async function states() {
       { name: `running-${width}`, state: calmState.value, mode: 'running', width },
     );
   }
+  // A site on a Cloudflare adapter that reads cloudflare.config.ts, with only a Wrangler file.
+  for (const width of WIDTHS) {
+    panels.push({
+      name: `cloudflare-${width}`,
+      state: { ...calmState.value, cloudflare: { wranglerFile: 'wrangler.jsonc', cfVersion: '1.4.0' } },
+      mode: 'normal',
+      width,
+    });
+  }
   panels.push({ name: 'failed-380', state: calmState.value, mode: 'failed', width: 380 });
   return {
     panels,
@@ -540,6 +549,11 @@ app.whenReady().then(async () => { try {
   // A change with something to say first opens its review, on the card that otherwise updates at once.
   await js('document.querySelector("[data-question] [data-card=astro] .packages-card-action").click()');
   question.reviewed = await until('document.querySelector("dialog[open] [data-review]") !== null');
+  await until('document.querySelectorAll("dialog[open] [data-notice]").length === 2');
+  question.notices = await js('[...document.querySelectorAll("dialog[open] [data-notice]")].map((n) => ({ kind: n.dataset.notice, text: n.textContent, borders: [n, ...n.querySelectorAll("*")].some((e) => parseFloat(getComputedStyle(e).borderTopWidth) > 0) }))');
+  question.review = await steady(DIALOG);
+  await motionSettled();
+  await shot('dialog-review-notices', 'dialog[open] .modal');
   question.startedAlone = await js('window.packagesAsked.some((entry) => entry.startsWith("start:"))');
   await motionSettled();
   await close();
@@ -549,6 +563,11 @@ app.whenReady().then(async () => { try {
   await js('document.querySelector("dialog[open] [data-action=keep-broken]").click()');
   question.kept = await until(TOASTS + '.find((text) => text.includes("kept"))');
   question.gone = await until('!document.querySelector("dialog[open]")');
+  await js('window.packagesQuestion.close(); true');
+  await until('!document.querySelector("dialog[open]")');
+  await js('document.querySelector("[data-panel=cloudflare-380] [data-line=cloudflare-config] button").click()');
+  question.cloudflare = await until('document.querySelector("dialog[open] [data-review]") !== null');
+  await close();
   const asked = await js('window.packagesAsked');
   console.log('RESULT ' + JSON.stringify({ measured, dialogs, question, failedDialog, failedOutput, failureToast, asked, shots }));
   win.destroy();
@@ -801,6 +820,24 @@ app.whenReady().then(async () => { try {
         'a change with a notice opens its review and starts nothing',
         question.reviewed === true && question.startedAlone === false,
         JSON.stringify(question),
+      );
+      check(
+        'one review says the untested version and the new settings file, with what is not carried over, and draws no border',
+        JSON.stringify(question.notices.map((notice) => notice.kind)) === JSON.stringify(['untested-version', 'cloudflare-config']) &&
+          question.notices[0].text.includes('16.0.0') &&
+          question.notices[1].text.includes('vars.STRIPE_SECRET_KEY') &&
+          !question.notices[1].text.includes('`') &&
+          question.notices.every((notice) => !notice.borders) &&
+          question.review.scrollers.length === 0 &&
+          question.review.sideways.length === 0,
+        JSON.stringify([question.notices, question.review]),
+      );
+      check(
+        'a site with only a Wrangler file is told so, and one click opens the review of the new file',
+        WIDTHS.every((width) => seen.measured[`cloudflare-${width}`].problems.includes('cloudflare-config')) &&
+          question.cloudflare === true &&
+          seen.asked.includes('plan:add:cf:blocked'),
+        JSON.stringify([WIDTHS.map((width) => seen.measured[`cloudflare-${width}`].problems), question.cloudflare, seen.asked]),
       );
       check(
         'already broken: Keep starts the change by its offer, and never says that the site builds',

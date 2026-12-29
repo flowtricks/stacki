@@ -19,6 +19,7 @@ import { assert } from '../../../shared/core/assert';
 import { toArray, toRecord } from '../../../shared/core/record';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { problemOf } from '../../../shared/properties/describedError';
+import type { LeftSetting } from '../../../shared/properties/packages/leftSetting';
 import { secretLooking } from '../../../shared/properties/settingTrace/secretNames';
 import { appToolsDirectory, CF_PIN, pinnedToolRoot } from '../publishToolInstall';
 import { publishEnvironment } from '../publishEnvironment';
@@ -27,12 +28,6 @@ import { ensurePinnedCf } from './cfTool';
 import { CLOUDFLARE_CONFIG } from './siteVersion';
 
 type Table = Readonly<Record<string, unknown>>;
-
-/** One setting the new file does not have. `reason`: Cloudflare's own words, or that Stacki left a secret out. */
-export interface LeftSetting {
-  readonly path: string;
-  readonly reason: { readonly kind: 'secret' } | { readonly kind: 'tool'; readonly text: string };
-}
 
 export interface ConvertedConfig {
   readonly text: string;
@@ -211,14 +206,17 @@ async function runMigrate(folder: string, { mode }: { readonly mode: 'list' | 'w
   });
 }
 
-/** What the tool lists as not carried over: `├─ [required] <path>: <why>`. That environments became modes is no loss. */
+/**
+ * What the tool lists as not carried over: `├─ [required] <path>: <why>`. An `[info]` line is mostly advice about a setting
+ * that was carried over, which the new file repeats beside it; one that says it was not migrated counts too.
+ */
 export function leftByTool(printed: string): readonly LeftSetting[] {
   const left: LeftSetting[] = [];
   for (const line of printed.split(/\r?\n/)) {
-    const match = /^[├└]─ \[(?:required|info)\] ([^:]+): (.+)$/.exec(line);
-    const setting = match?.[1];
-    const text = match?.[2];
-    if (setting !== undefined && text !== undefined && setting !== 'env') {
+    const match = /^[├└]─ \[(required|info)\] ([^:]+): (.+)$/.exec(line);
+    const setting = match?.[2];
+    const text = match?.[3];
+    if (setting !== undefined && text !== undefined && (match?.[1] === 'required' || text.includes('was not migrated'))) {
       left.push({ path: setting.replace(/^config\./, ''), reason: { kind: 'tool', text } });
     }
   }

@@ -800,6 +800,39 @@ button.packages-file-row:focus-visible {
   padding-inline-start: 18px;
   font-size: 12px;
 }
+/* What to know before the change, above its steps. */
+.packages-notice {
+  font-size: 12px;
+}
+.packages-notice-words {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.packages-notice-words > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--amber);
+}
+.packages-notice > .source-impact-title,
+.packages-notice-left {
+  /* Under the words, past their icon. */
+  margin-inline-start: 18px;
+}
+.packages-notice-left {
+  display: grid;
+  gap: 6px;
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+}
+.packages-notice-left > li {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .packages-review-command {
   display: flex;
   flex-direction: column;

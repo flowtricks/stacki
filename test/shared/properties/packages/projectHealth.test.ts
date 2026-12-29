@@ -52,6 +52,7 @@ function state(fields: Overrides<PackagesState> = {}): PackagesState {
     packagesMore: 0,
     block: undefined,
     packageFiles: 'clean',
+    cloudflare: undefined,
     online: {
       updates: 'unasked',
       security: 'unasked',

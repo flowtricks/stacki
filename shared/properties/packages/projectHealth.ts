@@ -19,6 +19,7 @@ export type HealthRow =
   | { readonly kind: 'manager-conflict'; readonly manager: PackageManager; readonly conflicts: readonly PackageManager[] }
   | { readonly kind: 'manager-no-lockfile'; readonly manager: PackageManager }
   | { readonly kind: 'manager-not-installed'; readonly manager: PackageManager }
+  | { readonly kind: 'cloudflare-config'; readonly file: string; readonly cfVersion: string }
   | { readonly kind: 'package-warnings'; readonly count: number }
   | { readonly kind: 'astro-update'; readonly installed: string; readonly latest: string; readonly major: boolean }
   | { readonly kind: 'updates'; readonly small: number; readonly major: number }
@@ -48,6 +49,7 @@ export function healthTone(row: HealthRow): HealthTone {
     case 'manager-conflict':
     case 'manager-no-lockfile':
     case 'manager-not-installed':
+    case 'cloudflare-config':
     case 'package-warnings':
     case 'updates-failed':
       return 'problem';
@@ -173,6 +175,9 @@ export function projectHealth(state: PackagesState): ProjectHealth {
     ...(node === undefined ? [] : [node]),
     ...(astroMissing ? [{ kind: 'astro-missing' } as const] : []),
     ...managerRows(state),
+    ...(state.cloudflare === undefined
+      ? []
+      : [{ kind: 'cloudflare-config', file: state.cloudflare.wranglerFile, cfVersion: state.cloudflare.cfVersion } as const]),
     ...(warnings > 0 ? [{ kind: 'package-warnings', count: warnings } as const] : []),
     ...updateRows(state),
     ...offerRows(state),

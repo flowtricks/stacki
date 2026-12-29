@@ -12,6 +12,7 @@ import { ChangeReview as FileChanges } from '../../ui/settingsSource/ChangeRevie
 import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import { Switch } from '../../ui/Switch';
 import { SeoChip } from '../../ui/seo/SeoFrame';
+import { PlanNotices } from './PlanNotices';
 import { USE_KEYS } from './packagesText';
 
 function titleKey(change: PackageChange) {
@@ -97,6 +98,7 @@ export function ChangeReviewDialog({
                     <SeoChip tone="warn" label={translate('packages.review.setInCode')} help={translate('packages.review.setInCodeHelp')} />
                   )}
                 </div>
+                <PlanNotices notices={plan.notices} />
                 <Steps plan={plan} />
                 {change.kind !== 'remove' && (
                   <label className="packages-scripts" data-scripts={scripts}>

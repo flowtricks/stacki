@@ -33,6 +33,8 @@ export interface HealthActions {
   readonly turnOnSecurity: () => Promise<void>;
   /** Opens every section and shows the first package with a mark (a problem line's Show). */
   readonly reveal: () => void;
+  /** Opens the review that makes cloudflare.config.ts; undefined while changes are off, and the line then has no button. */
+  readonly createCloudflareConfig: ((cfVersion: string) => void) | undefined;
 }
 
 type LineTone = 'calm' | 'problem' | 'danger' | 'update' | 'off';
@@ -77,6 +79,11 @@ function problemWords(
       return {
         text: translate('packages.health.notInstalled'),
         help: translate('packages.health.notInstalledHelp', { manager: packageManagerLabel(row.manager) }),
+      };
+    case 'cloudflare-config':
+      return {
+        text: translate('packages.health.cloudflareConfig'),
+        help: translate('packages.health.cloudflareConfigHelp', { file: row.file }),
       };
     case 'package-warnings':
       return { text: translate('packages.health.warnings', { count: row.count }), help: translate('packages.health.warningsHelp') };
@@ -158,7 +165,13 @@ function NodeSteps({ row }: { readonly row: Extract<HealthRow, { readonly kind: 
  * "Keep things up to date" (owner, 2026-12-03: no popover). Each line says what is wrong, with how to fix it as its
  * tooltip, and its one action; lines are set apart by spacing, never by fills.
  */
-export function ProblemLines({ checks, actions }: { readonly checks: HealthChecks; readonly actions: Pick<HealthActions, 'reveal'> }) {
+export function ProblemLines({
+  checks,
+  actions,
+}: {
+  readonly checks: HealthChecks;
+  readonly actions: Pick<HealthActions, 'reveal' | 'createCloudflareConfig'>;
+}) {
   const translate = useTranslate();
   const format = useFormat();
   const list = (items: readonly string[]): string => format.formatList(items, 'and');
@@ -190,6 +203,16 @@ export function ProblemLines({ checks, actions }: { readonly checks: HealthCheck
               </HoverTip>
             </span>
             {(row.kind === 'node-old' || row.kind === 'node-missing') && <NodeSteps row={row} />}
+            {row.kind === 'cloudflare-config' && actions.createCloudflareConfig !== undefined && (
+              <button
+                type="button"
+                className="site-link packages-line-action"
+                data-action="create-cloudflare-config"
+                onClick={() => actions.createCloudflareConfig?.(row.cfVersion)}
+              >
+                {translate('packages.health.createFile')}
+              </button>
+            )}
             {row.kind === 'package-warnings' && (
               <button type="button" className="site-link packages-line-action" onClick={actions.reveal}>
                 {translate('packages.health.show')}

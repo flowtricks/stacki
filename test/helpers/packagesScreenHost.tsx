@@ -11,7 +11,7 @@ import PackagesScreen from '../../src/features/packages/PackagesScreen';
 import { HELP_KEYS, HELP_TOPICS, PLAIN_REASONS } from '../../src/features/packages/helpTopics';
 import type { PackagesHost } from '../../src/lib/packagesHost';
 import { toRecord } from '../../shared/core/record';
-import { changeNames, type JobOutcome, type JobStatus } from '../../shared/properties/packages/packagesContract';
+import { changeNames, type JobOutcome, type JobStatus, type PlanNotice } from '../../shared/properties/packages/packagesContract';
 import { parsePackageDetails, parsePackagesPlan, parsePackagesState, parseSearchHits } from '../../shared/properties/packages/packagesReplies';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
 import { ToastStack } from '../../src/features/notifications/ToastStack';
@@ -186,6 +186,18 @@ const panelState = (name: string): unknown =>
     .map((entry) => new Map(Object.entries(toRecord(entry) ?? {})))
     .find((panel) => panel.get('name') === name)
     ?.get('state');
+// An untested version and a new settings file in one change, with settings of both reasons left behind.
+const NOTICES: readonly PlanNotice[] = [
+  { kind: 'untested-version', name: '@astrojs/cloudflare', version: '16.0.0', tested: '15' },
+  {
+    kind: 'cloudflare-config',
+    source: 'wrangler.jsonc',
+    left: [
+      { path: 'vars.STRIPE_SECRET_KEY', reason: { kind: 'secret' } },
+      { path: 'alias,define,dev', reason: { kind: 'tool', text: 'Move `alias` and `define` to your Vite configuration.' } },
+    ],
+  },
+];
 let questionRoot: Root | undefined;
 Reflect.set(window, 'packagesQuestion', {
   open: () => {
@@ -200,7 +212,7 @@ Reflect.set(window, 'packagesQuestion', {
           ...host(panelState('astro-380'), 'normal'),
           project: 'packages-question',
           job: () => Promise.resolve({ ok: true, value: questionJob }),
-          plan: () => Promise.resolve({ ok: true, value: { ...plan, notices: [{ kind: 'untested-version', name: 'astro', version: '7.5.0', tested: '7' }] } }),
+          plan: () => Promise.resolve({ ok: true, value: { ...plan, notices: NOTICES } }),
           start: (request) => {
             asked.push(`start:${request.kind}:${request.kind === 'keep' ? request.token : ''}`);
             endQuestion('question-kept', { kind: 'kept', undo: undefined, build: 'failed' });

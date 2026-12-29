@@ -84,7 +84,8 @@ function announce(translate: Translator, job: Extract<PackageJob, { readonly sta
     case 'restored': {
       const reason = translate(FAILURE_KEYS[outcome.reason]);
       const before = outcome.buildBefore === 'failed' ? ` ${translate('packages.done.brokenBefore')}` : '';
-      reportErrorToast(translate('packages.done.restored', { subject, reason }) + before, [output]);
+      const untested = outcome.untested === undefined ? '' : ` ${translate('packages.failure.untested', { ...outcome.untested })}`;
+      reportErrorToast(translate('packages.done.restored', { subject, reason }) + before + untested, [output]);
       return;
     }
     case 'broken-before':

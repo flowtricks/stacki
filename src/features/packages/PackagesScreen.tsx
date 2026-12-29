@@ -292,6 +292,11 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
               turnOnSecurity: () => online('security'),
               turnOnAll: onlineAll,
               reveal: () => setReveal((count) => count + 1),
+              // The new file imports from Cloudflare's `cf`, so adding that package is what brings the file with it.
+              createCloudflareConfig:
+                changeBlocked === undefined
+                  ? (version) => openReview({ kind: 'add', name: 'cf', version, section: 'devDependencies', integration: false }, 'blocked')
+                  : undefined,
               checkAll: anyAllowed ? () => void screen.checkOnline() : undefined,
             }}
           />

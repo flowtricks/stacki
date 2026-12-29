@@ -15,6 +15,7 @@ import { WORKER_NAME_PATTERN, workerHosting, type WorkerSetupRequest, type Worke
 import { installedPackageVersion } from '../lib/installFolders';
 import { parseVersion } from '../../shared/properties/packages/semver';
 import { convertWranglerConfig } from './cloudflare/convertConfig';
+import { ignoreCloudflareFolder } from './cloudflare/gitIgnore';
 import { adapterVersion, CLOUDFLARE_ADAPTER, CLOUDFLARE_CONFIG, cloudflareWay, unmovedWranglerFile } from './cloudflare/siteVersion';
 import { detectPackageManager } from './packageManager';
 import { deployToolInstallArguments } from './publishAccount';
@@ -114,6 +115,10 @@ async function ensureCloudflareConfig(root: string, project: string, seams: Work
   assert(converted.value.left.length === 0, 'Stacki’s own settings all fit cloudflare.config.ts');
   try {
     await writeFile(path.join(root, CLOUDFLARE_CONFIG), converted.value.text, { encoding: 'utf8', flag: 'wx' });
+    const ignored = ignoreCloudflareFolder(root);
+    if (ignored !== undefined) {
+      await writeFile(path.join(root, ignored.file), ignored.after, 'utf8');
+    }
   } catch (failure: unknown) {
     console.warn('Worker setup could not write cloudflare.config.ts.', problemOf(failure).message);
     return err(described('publish.worker.setup.writeFailed'));

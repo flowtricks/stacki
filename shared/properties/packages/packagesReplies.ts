@@ -7,6 +7,7 @@ import { err, ok } from '../../core/result';
 import { PACKAGE_MANAGERS } from '../packageManager';
 import { parseChangePreview } from '../siteSettings/changePreview';
 import { projectFile } from '../fonts/fontsContract';
+import type { LeftSetting } from './leftSetting';
 import { exactVersion, PACKAGE_SOURCES, packageName } from './packageNames';
 import {
   ADVISORY_SEVERITIES,
@@ -247,6 +248,7 @@ export function parsePackagesState(input: unknown): PackagesState {
       securitySkipped: count(online['securitySkipped']),
     },
     usesComplete: boolean(value['usesComplete']),
+    cloudflare: optional(parseCloudflare)(value['cloudflare']),
     canRun: boolean(value['canRun']),
   };
 }
@@ -315,12 +317,37 @@ function webAddress(input: unknown): string {
 
 function parsePlanNotice(input: unknown): PlanNotice {
   const value = record(input);
-  return {
-    kind: oneOf(['untested-version'] as const, value['kind']),
-    name: packageName(value['name']),
-    version: exactVersion(value['version']),
-    tested: shortText(PACKAGES_LIMITS.specCharsMax)(value['tested']),
-  };
+  const kind = oneOf(['untested-version', 'cloudflare-config', 'cloudflare-config-failed'] as const, value['kind']);
+  switch (kind) {
+    case 'untested-version':
+      return {
+        kind,
+        name: packageName(value['name']),
+        version: exactVersion(value['version']),
+        tested: shortText(PACKAGES_LIMITS.specCharsMax)(value['tested']),
+      };
+    case 'cloudflare-config':
+      // As many as the person's own file has settings for.
+      return { kind, source: projectFile(value['source']), left: list(parseLeftSetting)(value['left']) };
+    case 'cloudflare-config-failed':
+      return { kind, source: projectFile(value['source']), reason: oneOf(['unreadable', 'failed'] as const, value['reason']) };
+    default: {
+      const exhaustive: never = kind;
+      return exhaustive;
+    }
+  }
+}
+
+function parseLeftSetting(input: unknown): LeftSetting {
+  const value = record(input);
+  const reason = record(value['reason']);
+  const kind = oneOf(['secret', 'tool'] as const, reason['kind']);
+  return { path: text(value['path']), reason: kind === 'secret' ? { kind } : { kind, text: text(reason['text']) } };
+}
+
+function parseCloudflare(input: unknown): NonNullable<PackagesState['cloudflare']> {
+  const value = record(input);
+  return { wranglerFile: projectFile(value['wranglerFile']), cfVersion: exactVersion(value['cfVersion']) };
 }
 
 export function parsePackagesPlan(input: unknown): PackagesPlan {
@@ -349,8 +376,15 @@ function parseOutcome(input: unknown): JobOutcome {
   switch (kind) {
     case 'kept':
       return { kind, undo: optional(parseUndoToken)(value['undo']), build: oneOf(['passed', 'failed'] as const, value['build']) };
-    case 'restored':
-      return { kind, reason: oneOf(FAILURES, value['reason']), buildBefore: oneOf(['passed', 'failed', 'not-checked'] as const, value['buildBefore']) };
+    case 'restored': {
+      const untested = optional(record)(value['untested']);
+      return {
+        kind,
+        reason: oneOf(FAILURES, value['reason']),
+        buildBefore: oneOf(['passed', 'failed', 'not-checked'] as const, value['buildBefore']),
+        ...(untested === undefined ? {} : { untested: { name: packageName(untested['name']), version: exactVersion(untested['version']) } }),
+      };
+    }
     case 'broken-before':
       return { kind, offer: parseUndoToken(value['offer']), error: oneOf(['same', 'different'] as const, value['error']) };
     case 'recovery':

@@ -12,7 +12,8 @@ const LISTED = `Cloudflare migration preview
 Follow-up work:
 ├─ [required] config.alias: Move \`alias\` to your Vite config: it is not supported.
 │  └─ https://developers.cloudflare.com/workers/vite-plugin/
-├─ [info] env: Wrangler environments are selected through ctx.mode.
+├─ [info] env: Wrangler environments were migrated to a \`switch (ctx.mode)\` statement.
+├─ [info] upload_source_maps: Wrangler \`upload_source_maps: true\` was not migrated because the Vite bundler is selected.
 └─ [required] containers: Containers require manual review and were not migrated.
 
 {"error":{"kind":"failed","message":"Migration needs manual work"}}
@@ -57,6 +58,10 @@ test('the new file loads, and everything the tool left out is named', async () =
   assert.match(converted.value.text, /TODO\(@cloudflare\): cf migrate: containers/);
   assert.deepEqual(converted.value.left, [
     { path: 'alias', reason: { kind: 'tool', text: 'Move `alias` to your Vite config: it is not supported.' } },
+    {
+      path: 'upload_source_maps',
+      reason: { kind: 'tool', text: 'Wrangler `upload_source_maps: true` was not migrated because the Vite bundler is selected.' },
+    },
     { path: 'containers', reason: { kind: 'tool', text: 'Containers require manual review and were not migrated.' } },
   ]);
   assert.deepEqual(given[0]?.settings, { name: 'site', alias: { a: 'b' } });

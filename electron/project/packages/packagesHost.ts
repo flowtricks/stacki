@@ -2,6 +2,7 @@
 // in Desktop and in tests with stand-ins: the command runner (the package manager and the test build), the guarded
 // fetch, this computer's memory of consent and checks, the text port for astro.config (the document actors on
 // Desktop), the tools' versions, saved history (git), and the preview's restart.
+import type { convertWranglerConfig } from '../cloudflare/convertConfig';
 import type { PackageManager } from '../../../shared/properties/packageManager';
 import type { PackageFilesState } from '../../../shared/properties/packages/packagesContract';
 import type { SafeFetch } from '../../lib/safeFetch/safeFetch';
@@ -32,4 +33,6 @@ export interface PackagesHostDeps {
   readonly restartPreview: (root: string) => void;
   readonly now: () => number;
   readonly homePath: string | undefined;
+  /** Makes cloudflare.config.ts with Cloudflare's own tool, unless a test stands in for it. */
+  readonly convertCloudflare?: typeof convertWranglerConfig;
 }

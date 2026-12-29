@@ -11,6 +11,7 @@ import type { PackageManager } from '../../../shared/properties/packageManager';
 import {
   changeNames,
   type Advisory,
+  type JobOutcome,
   type JobStatus,
   type LatestState,
   type OnlineCheck,
@@ -26,6 +27,9 @@ import {
 } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { updateKindOf, versionMeets } from '../../../shared/properties/packages/semver';
+import { convertWranglerConfig } from '../cloudflare/convertConfig';
+import { unmovedWranglerFile, untestedAdapter } from '../cloudflare/siteVersion';
+import { CF_PIN } from '../publishToolInstall';
 import { clearTestBuilds } from './buildFolder';
 import { planChange, type PlannedChange } from './packageChange';
 import { PackageJobs } from './packageJobs';
@@ -69,6 +73,16 @@ function latestOf(row: PackageRow, record: OnlineRecord): LatestState {
   };
 }
 
+/** A change that did not work out, with the untested version that may be why: one it brought, or the site's own adapter. */
+function withUntested(root: string, plan: PackagesPlan, outcome: JobOutcome): JobOutcome {
+  if (outcome.kind !== 'restored' || (outcome.reason !== 'build-failed' && outcome.reason !== 'config-failed')) {
+    return outcome;
+  }
+  const notice = plan.notices.find((each) => each.kind === 'untested-version');
+  const untested = notice === undefined ? untestedAdapter(root) : { name: notice.name, version: notice.version };
+  return untested === undefined ? outcome : { ...outcome, untested };
+}
+
 export class PackagesService {
   private readonly jobs: PackageJobs;
   private readonly undo = new PackageUndoStore();
@@ -107,6 +121,7 @@ export class PackagesService {
       latest: latestOf(row, record),
       description: row.description ?? (record.updates === 'allowed' ? record.latest.get(row.name)?.description : undefined),
     }));
+    const unmoved = unmovedWranglerFile(root);
     const state: PackagesState = {
       revision: read.revision,
       manifest: read.manifest.kind,
@@ -133,6 +148,7 @@ export class PackagesService {
         securitySkipped: record.security === 'allowed' ? record.securitySkipped : 0,
       },
       usesComplete: read.usesComplete,
+      cloudflare: unmoved === undefined ? undefined : { wranglerFile: unmoved, cfVersion: CF_PIN.version },
       canRun: true,
     };
     return { state, read };
@@ -348,6 +364,7 @@ export class PackagesService {
       unsaved,
       homePath: this.deps.homePath,
       packageManagerField: read.manifest.kind === 'read' ? read.manifest.value.packageManager : undefined,
+      convertCloudflare: this.deps.convertCloudflare ?? convertWranglerConfig,
     });
     return planned.ok ? ok({ planned: planned.value, read, unsaved }) : planned;
   }
@@ -401,7 +418,9 @@ export class PackagesService {
     assert(first !== undefined, 'start: a change names a package');
     this.offers.close(root); // A new change is an answer to an open question about an earlier one.
     const id = this.jobs.start(root, change.kind, { name: first, count: names.length }, (control) =>
-      runChange(planned.value.planned, { installer, unsaved, deps: this.deps, undo: this.undo, offers: this.offers }, control),
+      runChange(planned.value.planned, { installer, unsaved, deps: this.deps, undo: this.undo, offers: this.offers }, control).then((outcome) =>
+        withUntested(root, planned.value.planned.plan, outcome),
+      ),
     );
     assert(id !== undefined || this.jobs.busy(), 'A start is refused only while another run is out');
     return id === undefined ? err({ code: 'busy' }) : ok({ id });

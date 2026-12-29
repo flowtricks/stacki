@@ -26,7 +26,8 @@ import { addIntegration, quoted, styleOf } from '../astroConfig/configEdit';
 import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import { TEXT_STEP_LIMITS, type TextChange } from '../changeSteps/textSteps';
 import { bunUpdateStyle, bunWritesExact } from './bunProject';
-import { companionOf } from './companionEdits';
+import type { convertWranglerConfig } from '../cloudflare/convertConfig';
+import { companionOf, type Companion } from './companionEdits';
 import { predictedManifest, type ManifestWriter, type VersionPrefix } from './manifestPreview';
 import { commandText, installTarget, type ManagerAction } from './packageCommands';
 import { commandFor, type InstallerContext } from './packageInstaller';
@@ -181,14 +182,39 @@ function predictedAfterUpdates(text: string, batches: readonly UpdateBatch[], ma
 function editPreviews(edits: readonly TextChange[]): readonly ChangePreview[] {
   assert(new Set(edits.map((edit) => edit.file)).size === edits.length, 'A package change edits each file once');
   assert(edits.length <= TEXT_STEP_LIMITS.filesMax, 'A package change edits a few files');
-  return edits.map((edit) => previewOf(edit.file, edit.before ?? '', edit.after ?? ''));
+  return edits.map((edit) => previewOf(edit.file, edit.before, edit.after ?? ''));
+}
+
+/** Development packages that go with a change are added by a command of their own, after the change's. */
+function companionActions(packages: Companion['packages']): readonly ManagerAction[] {
+  return packages.map(({ name, version }) => ({ kind: 'add', targets: [installTarget(name, version)], section: 'devDependencies', exact: false }));
+}
+
+function withCompanions(text: string | undefined, packages: Companion['packages'], manager: PackageManager): string | undefined {
+  let current = text;
+  for (const { name, version } of packages) {
+    current =
+      current === undefined
+        ? undefined
+        : predictedManifest(
+            current,
+            { kind: 'add', name, version, section: 'devDependencies', integration: false },
+            { section: 'devDependencies', prefix: addedPrefix(manager), extras: [], writer: writerOf(manager, 'add') },
+          );
+  }
+  return current;
+}
+
+/** A version pnpm or Bun was given is written exactly; npm adds its `^`. */
+function addedPrefix(manager: PackageManager): VersionPrefix {
+  return manager === 'pnpm' || manager === 'bun' ? '' : '^';
 }
 
 /** Plans `change` against what was read; an error when it cannot be made at all. */
 export async function planChange(
   read: ProjectRead,
   request: { readonly change: PackageChange; readonly scripts: ScriptsChoice },
-  context: { readonly unsaved: boolean | undefined; readonly homePath: string | undefined; readonly packageManagerField: string | undefined },
+  context: PlanContext,
 ): Promise<Result<PlannedChange, PackagesError>> {
   assert(path.isAbsolute(read.root), 'A plan is for an absolute project folder');
   if (read.manifest.kind !== 'read') {
@@ -202,15 +228,22 @@ export async function planChange(
   const row = read.rows.find((each) => each.name === change.name);
   let action: ManagerAction;
   let section: PackageSection;
-  // A version pnpm or Bun was given is written exactly; npm adds its `^`.
-  let prefix: VersionPrefix = read.manager.manager === 'pnpm' || read.manager.manager === 'bun' ? '' : '^';
+  let prefix = addedPrefix(read.manager.manager);
   let writer = writerOf(read.manager.manager, 'add');
   let extras: readonly string[] = [];
   let integration: ReturnType<typeof configChange> = { kind: 'none', config: undefined, snippet: undefined };
+  const companion = await companionOf(read, change, context.convertCloudflare);
   switch (change.kind) {
     case 'add': {
       if (listed !== undefined) {
-        return err({ code: 'invalid' });
+        // The package is there and only the file that goes with it is missing: an install changes nothing else.
+        if (companion.edits.length === 0) {
+          return err({ code: 'invalid' });
+        }
+        section = listed;
+        prefix = '';
+        action = { kind: 'install' };
+        break;
       }
       section = change.section;
       integration = configChange(read.root, change);
@@ -256,22 +289,22 @@ export async function planChange(
       return exhaustive;
     }
   }
-  const command = commandFor(planningContext(read, context), action, request.scripts);
+  const actions = [action, ...companionActions(companion.packages)];
   const files: ChangePreview[] = [];
   const before = read.manifestText;
-  const predicted = before === undefined ? undefined : predictedManifest(before, change, { section, prefix, extras, writer });
+  const changed = before === undefined || action.kind === 'install' ? before : predictedManifest(before, change, { section, prefix, extras, writer });
+  const predicted = withCompanions(changed, companion.packages, read.manager.manager);
   if (before !== undefined && predicted !== undefined && predicted !== before) {
     files.push(previewOf('package.json', before, predicted));
   }
-  const companion = companionOf(read, change);
   const edits = [...(integration.config === undefined ? [] : [integration.config]), ...companion.edits];
   files.push(...editPreviews(edits));
   const major = change.kind === 'update' && row?.installed !== undefined && updateKindOf(row.installed, change.version) === 'major';
-  const targets = targetsOf(action);
+  const targets = actions.flatMap(targetsOf);
   const shown = {
     change,
     targets,
-    command: commandText(command),
+    command: commandsText(read, context, actions, request.scripts),
     files,
     major,
     integration: integration.kind,
@@ -282,7 +315,11 @@ export async function planChange(
     useFiles: change.kind === 'remove' && row !== undefined ? row.useFiles.map((file) => file.path) : [],
   };
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
-  return ok({ plan, actions: [action], edits, scripts: request.scripts, reviewedManifest: predicted });
+  return ok({ plan, actions, edits, scripts: request.scripts, reviewedManifest: predicted });
+}
+
+function commandsText(read: ProjectRead, context: PlanContext, actions: readonly ManagerAction[], scripts: ScriptsChoice): string {
+  return actions.map((action) => commandText(commandFor(planningContext(read, context), action, scripts))).join('\n');
 }
 
 function targetsOf(action: ManagerAction): readonly string[] {
@@ -305,6 +342,8 @@ interface PlanContext {
   readonly unsaved: boolean | undefined;
   readonly homePath: string | undefined;
   readonly packageManagerField: string | undefined;
+  /** Makes cloudflare.config.ts with Cloudflare's own tool. */
+  readonly convertCloudflare: typeof convertWranglerConfig;
 }
 
 /** What commandFor needs to write a command for the review; nothing runs through it. */
@@ -327,28 +366,29 @@ function savePointOf(context: PlanContext): PackagesPlan['savePoint'] {
 }
 
 /** Plans "Update all": its commands, package.json after every update, and whether any is a major version. */
-function planUpdates(
+async function planUpdates(
   read: ProjectRead,
   request: { readonly change: Extract<PackageChange, { readonly kind: 'update-many' }>; readonly scripts: ScriptsChoice },
   context: PlanContext,
-): Result<PlannedChange, PackagesError> {
+): Promise<Result<PlannedChange, PackagesError>> {
   const batches = updateBatches(read, request.change.updates, context.homePath);
   if (batches === undefined) {
     return err({ code: 'invalid' });
   }
   // One command per batch, split so no command line names more than updateCommandNamesMax packages.
-  const actions: ManagerAction[] = batches.flatMap((batch) => {
+  const updates: ManagerAction[] = batches.flatMap((batch) => {
     const targets = batch.updates.map(({ update }) => installTarget(update.name, update.version));
     const chunks = Math.ceil(targets.length / PACKAGES_LIMITS.updateCommandNamesMax);
     return Array.from({ length: chunks }, (_, index) =>
       updateAction(batch.way, targets.slice(index * PACKAGES_LIMITS.updateCommandNamesMax, (index + 1) * PACKAGES_LIMITS.updateCommandNamesMax)),
     );
   });
-  const commands = actions.map((action) => commandText(commandFor(planningContext(read, context), action, request.scripts)));
+  const { edits, notices, packages } = await companionOf(read, request.change, context.convertCloudflare);
+  const actions = [...updates, ...companionActions(packages)];
   const before = read.manifestText;
-  const predicted = before === undefined ? undefined : predictedAfterUpdates(before, batches, read.manager.manager);
+  const updated = before === undefined ? undefined : predictedAfterUpdates(before, batches, read.manager.manager);
+  const predicted = withCompanions(updated, packages, read.manager.manager);
   const files: ChangePreview[] = before !== undefined && predicted !== undefined && predicted !== before ? [previewOf('package.json', before, predicted)] : [];
-  const { edits, notices } = companionOf(read, request.change);
   files.push(...editPreviews(edits));
   const major = request.change.updates.some((update) => {
     const installed = read.rows.find((row) => row.name === update.name)?.installed;
@@ -357,7 +397,7 @@ function planUpdates(
   const shown = {
     change: request.change,
     targets: actions.flatMap((action) => targetsOf(action)),
-    command: commands.join('\n'),
+    command: commandsText(read, context, actions, request.scripts),
     files,
     major,
     integration: 'none' as const,
@@ -367,7 +407,7 @@ function planUpdates(
     uses: [],
     useFiles: [],
   };
-  assert(shown.targets.length === request.change.updates.length, 'planUpdates: one target per update');
+  assert(shown.targets.length === request.change.updates.length + packages.length, 'planUpdates: one target per package');
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
   return ok({ plan, actions, edits, scripts: request.scripts, reviewedManifest: predicted });
 }

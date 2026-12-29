@@ -66,6 +66,7 @@ function state(online: Overrides<PackagesState['online']> = {}, fields: Override
     packagesMore: 0,
     block: undefined,
     packageFiles: 'clean',
+    cloudflare: undefined,
     online: {
       updates: 'unasked',
       security: 'unasked',
