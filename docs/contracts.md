@@ -3069,7 +3069,7 @@ session, cancelled with `session/cancel`) and one background command only for Je
 
 **Channels.** `ai:agents`, `ai:installAgent`, `ai:trust`, `ai:chats`, `ai:chatCreate`,
 `ai:chatUpdate` (rename, pin), `ai:chatDelete`, `ai:chatRead`, `ai:prompt`, `ai:cancel`,
-`ai:permission`, `ai:elicitation` (submit or cancel a Codex question), `ai:setOption` (an agent's session setting: model, mode, effort), `ai:remember` (the composer settings last used: one choice, or a reset for one agent; answers the whole set), `ai:review` (keep,
+`ai:permission`, `ai:elicitation` (submit or cancel a Codex or OpenCode question; a multi-choice answer is an array of its checked values), `ai:setOption` (an agent's session setting: model, mode, effort), `ai:remember` (the composer settings last used: one choice, or a reset for one agent; answers the whole set), `ai:review` (keep,
 undo or resolve one file's change), and, for chat management and the composer: `ai:steer`,
 `ai:compact`, `ai:chatFork`, `ai:chatMove`, `ai:sections`, `ai:diff`, `ai:mentions`, and, to continue a
 session started outside Stacki (a terminal, an editor, the Claude app): `ai:externalSessions`
@@ -3346,8 +3346,14 @@ keyboard focus (`useChipCard.tsx`).
 
 **Protocol capabilities Stacki declares.** The host declares only open ACP capabilities
 (`session.compaction`, `session.notices`, `_meta.terminal_output_delta`; not `jetbrains`, not
-`session.configOptions.boolean`). Codex also receives `elicitation.form`. The chat renders its text and
-single-choice fields for the active turn and returns the answers by field ID. Closing a form, stopping
+`session.configOptions.boolean`). Codex and OpenCode also receive `elicitation.form`. The chat renders
+its text, single-choice and multi-choice fields for the active turn and returns the answers by field
+ID (an array of the checked values for a multi-choice field, which is how OpenCode's question tool
+asks: its free-text companion arrives as its own `<key>_custom` field and OpenCode merges it into
+the answer itself; a field with a companion is never required, per OpenCode's own schema rules).
+Forms of a shape the chat cannot render (boolean and number fields, a multi-choice field without
+choices, a Codex secret field) are answered as invalid params, and the agent then cancels the
+question and continues without an answer. Closing a form, stopping
 the turn or withdrawing the request clears the pending reply. The transcript keeps the question and its
 outcome. The submitted values travel directly to the adapter. The adapters send background-task data,
 the recommended effort and native subagent sessions only to JetBrains AIR clients. Spike of the installed Claude adapter 0.105.0 (recorded in

@@ -52,7 +52,7 @@ function fakeHost(adapterEnvironment: Record<string, string> = {}) {
   const root = fs.realpathSync(temporary('project'));
   const userData = temporary('user');
   const bin = temporary('bin');
-  for (const cli of ['claude', 'codex']) {
+  for (const cli of ['claude', 'codex', 'opencode']) {
     // An .exe on Windows: a claude.cmd with no program behind it is refused (claudeWindowsProgram.ts).
     fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${cli}.exe` : cli), '#!/bin/sh\n', { mode: 0o755 });
   }
@@ -80,6 +80,8 @@ function fakeHost(adapterEnvironment: Record<string, string> = {}) {
     entryOf: () => FAKE_ADAPTER,
     spawnAdapter: (entry: string, cwd: string, environment: Record<string, string | undefined>) =>
       spawn(process.execPath, [entry], { cwd, env: { ...environment }, stdio: ['pipe', 'pipe', 'pipe'] }),
+    // A native agent (OpenCode) is the stand-in adapter too: the CLI found on PATH is never run.
+    spawnNative: (_command, cwd, environment) => spawn(process.execPath, [FAKE_ADAPTER], { cwd, env: { ...environment }, stdio: ['pipe', 'pipe', 'pipe'] }),
   });
   const chat = (agent: AgentId = 'claude'): ChatId => {
     const record = store.create(root, agent, 'New chat', 1);
@@ -161,6 +163,51 @@ test('Codex receives form capability and a submitted answer resumes the same tur
   assert.equal(setup.host.answerElicitation(setup.root, chat, event.request, { kind: 'submit', values: { layout: 'Other' } }).ok, false);
   assert.ok(setup.host.answerElicitation(setup.root, chat, event.request, answer).ok);
   assert.equal(setup.host.answerElicitation(setup.root, chat, event.request, answer).ok, false, 'a late answer cannot be sent again');
+  await until('the answer followed by the end of the turn', () => ofKind(setup.events(), 'turn-end').length === 2);
+  assert.deepEqual(ofKind(setup.events(), 'elicitation-closed'), [{ kind: 'elicitation-closed', request: event.request, outcome: 'submitted' }]);
+  const continuation = ofKind(setup.events(), 'text')
+    .filter((piece) => piece.turn === started.value.turn)
+    .map((piece) => piece.text)
+    .join('');
+  assert.deepEqual(JSON.parse(continuation), { action: 'accept', content: answer.values });
+});
+
+test('OpenCode receives form capability and a multi-choice answer resumes the same turn', async (context) => {
+  const setup = fakeHost();
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat('opencode');
+  await runTurn(setup, chat, 'tell me the capabilities');
+  const capabilities = ofKind(setup.events(), 'text')
+    .map((event) => event.text)
+    .join('');
+  assert.deepEqual(JSON.parse(capabilities.slice(0, capabilities.indexOf('Done'))), { ...CLIENT_CAPABILITIES, elicitation: { form: {} } });
+
+  const started = await setup.host.prompt(setup.root, chat, 'ask opencode questions', []);
+  assert.ok(started.ok);
+  await until('the form', () => ofKind(setup.events(), 'elicitation').length === 1);
+  const event = created(ofKind(setup.events(), 'elicitation')[0]);
+  assert.equal(event.turn, started.value.turn);
+  assert.equal(ofKind(setup.events(), 'turn-end').length, 1, 'this turn is waiting for input');
+  const fruits = event.form.fields[0];
+  assert.equal(fruits?.id, 'q0');
+  assert.equal(fruits?.multiple, true, 'the fruits field is multi-choice');
+  assert.equal(
+    setup.host.answerElicitation(setup.root, chat, event.request, { kind: 'submit', values: { q0: 'apple' } }).ok,
+    false,
+    'a string cannot answer a multi-choice field',
+  );
+  assert.equal(
+    setup.host.answerElicitation(setup.root, chat, event.request, { kind: 'submit', values: { q1: ['summer'] } }).ok,
+    false,
+    'an array cannot answer a single-choice field',
+  );
+  assert.equal(
+    setup.host.answerElicitation(setup.root, chat, event.request, { kind: 'submit', values: { q0: ['apple', 'pear'] } }).ok,
+    false,
+    'an unoffered choice cannot be sent',
+  );
+  const answer = { kind: 'submit' as const, values: { q0: ['apple', 'banana'], q0_custom: 'pear', q1: 'summer' } };
+  assert.ok(setup.host.answerElicitation(setup.root, chat, event.request, answer).ok);
   await until('the answer followed by the end of the turn', () => ofKind(setup.events(), 'turn-end').length === 2);
   assert.deepEqual(ofKind(setup.events(), 'elicitation-closed'), [{ kind: 'elicitation-closed', request: event.request, outcome: 'submitted' }]);
   const continuation = ofKind(setup.events(), 'text')

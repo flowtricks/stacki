@@ -1,4 +1,4 @@
-// A question from Codex belongs to its active turn and replies over ACP, outside the composer.
+// A question from Codex or OpenCode belongs to its active turn and replies over ACP, outside the composer.
 import { useId, useRef, useState } from 'react';
 import { AI_LIMITS } from '../../../../shared/properties/ai/aiLimits';
 import type { ElicitationAnswer } from '../../../../shared/properties/ai/elicitation';
@@ -49,9 +49,13 @@ export function ElicitationCard({
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        const entries = item.form.fields.flatMap<readonly [string, string]>(({ id }) => {
-          const value = data.get(id);
-          return typeof value === 'string' && value.trim() !== '' ? [[id, value]] : [];
+        const entries = item.form.fields.flatMap<readonly [string, string | readonly string[]]>((field) => {
+          if (field.multiple === true) {
+            const selected = data.getAll(field.id).filter((value): value is string => typeof value === 'string' && value.trim() !== '');
+            return selected.length === 0 ? [] : [[field.id, selected]];
+          }
+          const value = data.get(field.id);
+          return typeof value === 'string' && value.trim() !== '' ? [[field.id, value]] : [];
         });
         void answer({ kind: 'submit', values: Object.fromEntries(entries) });
       }}
@@ -89,10 +93,10 @@ export function ElicitationCard({
                 return (
                   <label key={choice.value} className="ai-elicitation-option">
                     <input
-                      type="radio"
+                      type={field.multiple === true ? 'checkbox' : 'radio'}
                       name={field.id}
                       value={choice.value}
-                      required={field.required}
+                      required={field.multiple === true ? false : field.required}
                       aria-labelledby={labelId}
                       aria-describedby={choiceDescriptionId}
                     />

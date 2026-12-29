@@ -378,6 +378,45 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
       send({ id, result: { stopReason: cancelled.has(sessionId) ? 'cancelled' : 'end_turn' } });
       return;
     }
+    if (text.includes('ask opencode questions')) {
+      // OpenCode's question tool over ACP: a multi-choice field with a free-text companion, then a single choice.
+      const answer = request('elicitation/create', {
+        sessionId,
+        mode: 'form',
+        message: 'Which fruits, and which season?',
+        requestedSchema: {
+          type: 'object',
+          properties: {
+            q0: {
+              type: 'array',
+              title: 'Fruits',
+              description: 'Which fruits do you like?',
+              items: {
+                anyOf: [
+                  { const: 'apple', title: 'Apple', description: 'Crisp' },
+                  { const: 'banana', title: 'Banana' },
+                ],
+              },
+            },
+            q0_custom: { type: 'string', title: 'Fruits (other)', description: 'Add your own answer' },
+            q1: {
+              type: 'string',
+              title: 'Season',
+              description: 'Which season do you like best?',
+              oneOf: [
+                { const: 'summer', title: 'Summer' },
+                { const: 'winter', title: 'Winter' },
+              ],
+            },
+          },
+          required: [],
+        },
+      });
+      const response = await answer;
+      update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: JSON.stringify(response.result) } });
+      send({ id, result: { stopReason: 'end_turn' } });
+      return;
+    }
     if (text.includes('hold')) {
       update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Working' } });
       holdTurn(sessionId, id);
