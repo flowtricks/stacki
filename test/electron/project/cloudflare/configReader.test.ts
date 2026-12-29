@@ -4,6 +4,7 @@
 // can only be known by running them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { toRecord } from '#dist/shared/core/record.js';
 import { readCloudflareConfig } from '#dist/electron/project/cloudflare/configReader.js';
 
 const NOTHING = { routes: [], queues: { consumers: [] }, workflows: [], containers: [], addresses: [] };
@@ -74,6 +75,76 @@ for (const [shape, source] of [
     });
   });
 }
+
+const worker = (name: string): string => `{ worker: { name: "${name}", domains: ["${name}.example.com"] } }`;
+
+for (const [shape, source, modes] of [
+  [
+    'a chain of ? : that starts with production',
+    `export default defineConfig((ctx) => (ctx.mode === 'production' ? ${worker('production')} : ctx.mode === 'staging' ? ${worker('staging')} : ${worker('rest')}));`,
+    ['staging'],
+  ],
+  [
+    'an if that returns production first',
+    `export default defineConfig(({ mode }) => {
+       if (mode === 'production') return ${worker('production')};
+       if (mode === 'staging') return ${worker('staging')};
+       throw new Error('No settings for this mode');
+     });`,
+    ['staging'],
+  ],
+  [
+    'a longer chain',
+    `export default defineConfig(({ mode }) => {
+       if (mode === 'production') return ${worker('production')};
+       else if (mode === 'staging') return ${worker('staging')};
+       else if (mode === 'qa') return ${worker('qa')};
+       return mode === 'demo' ? ${worker('demo')} : ${worker('rest')};
+     });`,
+    ['demo', 'qa', 'staging'],
+  ],
+  [
+    'a mode told apart only inside another choice',
+    `export default defineConfig(({ mode }) => {
+       if (mode === 'production') return ${worker('production')};
+       const team = mode === 'staging' ? 'one' : 'two';
+       if (team === 'one') return mode !== 'never' ? ${worker('staging')} : ${worker('rest')};
+       return ${worker('rest')};
+     });`,
+    ['never', 'staging'],
+  ],
+  [
+    'a mode after a choice that cannot be made without it',
+    `export default defineConfig(({ mode }) => {
+       if (mode === 'production') return ${worker('production')};
+       if (mode === 'staging') return ${worker('staging')};
+       if (process.env.CI) { return ${worker('rest')}; }
+       if (mode === 'qa') return ${worker('qa')};
+     });`,
+    'unreadable',
+  ],
+] as const) {
+  test(`every mode is found, whichever comes first: ${shape}`, () => {
+    if (modes === 'unreadable') {
+      assert.deepEqual(readCloudflareConfig(source), { ok: false, error: 'unreadable' });
+      return;
+    }
+    const settings = read(source);
+    assert.equal(settings['name'], 'production');
+    const environments = toRecord(settings['env']) ?? {};
+    assert.deepEqual(Object.keys(environments).sort(), modes);
+    for (const mode of modes) {
+      assert.equal(toRecord(environments[mode])?.['name'], mode === 'never' ? 'rest' : mode);
+    }
+  });
+}
+
+test('as many modes as a file names are read', () => {
+  const names = Array.from({ length: 60 }, (_, index) => `mode-${String(index)}`);
+  const chain = names.map((name) => `mode === '${name}' ? ${worker(name)} : `).join('');
+  const settings = read(`export default defineConfig(({ mode }) => mode === 'production' ? ${worker('production')} : ${chain}${worker('rest')});`);
+  assert.deepEqual(Object.keys(toRecord(settings['env']) ?? {}).sort(), [...names].sort());
+});
 
 for (const [reason, source] of [
   ['nothing is exported', 'const config = { worker: { name: "site" } };'],

@@ -40,35 +40,43 @@ export function readCloudflareConfig(source: string): Result<Table, 'unreadable'
     return err('unreadable');
   }
   const production = resolved(file, exported.expression, PRODUCTION_MODE);
-  if (!production.ok) {
-    return production;
+  if (production.table === undefined) {
+    return err('unreadable');
   }
+  // A mode can be named only where production never comes (`production ? a : staging ? b : c`), so a mode the file does
+  // not name is read too: it falls past every choice. A name longer than the file cannot be in it. That reading only
+  // finds modes; a file may well refuse a mode it does not know, so what it answers is not used.
+  const unnamed = 'x'.repeat(source.length + 1);
+  const modes = new Set([...production.modes, ...resolved(file, exported.expression, unnamed).modes]);
+  modes.delete(unnamed);
   const environments: [string, Table][] = [];
-  for (const mode of production.value.modes) {
+  // Reading one mode can come across another, which joins the set and is read in its turn. Each is read once, and every
+  // one is a text written in the file, so the file itself is what ends this.
+  for (const mode of modes) {
     if (mode !== PRODUCTION_MODE) {
       const environment = resolved(file, exported.expression, mode);
-      if (!environment.ok) {
-        return environment;
+      if (environment.table === undefined) {
+        return err('unreadable');
       }
-      environments.push([mode, environment.value.table]);
+      environment.modes.forEach((found) => modes.add(found));
+      environments.push([mode, environment.table]);
     }
   }
-  return ok({ ...production.value.table, env: Object.fromEntries(environments) });
+  return ok({ ...production.table, env: Object.fromEntries(environments) });
 }
 
-function resolved(
-  file: ts.SourceFile,
-  expression: ts.Expression,
-  mode: string,
-): Result<{ readonly table: Table; readonly modes: ReadonlySet<string> }, 'unreadable'> {
+interface Reading {
+  /** Undefined when Stacki cannot tell what the settings are for this mode. */
+  readonly table: Table | undefined;
+  readonly modes: ReadonlySet<string>;
+}
+
+function resolved(file: ts.SourceFile, expression: ts.Expression, mode: string): Reading {
   const reader = new Reader(file, mode);
   const config = toRecord(reader.settle(reader.value(expression, new Map())));
   const worker = toRecord(reader.settle(config?.['worker']));
-  if (config === undefined || worker === undefined) {
-    return err('unreadable');
-  }
-  const table = workerTable(config, worker, (value) => reader.settle(value));
-  return table === undefined ? err('unreadable') : ok({ table, modes: reader.modes });
+  const table = config === undefined || worker === undefined ? undefined : workerTable(config, worker, (value) => reader.settle(value));
+  return { table, modes: reader.modes };
 }
 
 /** The parts of one resolved config Stacki uses, as Wrangler would write them; undefined when one of them is not known. */
@@ -319,18 +327,22 @@ class Reader {
 
   /** Runs what a config function is made of: constants, `if`, `switch` and `return`. Anything else is unknown. */
   private statements(statements: readonly ts.Statement[], scope: Map<string, unknown>): Ended {
+    let lost = false;
     for (const statement of statements) {
       const ended = this.statement(statement, scope);
-      if (ended.kind !== 'goes-on') {
-        return ended;
+      if (ended.kind === 'lost') {
+        // The answer is gone, but what follows can still name modes, and a mode left out would look like one the site lacks.
+        lost = true;
+      } else if (ended.kind !== 'goes-on') {
+        return lost ? LOST : ended;
       }
     }
-    return GOES_ON;
+    return lost ? LOST : GOES_ON;
   }
 
   private statement(statement: ts.Statement, scope: Map<string, unknown>): Ended {
     if (this.depth > READER_LIMITS.depthMax) {
-      return { kind: 'returned', value: UNKNOWN };
+      return LOST;
     }
     this.depth += 1;
     try {
@@ -362,7 +374,11 @@ class Reader {
     if (ts.isIfStatement(statement)) {
       const chosen = this.condition(statement.expression, scope);
       if (chosen === undefined) {
-        return { kind: 'returned', value: UNKNOWN };
+        this.statement(statement.thenStatement, new Map(scope));
+        if (statement.elseStatement !== undefined) {
+          this.statement(statement.elseStatement, new Map(scope));
+        }
+        return LOST;
       }
       const branch = chosen ? statement.thenStatement : statement.elseStatement;
       return branch === undefined ? GOES_ON : this.statement(branch, scope);
@@ -370,18 +386,19 @@ class Reader {
     if (ts.isSwitchStatement(statement)) {
       return this.switched(statement, scope);
     }
-    return { kind: 'returned', value: UNKNOWN };
+    return LOST;
   }
 
   private switched(statement: ts.SwitchStatement, scope: Map<string, unknown>): Ended {
     const subject = this.value(statement.expression, scope);
     const clauses = statement.caseBlock.clauses;
     const labels = clauses.map((clause) => (ts.isCaseClause(clause) ? this.value(clause.expression, scope) : undefined));
-    if (subject === UNKNOWN || labels.includes(UNKNOWN)) {
-      return { kind: 'returned', value: UNKNOWN };
-    }
     if (subject === this.mode) {
       labels.forEach((label) => this.compared(label));
+    }
+    if (subject === UNKNOWN || labels.includes(UNKNOWN)) {
+      clauses.forEach((clause) => this.statements([...clause.statements], new Map(scope)));
+      return LOST;
     }
     const matched = labels.findIndex((label, index) => clauses[index] !== undefined && ts.isCaseClause(clauses[index]) && label === subject);
     const start = matched === -1 ? clauses.findIndex((clause) => ts.isDefaultClause(clause)) : matched;
@@ -457,6 +474,8 @@ class Reader {
   }
 }
 
-type Ended = { readonly kind: 'goes-on' } | { readonly kind: 'left' } | { readonly kind: 'returned'; readonly value: unknown };
+/** `lost`: something the reader does not follow, so what the function answers cannot be told. */
+type Ended = { readonly kind: 'goes-on' } | { readonly kind: 'left' } | { readonly kind: 'lost' } | { readonly kind: 'returned'; readonly value: unknown };
 
 const GOES_ON: Ended = { kind: 'goes-on' };
+const LOST: Ended = { kind: 'lost' };

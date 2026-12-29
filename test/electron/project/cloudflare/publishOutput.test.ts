@@ -143,6 +143,33 @@ for (const [name, config, key] of [
   });
 }
 
+// Production is asked for first, so a reading for production alone never comes across staging.
+const LATER = (staging: string): string => `import { defineConfig, triggers } from "cf/config";
+export default defineConfig(({ mode }) => {
+  if (mode === "production") return { worker: { name: "my-site", domains: ["example.com"], triggers: [triggers.queue({ name: "mail" })] } };
+  if (mode === "staging") return { worker: { name: "my-site-staging", ${staging} } };
+  throw new Error("No settings for this mode");
+});
+`;
+
+test('a mode named after production’s is offered and published', async (context) => {
+  const made = await site(context, { config: LATER('domains: ["staging.example.com"]') });
+  assert.deepEqual(await readWorkerEnvironments(made.root), [{ name: 'staging', worker: 'my-site-staging', siteUrl: 'https://staging.example.com' }]);
+  const state = await publishDestination(made, publisherFor({ services: signedIn }), 'staging');
+  assert.equal(state.kind, 'done', JSON.stringify(state));
+});
+
+for (const [what, staging, key] of [
+  ['address', 'domains: ["example.com"]', 'publish.destination.error.productionRoute'],
+  ['queue', 'triggers: [triggers.queue({ name: "mail" })]', 'publish.destination.error.sharedResource'],
+] as const) {
+  test(`a mode named after production’s may not take its ${what}`, async (context) => {
+    const made = await site(context, { config: LATER(staging) });
+    await refusedAs(made, publisherFor({ services: signedIn }), key);
+    assert.deepEqual(made.builds(), []);
+  });
+}
+
 test('production is ready with cloudflare.config.ts, and a Wrangler file alone is named', async (context) => {
   const made = await site(context);
   const config = { ...production(WORKERS), beforePublish: [], afterPublish: [] };
