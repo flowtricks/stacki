@@ -1,4 +1,4 @@
-// Publishing tools (Cloudflare's Wrangler and the Netlify CLI), installed by Stacki into a folder Stacki owns, so a
+// Publishing tools (Cloudflare's Wrangler and `cf`, and the Netlify CLI), installed by Stacki into a folder Stacki owns, so a
 // person who has never opened a terminal can connect Cloudflare or Netlify with one click. Why an app-owned folder rather than the site or a global
 // install: a global install can need sudo and differs on every machine; installing into the site edits the person's
 // package.json behind their back. One pinned version under the app's own data folder serves every site.
@@ -39,10 +39,24 @@ export const NETLIFY_PIN = {
   integrity: 'sha512-z1CdFqJZqp41DJcYlJscJTQO9jg0wG/GsenfCgqvezhca1gIs6ni4KNWeq7pGFRWX3/J4eeSeJvgGkgFSnBlGQ==',
 } as const;
 
+/**
+ * Cloudflare's own CLI, `cf`: from @astrojs/cloudflare 15 on, the only tool that deploys what the site's build makes and
+ * that turns a Wrangler file into cloudflare.config.ts. Installed without its optional packages: they are workerd, the
+ * local Worker runtime (170 MB of 230), which neither of those two jobs starts. It needs Node.js 22.19 or newer.
+ */
+export const CF_PIN = {
+  name: 'cf',
+  version: '1.4.0',
+  integrity: 'sha512-GTnhtXyZ8DxHu0Gm7Y1sR+Aqu40M8v1ywq1S6VYVAwMq4lx2+Sjqa7r/y89W63IOspZ25RwDqnE0j2/rv0Shxg==',
+  omit: ['optional'],
+} as const satisfies ToolPin;
+
 export interface ToolPin {
-  readonly name: 'wrangler' | 'netlify-cli';
+  readonly name: 'wrangler' | 'netlify-cli' | 'cf';
   readonly version: string;
   readonly integrity: string;
+  /** Kinds of dependency npm leaves out, beside `dev`. */
+  readonly omit?: readonly 'optional'[];
 }
 
 // Bounds beside the code that enforces them (shared/core/limits.ts changes only with a person's approval).
@@ -176,6 +190,7 @@ export function toolInstallPlan(tools: string, pin: ToolPin, nonce: string): Too
       '--no-fund',
       '--no-update-notifier',
       '--omit=dev',
+      ...(pin.omit ?? []).map((kind) => `--omit=${kind}`),
       '--loglevel=error',
     ],
   };

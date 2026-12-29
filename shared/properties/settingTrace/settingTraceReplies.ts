@@ -6,7 +6,6 @@ import { parseChangePreview } from '../siteSettings/changePreview';
 import {
   parseLiteralSite,
   parseTraceLiteral,
-  secretLooking,
   traceFile,
   TRACE_ERROR_CODES,
   TRACE_HOP_KINDS,
@@ -19,6 +18,7 @@ import {
   type TraceSpan,
   type TraceValue,
 } from './settingTraceContract';
+import { secretLooking } from './secretNames';
 import { SETTING_TRACE_LIMITS } from './settingTraceLimits';
 
 function oneOf<const T extends readonly string[]>(values: T, input: unknown): T[number] {

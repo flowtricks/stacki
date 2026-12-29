@@ -10,9 +10,9 @@ import {
   parseTracePath,
   parseTraceRequest,
   parseTraceRevertRequest,
-  secretLooking,
   traceFile,
 } from '#dist/shared/properties/settingTrace/settingTraceContract.js';
+import { secretLooking } from '#dist/shared/properties/settingTrace/secretNames.js';
 import { SETTING_TRACE_LIMITS } from '#dist/shared/properties/settingTrace/settingTraceLimits.js';
 import { parseLiteralChanged, parseLiteralPlan, parseSettingTrace, parseTraceResult } from '#dist/shared/properties/settingTrace/settingTraceReplies.js';
 

@@ -8,7 +8,7 @@ import type { PublishCommand } from '../../shared/properties/publishCommands';
 import type { PackageManager } from '../../shared/properties/packageManager';
 import { described } from '../../shared/properties/i18n/messageRef';
 import { DescribedError } from '../../shared/properties/describedError';
-import { appToolsDirectory, checkPinnedTool, pinnedToolRoot, NETLIFY_PIN, WRANGLER_PIN, type ToolPin } from './publishToolInstall';
+import { appToolsDirectory, checkPinnedTool, pinnedToolRoot, CF_PIN, NETLIFY_PIN, WRANGLER_PIN, type ToolPin } from './publishToolInstall';
 
 export function projectHasWrangler(root: string): boolean {
   const resolver = createRequire(path.join(root, 'package.json'));
@@ -27,15 +27,16 @@ export function projectHasWrangler(root: string): boolean {
 
 // Each publishing CLI's npm package (its command name is not always the package's), and the pinned copy Stacki can
 // install for itself. The package `netlify` is Netlify's API library, not its CLI.
-const PUBLISH_TOOLS: Readonly<Record<'wrangler' | 'vercel' | 'netlify', { readonly package: string; readonly pin?: ToolPin }>> = {
+const PUBLISH_TOOLS: Readonly<Record<'wrangler' | 'cf' | 'vercel' | 'netlify', { readonly package: string; readonly pin?: ToolPin }>> = {
   wrangler: { package: 'wrangler', pin: WRANGLER_PIN },
+  cf: { package: 'cf', pin: CF_PIN },
   vercel: { package: 'vercel' },
   netlify: { package: 'netlify-cli', pin: NETLIFY_PIN },
 };
 export type PublishTool = keyof typeof PUBLISH_TOOLS;
 
 function publishTool(executable: string): (typeof PUBLISH_TOOLS)[PublishTool] | undefined {
-  if (executable === 'wrangler' || executable === 'vercel' || executable === 'netlify') {
+  if (executable === 'wrangler' || executable === 'cf' || executable === 'vercel' || executable === 'netlify') {
     return PUBLISH_TOOLS[executable];
   }
   return undefined;
@@ -64,6 +65,14 @@ export function wranglerAvailableWithoutPATH(root: string): boolean {
     return true;
   }
   return installedPublishTool(root, 'wrangler') !== undefined;
+}
+
+/**
+ * Whether Cloudflare's `cf` can run for this site: the site's own copy or Stacki's pinned one. PATH never counts: Cloud
+ * Foundry's CLI has the same command name, and running that instead would send it a Cloudflare token.
+ */
+export function cfAvailable(root: string): boolean {
+  return installedPublishTool(root, 'cf') !== undefined;
 }
 
 /** The same rule for the Netlify CLI: sign-in uses the site's own copy or the pinned one, never an unknown global one. */
@@ -128,6 +137,13 @@ export function resolvePublishExecutable(
       }
     }
   }
+  if (command.executable === 'cf') {
+    const entry = installedPublishTool(root, 'cf');
+    if (entry === undefined) {
+      throw new DescribedError(described('publish.command.installTool', { executable: 'cf' }));
+    }
+    return { executable: platform === 'win32' ? 'node.exe' : 'node', arguments: [entry, ...command.arguments] };
+  }
   const local = path.join(root, 'node_modules', '.bin', command.executable);
   if (platform !== 'win32' && existsSync(local)) {
     return { executable: local, arguments: command.arguments };
@@ -172,8 +188,8 @@ export function packageManagerInstalled(root: string, manager: 'pnpm' | 'bun', p
   return pathTool(manager, pathEnvironmentValue(process.env)) !== undefined;
 }
 
-// pnpm and Bun on Windows, started without a shell. The first PATH folder that has one answers, and what it holds
-// depends on who installed it: the manager's own installer leaves `pnpm.exe` or `bun.exe`; `npm install -g` leaves a
+// The site’s manager (pnpm or Bun) on Windows, started without a shell. The first PATH folder that has it answers; what
+// it holds depends on the installer: the manager’s own leaves `pnpm.exe` or `bun.exe`; `npm install -g` leaves a
 // `.cmd` shim beside `node_modules`, where pnpm is JavaScript for Node and Bun is a program; Corepack leaves a shim for
 // its own JavaScript.
 function windowsPackageManager(manager: 'pnpm' | 'bun'): { readonly executable: string; readonly arguments: readonly string[] } | undefined {

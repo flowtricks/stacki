@@ -2,7 +2,7 @@ import { assert } from '../core/assert';
 import type { Hosting } from './publishConfig';
 
 export interface PublishCommand {
-  readonly executable: 'npm' | 'wrangler' | 'vercel' | 'netlify';
+  readonly executable: 'npm' | 'wrangler' | 'cf' | 'vercel' | 'netlify';
   readonly arguments: readonly string[];
   readonly environment: Readonly<Record<string, string>>;
 }

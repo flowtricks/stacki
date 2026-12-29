@@ -4,7 +4,8 @@
 // that sets the name is read. A name that looks secret never has its value sent anywhere, set or not: the screen
 // learns that it is set and in which file, never what it holds.
 import { assert } from '../../../shared/core/assert';
-import { secretLooking, type TraceHop, type TraceValue } from '../../../shared/properties/settingTrace/settingTraceContract';
+import { secretLooking } from '../../../shared/properties/settingTrace/secretNames';
+import { type TraceHop, type TraceValue } from '../../../shared/properties/settingTrace/settingTraceContract';
 import { SETTING_TRACE_LIMITS } from '../../../shared/properties/settingTrace/settingTraceLimits';
 import type { TraceFiles } from './traceModules';
 
