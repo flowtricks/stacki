@@ -77,7 +77,9 @@ export function packageSourcePath(root: string, file: string): string {
     throw new Error('Source is outside configured component packages.');
   }
   // In a workspace the package may be installed at the root; the path keeps naming the project's own node_modules.
-  const packageRoot = installedPackageFolder(root, source.package);
+  // A folder in the project's own node_modules counts even without a package.json: a kit linked in by hand may have none.
+  const own = path.join(root, 'node_modules', source.package);
+  const packageRoot = installedPackageFolder(root, source.package) ?? (fs.existsSync(own) ? fs.realpathSync(own) : undefined);
   if (packageRoot === undefined) {
     throw new Error(`${source.package} is not installed.`);
   }
