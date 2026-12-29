@@ -1,7 +1,8 @@
 // Packages laid out as Bun's isolated linker leaves them (`linker = "isolated"`, and every new Bun workspace): the top
 // of node_modules links only what package.json names, and each package's real folder is
 // `node_modules/.bun/<name>@<version>/node_modules/<name>`, with links to its own dependencies beside it. pnpm's
-// `.pnpm` has the same shape. Written by hand because the repository has no Bun to run; checked against Bun 1.5.0.
+// `.pnpm` has the same shape. Written by hand where a test needs a package a real install would not make
+// (a broken one, one linked from elsewhere) or runs without Desktop's build (Studio's); bunSite.ts runs the real Bun.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';

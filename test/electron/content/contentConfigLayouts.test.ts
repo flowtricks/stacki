@@ -2,13 +2,14 @@
 // only what package.json names at the top of node_modules: Astro is there, its Vite and Vite's bundler are not. The
 // config reader once looked only at the top, so a new pnpm project with everything installed was told to install its
 // dependencies.
-// Method: a site naming only `astro` is installed by the real pnpm (test/helpers/pnpmSite.ts), and laid out by hand as
-// Bun's isolated linker does (test/helpers/isolatedInstall.ts), for a Vite that brings esbuild (Vite 7) and one that
+// Method: a site naming only `astro` is installed by the real pnpm (test/helpers/pnpmSite.ts) and by the real Bun, in its
+// hoisted and its isolated layout (test/helpers/bunSite.ts), for a Vite that brings esbuild (Vite 7) and one that
 // brings rolldown (Vite 8). On each, the CMS panel's own service makes a first collection, adds and edits an entry, and
 // the reader then reads and checks a config with a loader of the project's own. The packages are stand-ins of the
 // real shape (Vite refuses `vite/package.json`, rolldown is an ES module) around this repository's esbuild and zod, so
 // nothing is downloaded; rolldown's stand-in answers its `build` options with esbuild. findBundler is then asked
-// directly for the order and the negative space: the project's own bundler first, and one that does not load.
+// directly, on layouts written by hand, for the order and the negative space: the project's own bundler first, and one
+// that does not load.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -17,9 +18,10 @@ import { pathToFileURL } from 'node:url';
 import { parseContentConfig } from '#dist/electron/app/mainValidation.js';
 import { astroRemoteService } from '#dist/electron/content/astroRemoteService.js';
 import { readContentConfig, stopAllServicesSettled, validateEntry } from '#dist/electron/content/contentConfig.js';
+import { bunSite, type BunLayout } from '../../helpers/bunSite.ts';
 import { writeIsolatedInstall, type IsolatedPackage } from '../../helpers/isolatedInstall.ts';
 import { longTemporaryFolder } from '../../helpers/longTemporaryFolder.ts';
-import { pnpmSite } from '../../helpers/pnpmSite.ts';
+import { pnpmSite, type FixtureLibrary } from '../../helpers/pnpmSite.ts';
 
 const BUNDLERS = ['esbuild', 'rolldown'] as const;
 type Bundler = (typeof BUNDLERS)[number];
@@ -63,15 +65,25 @@ const packagesWith = (bundler: Bundler): Readonly<Record<string, IsolatedPackage
   [bundler]: { ...BUNDLER_PACKAGES[bundler], manifest: { exports: { '.': './index.js' } } },
 });
 
-async function pnpmProject(context: TestContext, bundler: Bundler): Promise<string> {
-  const library = Object.fromEntries(
+const SITE = { type: 'module', dependencies: { astro: '1.0.0' } };
+
+function libraryWith(bundler: Bundler): FixtureLibrary {
+  return Object.fromEntries(
     Object.entries(packagesWith(bundler)).map(([name, entry]) => {
       const dependencies = Object.fromEntries((entry.needs ?? []).map((needed) => [needed, '1.0.0']));
       return [name, { '1.0.0': { manifest: { ...entry.manifest, dependencies }, files: entry.files ?? {} } }];
     }),
   );
-  return (await pnpmSite(context, { library, manifest: { type: 'module', dependencies: { astro: '1.0.0' } } })).root;
 }
+
+async function pnpmProject(context: TestContext, bundler: Bundler): Promise<string> {
+  return (await pnpmSite(context, { library: libraryWith(bundler), manifest: SITE })).root;
+}
+
+const bunProject =
+  (layout: BunLayout) =>
+  async (context: TestContext, bundler: Bundler): Promise<string> =>
+    (await bunSite(context, { layout, library: libraryWith(bundler), manifest: SITE })).root;
 
 function emptyProject(context: TestContext): string {
   const root = longTemporaryFolder('stacki-layout-');
@@ -80,15 +92,10 @@ function emptyProject(context: TestContext): string {
   return root;
 }
 
-function bunIsolatedProject(context: TestContext, bundler: Bundler): string {
-  const root = emptyProject(context);
-  writeIsolatedInstall(root, packagesWith(bundler), ['astro']);
-  return root;
-}
-
 const LAYOUTS = [
-  { name: 'pnpm', make: pnpmProject },
-  { name: 'Bun isolated', make: bunIsolatedProject },
+  { name: 'pnpm', make: pnpmProject, reached: 'through Astro' },
+  { name: 'Bun isolated', make: bunProject('isolated'), reached: 'through Astro' },
+  { name: 'Bun hoisted', make: bunProject('hoisted'), reached: 'at the top' },
 ] as const;
 
 const CONFIG = `import { defineCollection, reference } from 'astro:content';
@@ -112,7 +119,7 @@ for (const bundler of BUNDLERS) {
       context.after(() => stopAllServicesSettled());
       const root = await layout.make(context, bundler);
       const top = fs.readdirSync(path.join(root, 'node_modules')).filter((name) => !name.startsWith('.'));
-      assert.deepEqual(top, ['astro'], 'only what package.json names is at the top of node_modules');
+      assert.deepEqual(top.sort(), layout.reached === 'at the top' ? ['astro', bundler, 'vite'].sort() : ['astro'], 'the layout is the one it is named for');
 
       const service = astroRemoteService(root, {
         readConfig: async () => parseContentConfig(await readContentConfig(root)),
@@ -148,7 +155,8 @@ for (const bundler of BUNDLERS) {
 
 test('a project opened through a link is read as well as one opened where it is', async (context) => {
   context.after(() => stopAllServicesSettled());
-  const root = bunIsolatedProject(context, 'esbuild');
+  const root = emptyProject(context);
+  writeIsolatedInstall(root, packagesWith('esbuild'), ['astro']);
   const holder = longTemporaryFolder('stacki-layout-link-');
   context.after(() => fs.rmSync(holder, { recursive: true, force: true }));
   const linked = path.join(holder, 'site');
