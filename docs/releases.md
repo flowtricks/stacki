@@ -64,6 +64,20 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.37
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.37.
+- **Features**
+  - packages: change packages in pnpm projects
+- **Fixes**
+  - packages: read pnpm lockfiles that hold two documents
+  - ai: start Claude Code installed with npm on Windows
+  - preview: let a site's own click handler keep an image link
+- **Documentation**
+  - packages: say how pnpm projects are changed
+- **CI and build**
+  - deps: add pnpm 11.29.1 for the package tests
+
 ## 1.4.36
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.36.
