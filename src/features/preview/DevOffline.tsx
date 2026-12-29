@@ -31,11 +31,7 @@ export function DevOffline({
       <div className="offline-actions">
         <button onClick={onRestart}>{translate('preview.offline.start')}</button>
         <OfflineAction action={message.action} />
-        {unmoved && onOpenPackages !== undefined && (
-          <button className="ghost" onClick={onOpenPackages}>
-            {translate('preview.offline.openPackages')}
-          </button>
-        )}
+        {unmoved && onOpenPackages !== undefined && <button onClick={onOpenPackages}>{translate('preview.offline.openPackages')}</button>}
       </div>
       {devDiag?.nodePath && (
         <div className="offline-meta">{translate('preview.offline.usingNode', { version: devDiag.nodeVersion ?? '?', path: devDiag.nodePath })}</div>

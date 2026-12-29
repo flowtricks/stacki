@@ -64,6 +64,7 @@ export const LOGO_NAMES: Readonly<Record<string, BrandSlug>> = {
   vitest: 'vitest',
   vue: 'vuedotjs',
   wrangler: 'cloudflare',
+  cf: 'cloudflare',
   yarn: 'yarn',
   zod: 'zod',
 };
