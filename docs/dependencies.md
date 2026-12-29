@@ -275,13 +275,13 @@ are retained; Mac packages exclude architecture-specific sharp binaries.
 `electron/project/publishToolInstall.ts` installs these on request into Stacki's own folder, each at a pinned version and
 integrity, without install scripts. Their majors are on the tested list (docs/tested-versions.md).
 
-### `wrangler`, `netlify-cli`
+### Wrangler and the Netlify CLI
 
 - What: Cloudflare's and Netlify's own command-line tools: sign-in, listing and deploying.
 - Why the platform can't: the upload protocols are the hosts' own and change without notice.
 - Cost: nothing in the app download; installed only when someone connects that host.
 
-### `cf`
+### Cloudflare's cf
 
 - What: Cloudflare's newer CLI. It deploys what a build with `@astrojs/cloudflare` 15 makes, and turns a Wrangler file into
   `cloudflare.config.ts`.
