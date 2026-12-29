@@ -94,7 +94,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'Z tą zmianą budowanie zatrzymuje się na innym błędzie, więc może być też coś nowego do naprawienia.',
   'packages.broken.keep': 'Zachowaj',
   'packages.broken.question':
-    '{subject}: Twoja witryna nie buduje się z tą zmianą, a bez niej też się nie budowała. Zachować zmianę mimo to? Jest przywrócona, dopóki nie zdecydujesz.',
+    '{subject}: Twoja witryna nie buduje się z tą zmianą, a bez niej też się nie budowała. Zachować zmianę mimo to? Twoja witryna pozostaje taka jak wcześniej, dopóki nie zdecydujesz.',
   'packages.broken.sameError': 'Ten sam błąd co wcześniej',
   'packages.broken.sameErrorHelp': 'Ta zmiana nie spowodowała błędu i go nie naprawia.',
   'packages.broken.title': 'Twoja witryna była zepsuta już przed tą zmianą',

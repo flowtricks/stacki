@@ -83,7 +83,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'Com esta alteração, a compilação para em outro erro, então pode haver algo novo para corrigir também.',
   'packages.broken.keep': 'Manter',
   'packages.broken.question':
-    '{subject}: seu site não compila com esta alteração, e também não compilava sem ela. Manter a alteração mesmo assim? Ela fica desfeita enquanto você decide.',
+    '{subject}: seu site não compila com esta alteração, e também não compilava sem ela. Manter a alteração mesmo assim? Seu site fica como estava até você decidir.',
   'packages.broken.sameError': 'O mesmo erro de antes',
   'packages.broken.sameErrorHelp': 'Esta alteração não causou o erro, nem o corrige.',
   'packages.broken.title': 'Seu site já estava quebrado antes desta alteração',

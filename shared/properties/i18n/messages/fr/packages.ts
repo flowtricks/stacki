@@ -83,7 +83,7 @@ export const messages = {
     'Avec cette modification, la construction s’arrête sur une autre erreur : il y a peut-être aussi quelque chose de nouveau à corriger.',
   'packages.broken.keep': 'Conserver',
   'packages.broken.question':
-    '{subject} : votre site ne se construit pas avec cette modification, et il ne se construisait pas non plus sans elle. La conserver quand même ? Elle est annulée pendant que vous décidez.',
+    '{subject} : votre site ne se construit pas avec cette modification, et il ne se construisait pas non plus sans elle. La conserver quand même ? Votre site reste tel qu’il était tant que vous n’avez pas décidé.',
   'packages.broken.sameError': 'La même erreur qu’avant',
   'packages.broken.sameErrorHelp': 'Cette modification n’a pas causé l’erreur, et elle ne la corrige pas.',
   'packages.broken.title': 'Votre site était déjà cassé avant cette modification',

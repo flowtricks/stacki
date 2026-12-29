@@ -81,7 +81,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'Bu değişiklikle derleme başka bir hatada duruyor, yani düzeltilmesi gereken yeni bir şey de olabilir.',
   'packages.broken.keep': 'Tut',
   'packages.broken.question':
-    '{subject}: siteniz bu değişiklikle derlenmiyor, değişiklik olmadan da derlenmiyordu. Değişiklik yine de tutulsun mu? Siz karar verirken geri konuldu.',
+    '{subject}: siteniz bu değişiklikle derlenmiyor, değişiklik olmadan da derlenmiyordu. Değişiklik yine de tutulsun mu? Siz karar verene kadar siteniz eskisi gibi kalır.',
   'packages.broken.sameError': 'Öncekiyle aynı hata',
   'packages.broken.sameErrorHelp': 'Bu hataya bu değişiklik neden olmadı, değişiklik hatayı düzeltmiyor da.',
   'packages.broken.title': 'Siteniz bu değişiklikten önce de bozuktu',

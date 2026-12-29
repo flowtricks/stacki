@@ -83,7 +83,7 @@ export const messages = {
     'Mit dieser Änderung bricht der Build bei einem anderen Fehler ab, also muss vielleicht noch etwas Neues behoben werden.',
   'packages.broken.keep': 'Behalten',
   'packages.broken.question':
-    '{subject}: Deine Website lässt sich mit dieser Änderung nicht bauen, und ohne sie auch nicht. Die Änderung trotzdem behalten? Sie ist zurückgesetzt, während du entscheidest.',
+    '{subject}: Deine Website lässt sich mit dieser Änderung nicht bauen, und ohne sie auch nicht. Die Änderung trotzdem behalten? Deine Website bleibt, wie sie war, bis du entscheidest.',
   'packages.broken.sameError': 'Derselbe Fehler wie vorher',
   'packages.broken.sameErrorHelp': 'Diese Änderung hat den Fehler nicht verursacht, und sie behebt ihn auch nicht.',
   'packages.broken.title': 'Deine Website war schon vor dieser Änderung defekt',

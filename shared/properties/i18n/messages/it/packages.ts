@@ -83,7 +83,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'Con questa modifica la build si ferma su un altro errore, quindi forse c’è anche qualcosa di nuovo da correggere.',
   'packages.broken.keep': 'Mantieni',
   'packages.broken.question':
-    '{subject}: il tuo sito non si costruisce con questa modifica, e non si costruiva neanche senza. Mantenere comunque la modifica? È stata rimessa a posto mentre decidi.',
+    '{subject}: il tuo sito non si costruisce con questa modifica, e non si costruiva neanche senza. Mantenere comunque la modifica? Il tuo sito resta com’era finché non decidi.',
   'packages.broken.sameError': 'Lo stesso errore di prima',
   'packages.broken.sameErrorHelp': 'Questa modifica non ha causato l’errore, e non lo corregge.',
   'packages.broken.title': 'Il tuo sito era già rotto prima di questa modifica',

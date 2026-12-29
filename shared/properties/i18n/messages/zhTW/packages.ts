@@ -72,7 +72,7 @@ export const messages = {
   'packages.broken.differentError': '與之前不同的錯誤',
   'packages.broken.differentErrorHelp': '加上這項變更後，建置會停在另一個錯誤上，因此可能還有新問題需要修正。',
   'packages.broken.keep': '保留',
-  'packages.broken.question': '{subject}：加上這項變更後你的網站無法建置，不加時也無法建置。仍要保留這項變更嗎？在你決定之前，它已還原。',
+  'packages.broken.question': '{subject}：加上這項變更後你的網站無法建置，不加時也無法建置。仍要保留這項變更嗎？在你決定之前，你的網站維持原樣。',
   'packages.broken.sameError': '與之前相同的錯誤',
   'packages.broken.sameErrorHelp': '這個錯誤不是這項變更造成的，這項變更也沒有修正它。',
   'packages.broken.title': '在這項變更之前，你的網站就已經出錯了',

@@ -80,7 +80,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'With this change the build stops at another error, so there may be something new to fix as well.',
   'packages.broken.keep': 'Keep',
   'packages.broken.question':
-    '{subject}: your site doesn’t build with this change, and it didn’t build without it either. Keep the change anyway? It’s put back while you decide.',
+    '{subject}: your site doesn’t build with this change, and it didn’t build without it either. Keep the change anyway? Your site stays as it was until you decide.',
   'packages.broken.sameError': 'The same error as before',
   'packages.broken.sameErrorHelp': 'This change didn’t cause the error, and it doesn’t fix it.',
   'packages.broken.title': 'Your site was already broken before this change',

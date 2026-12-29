@@ -82,7 +82,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'Met deze wijziging stopt de build bij een andere fout, dus misschien moet er ook iets nieuws worden opgelost.',
   'packages.broken.keep': 'Behouden',
   'packages.broken.question':
-    '{subject}: je site wordt niet gebouwd met deze wijziging, en zonder die wijziging ook niet. De wijziging toch behouden? Ze is teruggezet terwijl je beslist.',
+    '{subject}: je site wordt niet gebouwd met deze wijziging, en zonder die wijziging ook niet. De wijziging toch behouden? Je site blijft zoals die was tot je beslist.',
   'packages.broken.sameError': 'Dezelfde fout als eerst',
   'packages.broken.sameErrorHelp': 'Deze wijziging heeft de fout niet veroorzaakt en lost hem ook niet op.',
   'packages.broken.title': 'Je site was al kapot vóór deze wijziging',

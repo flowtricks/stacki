@@ -77,7 +77,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': '이 변경을 적용하면 다른 오류에서 빌드가 멈추므로 새로 고쳐야 할 것이 있을 수도 있습니다.',
   'packages.broken.keep': '유지',
   'packages.broken.question':
-    '{subject}: 이 변경을 적용하면 사이트가 빌드되지 않고, 적용하지 않아도 빌드되지 않았습니다. 그래도 변경을 유지할까요? 결정하는 동안에는 되돌려 둡니다.',
+    '{subject}: 이 변경을 적용하면 사이트가 빌드되지 않고, 적용하지 않아도 빌드되지 않았습니다. 그래도 변경을 유지할까요? 결정할 때까지 사이트는 이전 상태 그대로입니다.',
   'packages.broken.sameError': '이전과 같은 오류',
   'packages.broken.sameErrorHelp': '이 변경 때문에 생긴 오류가 아니며, 이 변경으로 고쳐지지도 않습니다.',
   'packages.broken.title': '이 변경 전부터 사이트가 이미 고장 나 있었습니다',

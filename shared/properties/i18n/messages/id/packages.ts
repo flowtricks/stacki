@@ -81,7 +81,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'Dengan perubahan ini build berhenti pada kesalahan lain, jadi mungkin ada hal baru yang juga perlu diperbaiki.',
   'packages.broken.keep': 'Pertahankan',
   'packages.broken.question':
-    '{subject}: situs Anda tidak bisa dibangun dengan perubahan ini, dan tanpa perubahan ini juga tidak bisa. Tetap pertahankan perubahannya? Perubahan dikembalikan selagi Anda memutuskan.',
+    '{subject}: situs Anda tidak bisa dibangun dengan perubahan ini, dan tanpa perubahan ini juga tidak bisa. Tetap pertahankan perubahannya? Situs Anda tetap seperti semula sampai Anda memutuskan.',
   'packages.broken.sameError': 'Kesalahan yang sama seperti sebelumnya',
   'packages.broken.sameErrorHelp': 'Perubahan ini tidak menyebabkan kesalahan tersebut, dan juga tidak memperbaikinya.',
   'packages.broken.title': 'Situs Anda sudah rusak sebelum perubahan ini',

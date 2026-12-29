@@ -82,7 +82,7 @@ export const messages = {
   'packages.broken.differentErrorHelp': 'この変更を加えると別のエラーでビルドが止まるため、新たに直すところがあるかもしれません。',
   'packages.broken.keep': '残す',
   'packages.broken.question':
-    '{subject}: この変更を加えるとサイトがビルドできませんが、変更がなくてもビルドできませんでした。それでも変更を残しますか？決めるまでは元に戻してあります。',
+    '{subject}: この変更を加えるとサイトがビルドできませんが、変更がなくてもビルドできませんでした。それでも変更を残しますか？決めるまで、サイトは元のままです。',
   'packages.broken.sameError': '前と同じエラー',
   'packages.broken.sameErrorHelp': 'このエラーはこの変更が原因ではなく、この変更で直ることもありません。',
   'packages.broken.title': 'この変更の前から、サイトは壊れていました',

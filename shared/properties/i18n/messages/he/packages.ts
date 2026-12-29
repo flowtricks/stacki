@@ -77,7 +77,8 @@ export const messages = {
   'packages.broken.differentError': 'שגיאה שונה מקודם',
   'packages.broken.differentErrorHelp': 'עם השינוי הזה הבנייה נעצרת בשגיאה אחרת, כך שאולי יש גם משהו חדש לתקן.',
   'packages.broken.keep': 'להשאיר',
-  'packages.broken.question': '{subject}: האתר שלכם לא נבנה עם השינוי הזה, והוא לא נבנה גם בלעדיו. להשאיר את השינוי בכל זאת? הוא הוחזר בזמן שאתם מחליטים.',
+  'packages.broken.question':
+    '{subject}: האתר שלכם לא נבנה עם השינוי הזה, והוא לא נבנה גם בלעדיו. להשאיר את השינוי בכל זאת? האתר שלכם נשאר כפי שהיה עד שתחליטו.',
   'packages.broken.sameError': 'אותה שגיאה כמו קודם',
   'packages.broken.sameErrorHelp': 'השינוי הזה לא גרם לשגיאה, והוא גם לא מתקן אותה.',
   'packages.broken.title': 'האתר שלכם כבר היה שבור לפני השינוי הזה',
