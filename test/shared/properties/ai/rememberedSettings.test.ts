@@ -16,6 +16,7 @@ import {
   parseRememberedFile,
   parseRememberedSettings,
   serializeRememberedSettings,
+  offeredValue,
   usableSettings,
 } from '#dist/shared/properties/ai/rememberedSettings.js';
 
@@ -82,6 +83,17 @@ test('per agent, last writer wins, and a reset clears one agent only', () => {
   assert.deepEqual(reset.claude, []);
   assert.deepEqual(reset.codex, set.codex);
   assert.deepEqual(parseRememberedFile(JSON.parse(serializeRememberedSettings(set))), set, 'what is stored reads back the same');
+});
+
+test('a switch that was on stays on when the agent renamed that choice', () => {
+  const choice = (value: string) => ({ value, name: value, description: undefined });
+  const speed = { id: 'fast-mode', name: 'Speed', category: undefined, currentValue: 'off', choices: ['off', 'fast', 'ultrafast'].map(choice) };
+  assert.deepEqual(usableSettings([speed], [{ option: 'fast-mode', value: 'on' }]), [{ option: 'fast-mode', value: 'fast' }]);
+  assert.equal(offeredValue(speed, 'off'), 'off');
+  assert.equal(offeredValue(speed, 'ultrafast'), 'ultrafast');
+  assert.equal(offeredValue(speed, 'turbo'), undefined);
+  // Only a switch has an "on" to carry: a list without "off" gives nothing.
+  assert.equal(offeredValue({ ...speed, choices: ['a', 'b'].map(choice) }, 'on'), undefined);
 });
 
 test('a value the agent no longer offers is dropped; the rest is kept', () => {

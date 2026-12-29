@@ -9,7 +9,7 @@
 //   Update: `claude update`, only when the person asks: an old Claude Code lists old models.
 // - Codex. Install: `npm install --global --prefix ~/.local @openai/codex` (into ~/.local/bin, no
 //   sudo; on Windows npm's own global folder). Status: `codex login status`. Sign in: `codex login`
-//   (ChatGPT). Sign out: `codex logout`.
+//   (ChatGPT). Sign out: `codex logout`. Update: the way it was installed (codexUpdate.ts), only when the person asks.
 // - Gemini. Install: `npm install --global --prefix ~/.local @google/gemini-cli` (as Codex). It has no status,
 //   sign-in or sign-out command (localSignIn.ts says what is read instead): status is its saved sign-in file and
 //   the environment; sign in is ACP's `authenticate` through `gemini --acp`, which opens Google's page itself; sign
@@ -69,7 +69,8 @@ import type { Result } from '../../../shared/core/result';
 import { SETUP_DETAILS_CHARS_MAX, type SetupAccount, type SetupAction, type SetupState, type SignInSource } from '../../../shared/ipc/aiChat';
 import { NO_KEY_SOURCE, SAVED_KEY_SOURCE, type ClaudeBillingSignal } from '../../../shared/properties/ai/claudeBilling';
 import { AGENTS, AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
-import { findCli, type CliFileSystem } from './agentRegistry';
+import { findCli, realCliFileSystem, type CliFileSystem } from './agentRegistry';
+import { codexUpdate } from './codexUpdate';
 import { CLAUDE_API_KEY_VARIABLE, claudeSettingsArguments, claudeSubscriptionEnvironment, type ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
 import {
   describeAttempt,
@@ -202,13 +203,21 @@ export type SignOutRoute =
   /** Only the CLI's own screen signs out; the account menu offers nothing (agentIds.ts, `signOut`). */
   | { readonly kind: 'none' };
 
+/** How an agent's CLI is updated. */
+export type UpdateRoute =
+  /** The CLI's own update command. */
+  | { readonly kind: 'command'; readonly args: readonly string[] }
+  /** Codex: the command depends on how this copy was installed (codexUpdate.ts). */
+  | { readonly kind: 'codex' }
+  /** The panel offers no update. */
+  | { readonly kind: 'none' };
+
 interface AgentSetupCommands {
   readonly install: (home: string, platform: NodeJS.Platform) => SetupCommand;
   readonly status: StatusSource;
   readonly signIn: SignInRoute;
   readonly signOut: SignOutRoute;
-  /** The CLI's own update command; undefined when the panel offers no update. */
-  readonly update: readonly string[] | undefined;
+  readonly update: UpdateRoute;
   /** Hosts a sign-in page may be on; any other address the CLI prints is not opened. */
   readonly signInHosts: readonly string[];
 }
@@ -248,7 +257,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
     status: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'status'], starts: 'nothing', read: readClaudeStatus },
     signIn: { kind: 'terminal', args: [...claudeSettingsArguments(), 'auth', 'login', '--claudeai'] },
     signOut: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'logout'] },
-    update: [...claudeSettingsArguments({ disableAllHooks: true }), 'update'],
+    update: { kind: 'command', args: [...claudeSettingsArguments({ disableAllHooks: true }), 'update'] },
     signInHosts: ['claude.ai', 'claude.com', 'anthropic.com', 'console.anthropic.com', 'platform.claude.com'],
   },
   codex: {
@@ -259,7 +268,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
     status: { kind: 'command', args: ['login', 'status'], starts: 'nothing', read: readCodexStatus },
     signIn: { kind: 'terminal', args: ['login'] },
     signOut: { kind: 'command', args: ['logout'] },
-    update: undefined,
+    update: { kind: 'codex' },
     signInHosts: ['auth.openai.com', 'chatgpt.com', 'openai.com'],
   },
   gemini: {
@@ -270,7 +279,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
     status: { kind: 'local', read: readGeminiSignIn },
     signIn: { kind: 'acp', args: ['--acp'], methodId: GEMINI_SIGN_IN_METHOD },
     signOut: { kind: 'remove-files', files: geminiSignOutFiles },
-    update: undefined,
+    update: { kind: 'none' },
     // Only shown, never opened by Stacki: the CLI opens its own page (localSignIn.ts).
     signInHosts: ['accounts.google.com'],
   },
@@ -282,7 +291,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
     status: { kind: 'local', read: readAntigravitySignIn },
     signIn: { kind: 'terminal', args: ['acp', '--login'] },
     signOut: { kind: 'none' },
-    update: undefined,
+    update: { kind: 'none' },
     signInHosts: ['google.com', 'antigravity.google'],
   },
   opencode: {
@@ -293,7 +302,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
     status: { kind: 'command', args: OPENCODE_STATUS_ARGS, starts: 'server', read: readOpenCodeStatus },
     signIn: { kind: 'own-terminal' },
     signOut: { kind: 'none' },
-    update: undefined,
+    update: { kind: 'none' },
     // No page is opened by Stacki: the sign-in runs in the person's view, in the terminal.
     signInHosts: [],
   },
@@ -1201,16 +1210,37 @@ export class AgentSetup {
 
   private async runUpdate(agent: AgentId): Promise<SetupState> {
     const cli = this.cli(agent);
-    const args = AGENT_SETUP[agent].update;
-    if (cli === undefined || args === undefined || this.running.has(agent)) {
+    const update = cli === undefined ? undefined : this.updateCommand(agent, cli);
+    if (update === undefined || this.running.has(agent)) {
       return this.state(agent);
     }
-    const environment = await this.agentEnvironment(agent);
-    const run = await this.collect(agent, { command: cli, args }, { timeoutMs: SETUP_LIMITS.installMsMax, environment });
+    // An installer is not the agent: it gets the plain environment, never the sign-in settings.
+    const environment = update.by === 'installer' ? this.deps.environment() : await this.agentEnvironment(agent);
+    const run = await this.collect(agent, update.command, { timeoutMs: SETUP_LIMITS.installMsMax, environment });
     if (run.exitCode !== 0) {
       this.log(agent, `the update ended with code ${run.exitCode}: ${redactSignInOutput(run.output).trim()}`);
     }
     return this.detect(agent);
+  }
+
+  /** What updates the CLI at `cli`, and whether that is the agent's own command or an installer's; undefined when nothing safe does. */
+  private updateCommand(agent: AgentId, cli: string): { readonly by: 'agent' | 'installer'; readonly command: SetupCommand } | undefined {
+    const route = AGENT_SETUP[agent].update;
+    switch (route.kind) {
+      case 'command':
+        return { by: 'agent', command: { command: cli, args: route.args } };
+      case 'codex': {
+        const readText = (this.deps.cliFileSystem ?? realCliFileSystem).readText ?? (() => undefined);
+        const platform = this.deps.cliPlatform ?? this.deps.platform ?? process.platform;
+        return codexUpdate({ file: cli, platform, readText });
+      }
+      case 'none':
+        return undefined;
+      default: {
+        const exhaustive: never = route;
+        return exhaustive;
+      }
+    }
   }
 
   private stop(agent: AgentId): void {

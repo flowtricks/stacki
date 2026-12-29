@@ -17,8 +17,10 @@ import {
   modeChoices,
   orderedChoices,
   splitModels,
+  levelOptions,
   toggleOptions,
 } from '#dist/shared/properties/ai/agentPresentation.js';
+import type { ChatOption } from '#dist/shared/properties/ai/chatModel.js';
 import { parseSessionResult, parseAcpLine } from '#dist/shared/properties/ai/acpWire.js';
 
 function options(agent: 'claude' | 'codex') {
@@ -107,7 +109,7 @@ test('models: the first four are listed, the rest sit behind More models', () =>
   assert.equal(splitModels('claude', []).primary.length, 0);
 });
 
-test('switches: Ultracode and Fast mode for Claude, Fast mode for Codex, nothing that is not a clean on/off', () => {
+test('switches: Ultracode and Fast mode for Claude, Fast mode for Codex, and one with several levels is a list of them', () => {
   const claude = toggleOptions('claude', options('claude'));
   assert.deepEqual(
     claude.map((toggle) => [toggle.optionId, toggle.label, toggle.on]),
@@ -129,6 +131,26 @@ test('switches: Ultracode and Fast mode for Claude, Fast mode for Codex, nothing
     ['ultracode'],
     'a three-way option is not a switch',
   );
+  assert.deepEqual(
+    levelOptions('claude', three).map((level) => [level.optionId, level.label, level.choices.length]),
+    [['fast', 'Fast mode', 3]],
+    'its choices are listed instead, so none is hidden',
+  );
+  assert.deepEqual(levelOptions('claude', options('claude')), []);
+  // codex-acp 2.16.0 and later: Fast mode is "Speed", off or fast.
+  const speed: ChatOption = {
+    id: 'fast-mode',
+    name: 'Speed',
+    category: undefined,
+    currentValue: 'fast',
+    choices: [
+      { value: 'off', name: 'Standard', description: undefined },
+      { value: 'fast', name: 'Fast', description: undefined },
+    ],
+  };
+  const [fast] = toggleOptions('codex', [speed]);
+  assert.deepEqual([fast?.label, fast?.on, fast?.onValue, fast?.offValue], ['Fast mode', true, 'fast', 'off']);
+  assert.deepEqual(toggleOptions('codex', [{ ...speed, choices: speed.choices.slice(1) }]), [], 'nothing to switch off to');
   const on = options('claude').map((option) => (option.id === 'ultracode' ? { ...option, currentValue: 'on' } : option));
   assert.equal(toggleOptions('claude', on)[0]?.on, true);
   assert.deepEqual(toggleOptions('claude', []), []);

@@ -104,14 +104,29 @@ export function applyRemember(settings: RememberedSettings, agent: AgentId, acti
 }
 
 /**
+ * The choice of `option` that `value` stands for, or undefined when the agent no longer offers it. A switch that was on
+ * stays on when the agent renamed that choice: codex-acp 2.16.0 turned Fast mode from off/on into off/fast (and
+ * ultrafast for some accounts), and without this a chat or a remembered Fast mode would quietly go back to standard.
+ */
+export function offeredValue(option: ChatOption, value: string): string | undefined {
+  const offers = (wanted: string): boolean => option.choices.some((choice) => choice.value === wanted);
+  if (offers(value)) {
+    return value;
+  }
+  return value === 'on' && offers('off') ? option.choices.find((choice) => choice.value !== 'off')?.value : undefined;
+}
+
+/**
  * The remembered values the agent still offers. An option the agent no longer has, or a value that is no
  * longer one of its choices (a retired model, a mode the environment forbids), is dropped without a word:
  * the chat then uses the agent's own default for it.
  */
 export function usableSettings(options: readonly ChatOption[], settings: readonly RememberedSetting[]): readonly RememberedSetting[] {
-  return settings.filter((setting) =>
-    options.some((option) => option.id === setting.option && option.choices.some((choice) => choice.value === setting.value)),
-  );
+  return settings.flatMap((setting) => {
+    const option = options.find((candidate) => candidate.id === setting.option);
+    const value = option === undefined ? undefined : offeredValue(option, setting.value);
+    return value === undefined ? [] : [{ ...setting, value }];
+  });
 }
 
 /** `base` with every entry of `over` replacing the entry for the same option. */

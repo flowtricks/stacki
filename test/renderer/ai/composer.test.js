@@ -163,7 +163,14 @@ const CODEX_OPTIONS = [
   { id: 'model', name: 'Model', category: 'model', currentValue: 'gpt', choices: [choice('gpt', 'GPT 5')] },
 ];
 
-function fakeMain({ agent = 'claude', options = CLAUDE_OPTIONS, remembered = { claude: [], codex: [] }, microphone = GRANTED, claudeCli = () => ({}) } = {}) {
+function fakeMain({
+  agent = 'claude',
+  options = CLAUDE_OPTIONS,
+  remembered = { claude: [], codex: [] },
+  microphone = GRANTED,
+  claudeCli = () => ({}),
+  codexCli = () => ({}),
+} = {}) {
   const calls = [];
   const listeners = { events: undefined };
   const summary = { id: CHAT, agent, title: 'New chat', pinned: false, createdAt: 1, updatedAt: 1, rank: 0, unread: false };
@@ -176,8 +183,8 @@ function fakeMain({ agent = 'claude', options = CLAUDE_OPTIONS, remembered = { c
     aiAgents: record('aiAgents', () => ({
       trusted: true,
       agents: [
-        { agent: 'claude', state: 'ready', adapterVersion: '0.105.0', running: false, ...claudeCli() },
-        { agent: 'codex', state: 'ready', adapterVersion: '2.6.0', running: false },
+        { agent: 'claude', state: 'ready', adapterVersion: '0.120.1', running: false, ...claudeCli() },
+        { agent: 'codex', state: 'ready', adapterVersion: '2.18.0', running: false, ...codexCli() },
       ],
       options: [
         { agent: 'claude', options: agent === 'claude' ? options : [] },
@@ -521,6 +528,41 @@ test('an old Claude Code offers its update under the models, and says how it wen
   assert.match(toasts.at(-1).message, /up to date/);
   await click(byLabel('Model'));
   assert.ok(![...document.querySelectorAll('[role="menu"] .menu-label')].some((label) => label.textContent === 'Update Claude Code'));
+});
+
+test('an old Codex offers its own update, and links its own guide when that changed nothing', async (context) => {
+  const { calls } = await mount(context, { agent: 'codex', options: CODEX_OPTIONS, codexCli: () => ({ outdatedCli: '0.150.0' }) });
+  await click(byLabel('Model'));
+  const offer = rowNamed('Update Codex');
+  assert.match(await tipOf(offer), /^Codex 0\.150\.0 is out of date/);
+  await click(offer);
+  assert.deepEqual(callsNamed(calls, 'aiSetup').at(-1).payload.agent, 'codex');
+  assert.match(toasts.at(-1).message, /^Codex is still out of date/);
+});
+
+test('Codex’s speeds: two are the Fast mode switch, three a submenu that names each', async (context) => {
+  const speed = (...values) => ({
+    id: 'fast-mode',
+    name: 'Speed',
+    category: 'speed',
+    currentValue: 'off',
+    choices: values.map(([value, name]) => ({ value, name })),
+  });
+  const two = [...CODEX_OPTIONS, speed(['off', 'Standard'], ['fast', 'Fast'])];
+  const { calls, live } = await mount(context, { agent: 'codex', options: two });
+  await live(two);
+  await click(byLabel('Model'));
+  const [toggle] = rows('[role="menuitemcheckbox"]');
+  assert.match(toggle.textContent, /Fast mode/);
+  await click(toggle);
+  assert.deepEqual(callsNamed(calls, 'aiSetOption').at(-1).payload.value, 'fast');
+  await key(document.activeElement, { key: 'Escape' });
+  await live([...CODEX_OPTIONS, speed(['off', 'Standard'], ['fast', 'Fast'], ['ultrafast', 'Ultrafast'])]);
+  await click(byLabel('Model'));
+  assert.equal(rows('[role="menuitemcheckbox"]').length, 0);
+  await click(rowNamed('Fast mode'));
+  await click(rowNamed('Ultrafast'));
+  assert.deepEqual(callsNamed(calls, 'aiSetOption').at(-1).payload.value, 'ultrafast');
 });
 
 test('More models opens the picker panel: the rest, searched, no provider chips for a bare-id agent; Agent switches provider (a started chat says it opens a new one)', async (context) => {

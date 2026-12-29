@@ -7,12 +7,12 @@
 // Before the first message the provider is replaced (the empty chat is swapped); after it, choosing the
 // other provider opens a new chat and keeps this one (switchProvider).
 import { agentLabel } from '../../../../shared/properties/ai/agentIds';
-import { splitModels, toggleOptions } from '../../../../shared/properties/ai/agentPresentation';
+import { levelOptions, splitModels, toggleOptions } from '../../../../shared/properties/ai/agentPresentation';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import Menu, { useMenuTrigger, type MenuEntry } from '../../../ui/Menu';
 import { AgentLogo, agentSwitchEntries } from '../agentSwitch';
-import { currentChoiceName, modelOption, type ComposerSettings } from './composerSettings';
+import { cliName, currentChoiceName, modelOption, type ComposerSettings } from './composerSettings';
 import { effortEntries, effortLabel } from './EffortSubmenu';
 import { ModelPickerPanel } from './ModelPickerPanel';
 import { StatusChip } from './StatusChip';
@@ -40,8 +40,8 @@ export function modelMenuEntries(settings: ComposerSettings, translate: Translat
     entries.push({
       kind: 'item',
       id: 'cli-update',
-      label: translate(cliUpdate.busy ? 'ai.composer.cli.updating' : 'ai.composer.cli.update'),
-      tooltip: translate('ai.composer.cli.updateHint', { version: cliUpdate.version }),
+      label: translate(cliUpdate.busy ? 'ai.composer.cli.updating' : 'ai.composer.cli.update', { agent: cliName(settings.agent) }),
+      tooltip: translate('ai.composer.cli.updateHint', { agent: cliName(settings.agent), version: cliUpdate.version }),
       disabled: cliUpdate.busy,
       onSelect: cliUpdate.run,
     });
@@ -66,6 +66,21 @@ export function modelMenuEntries(settings: ComposerSettings, translate: Translat
       label: toggle.labelKey === undefined ? toggle.label : translate(toggle.labelKey),
       on: toggle.on,
       onChange: (next) => settings.pick(toggle.optionId, next ? toggle.onValue : toggle.offValue),
+    });
+  }
+  for (const level of levelOptions(settings.agent, settings.options)) {
+    entries.push({
+      kind: 'submenu',
+      id: `level:${level.optionId}`,
+      label: level.labelKey === undefined ? level.label : translate(level.labelKey),
+      value: level.choices.find((choice) => choice.value === level.currentValue)?.name ?? '',
+      entries: level.choices.map((choice) => ({
+        kind: 'item',
+        id: `level:${level.optionId}:${choice.value}`,
+        label: choice.name,
+        checked: choice.value === level.currentValue,
+        onSelect: () => settings.pick(level.optionId, choice.value),
+      })),
     });
   }
   if (model !== undefined && split !== undefined && split.more.length > 0) {

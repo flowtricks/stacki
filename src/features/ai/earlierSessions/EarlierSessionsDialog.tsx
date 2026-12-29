@@ -23,6 +23,7 @@ import { LoaderDots } from '../../../ui/LoaderDots';
 import Popup from '../../../ui/Popup';
 import { Skeleton, SkeletonRows } from '../../../ui/Skeleton';
 import { importSession, listExternalSessions, useAiState } from '../aiStore';
+import { cliName } from '../composer/composerSettings';
 import { runCliUpdate, useCliUpdate } from '../composer/useCliUpdate';
 import { ageLabel } from '../sessions/sessionsModel';
 import { useChatWords } from '../useChatWords';
@@ -127,7 +128,7 @@ function useCliOutdatedToast(): void {
     reportActionToast(
       translate('ai.earlier.cliOutdated', { version }),
       'warning',
-      [{ label: translate('ai.composer.cli.update'), run: () => runCliUpdate(EARLIER_SESSIONS_AGENT, translate) }],
+      [{ label: translate('ai.composer.cli.update', { agent: cliName(EARLIER_SESSIONS_AGENT) }), run: () => runCliUpdate(EARLIER_SESSIONS_AGENT, translate) }],
       { key: CLI_OUTDATED_TOAST_KEY },
     );
   }, [version, translate]);

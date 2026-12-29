@@ -99,6 +99,7 @@ import {
   overlaySettings,
   parseRememberedFile,
   serializeRememberedSettings,
+  offeredValue,
   usableSettings,
   type RememberAction,
   type RememberedSettings,
@@ -2756,17 +2757,13 @@ export class AgentHost {
     for (const optionId of runtime.options.map((candidate) => candidate.id)) {
       const setting = wanted.find((candidate) => candidate.option === optionId);
       const option = runtime.options.find((candidate) => candidate.id === optionId);
-      if (
-        setting === undefined ||
-        option === undefined ||
-        option.currentValue === setting.value ||
-        !option.choices.some((choice) => choice.value === setting.value)
-      ) {
+      const value = setting === undefined || option === undefined ? undefined : offeredValue(option, setting.value);
+      if (setting === undefined || option === undefined || value === undefined || option.currentValue === value) {
         continue;
       }
-      const answer = await this.changeSetting(process, runtime, option.id, setting.value);
+      const answer = await this.changeSetting(process, runtime, option.id, value);
       if (answer.ok) {
-        this.updateOptions(runtime, optionsAfterChange(runtime, setting, answer.value));
+        this.updateOptions(runtime, optionsAfterChange(runtime, { ...setting, value }, answer.value));
       } else {
         refused.push(option.name);
       }
@@ -2954,9 +2951,9 @@ export function adapterEnvironment(
   const environment: Record<string, string | undefined> = { ...agentProcessEnvironment(shell) };
   environment['ELECTRON_RUN_AS_NODE'] = '1';
   environment[cliVariable] = cli;
-  // The adapter starts Claude sessions with `promptSuggestions: true` (adapter dist/v1/acp-agent.js:7571), which makes the CLI spend one
+  // The adapter starts Claude sessions with `promptSuggestions: true` (claude-agent-acp 0.120.1, dist/v1/acp-agent.js), which makes the CLI spend one
   // extra model call per turn predicting the next prompt; Stacki shows none. The CLI reads this variable first (SDK sdk.d.ts: "the
-  // env var wins over the setting") and the adapter passes its process environment through (acp-agent.js:7530), so it is set here
+  // env var wins over the setting") and the adapter passes its process environment through (the same file), so it is set here
   // for Stacki's adapter processes only, never in the person's own settings. Codex ignores it.
   environment['CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION'] = 'false';
   assert(!Object.keys(environment).some((key) => key.startsWith('STACKI_')), 'adapterEnvironment: no Stacki variable reaches an agent');

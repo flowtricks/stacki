@@ -1,7 +1,7 @@
 // What the status line's menus share: the settings the agent offers for this chat (already holding
 // the value each is set to, live or chosen before the chat started), and the plain lookups on them.
 // Pure, so the menus' rows can be built and tested without a browser.
-import type { AgentId } from '../../../../shared/properties/ai/agentIds';
+import { agentLabel, type AgentId } from '../../../../shared/properties/ai/agentIds';
 import { AGENT_PRESENTATION } from '../../../../shared/properties/ai/agentPresentation';
 import type { ChatId, ChatOption } from '../../../../shared/properties/ai/chatModel';
 
@@ -23,6 +23,11 @@ export interface ComposerSettings {
   readonly cliUpdate?: { readonly version: string; readonly busy: boolean; readonly run: () => void };
   /** Each agent's state for the badge in the agent list; absent where nothing is known. */
   readonly agentBadges?: Readonly<Partial<Record<AgentId, 'ready' | 'sign-in' | 'not-installed' | 'installing'>>>;
+}
+
+/** The name of the agent's command-line tool, which is what an update replaces: Claude's has a name of its own. */
+export function cliName(agent: AgentId): string {
+  return agent === 'claude' ? 'Claude Code' : agentLabel(agent); // i18n-ignore: a product name.
 }
 
 export function optionById(options: readonly ChatOption[], optionId: string): ChatOption | undefined {

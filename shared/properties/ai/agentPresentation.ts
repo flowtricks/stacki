@@ -54,7 +54,7 @@ export interface AgentPresentation {
   /** The option that holds the models, and how many models the menu lists before "More models". */
   readonly modelOptionId: string;
   readonly modelsPrimaryMax: number;
-  /** Options shown as switch rows when they offer exactly "on" and "off". */
+  /** Options shown as a switch row when they offer "off" and one other choice, and as a submenu when they offer more. */
   readonly toggleOptionIds: readonly string[];
   /** Names for the switches, since the adapter's are terse ("Fast"), as catalog keys. */
   readonly toggleLabels: Readonly<Record<string, MessageKey>>;
@@ -105,13 +105,14 @@ export const AGENT_PRESENTATION: Readonly<Record<AgentId, AgentPresentation>> = 
     },
     effort: {
       optionId: 'reasoning_effort',
-      order: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
+      order: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
       hidden: [],
       labels: { xhigh: 'ai.effort.extra' },
       recommended: 'medium',
       info: {
         max: 'ai.effort.info.max',
         ultra: 'ai.effort.info.ultra',
+        persistent: 'ai.effort.info.persistent',
       },
       description: EFFORT_DESCRIPTION,
     },
@@ -268,12 +269,44 @@ export interface ToggleOption {
   /** Set when the table names the switch (translate it); absent when `label` is the adapter's own. */
   readonly labelKey: MessageKey | undefined;
   readonly on: boolean;
-  /** The values to send to switch it on and off. */
-  readonly onValue: 'on';
+  /** The value to send to switch it on: "on", or the agent's own word for it (Codex's Fast mode is "fast"). */
+  readonly onValue: string;
   readonly offValue: 'off';
 }
 
-/** The options the agent offers that the table says are switches, in the table's order; an option that is not a clean on/off is left out. */
+/** An option the table lists as a switch that has more than one way of being on (Codex's Fast and Ultrafast). */
+export interface LevelOption {
+  readonly optionId: string;
+  readonly label: string;
+  /** Set when the table names the option (translate it); absent when `label` is the adapter's own. */
+  readonly labelKey: MessageKey | undefined;
+  readonly currentValue: string;
+  /** Every choice in the adapter's order, "off" among them. */
+  readonly choices: readonly Choice[];
+}
+
+/** The choices of a switch besides "off"; none when it cannot be switched off. */
+function onChoices(option: ChatOption): readonly Choice[] {
+  return option.choices.some((choice) => choice.value === 'off') ? option.choices.filter((choice) => choice.value !== 'off') : [];
+}
+
+/** The options the table lists as switches that offer more than on and off, in the table's order. */
+export function levelOptions(agent: AgentId, options: readonly ChatOption[]): readonly LevelOption[] {
+  const presentation = AGENT_PRESENTATION[agent];
+  const levels = presentation.toggleOptionIds.flatMap((optionId): readonly LevelOption[] => {
+    const option = options.find((candidate) => candidate.id === optionId);
+    if (option === undefined || onChoices(option).length < 2) {
+      return [];
+    }
+    const labelKey = presentation.toggleLabels[optionId];
+    const label = labelKey === undefined ? option.name : englishText(messageRef(labelKey));
+    return [{ optionId, label, labelKey, currentValue: option.currentValue, choices: option.choices }];
+  });
+  assert(levels.length <= presentation.toggleOptionIds.length, 'levelOptions: only the options the table names');
+  return levels;
+}
+
+/** The options the agent offers that the table says are switches, in the table's order; one that is not "off" and one other choice is left out. */
 export function toggleOptions(agent: AgentId, options: readonly ChatOption[]): readonly ToggleOption[] {
   const presentation = AGENT_PRESENTATION[agent];
   const toggles: ToggleOption[] = [];
@@ -282,8 +315,9 @@ export function toggleOptions(agent: AgentId, options: readonly ChatOption[]): r
     if (option === undefined) {
       continue;
     }
-    const values = option.choices.map((choice) => choice.value).sort();
-    if (values.length !== 2 || values[0] !== 'off' || values[1] !== 'on') {
+    const on = onChoices(option);
+    const onValue = on[0]?.value;
+    if (on.length !== 1 || onValue === undefined) {
       continue;
     }
     const labelKey = presentation.toggleLabels[optionId];
@@ -291,8 +325,8 @@ export function toggleOptions(agent: AgentId, options: readonly ChatOption[]): r
       optionId,
       label: labelKey === undefined ? option.name : englishText(messageRef(labelKey)),
       labelKey,
-      on: option.currentValue === 'on',
-      onValue: 'on',
+      on: option.currentValue === onValue,
+      onValue,
       offValue: 'off',
     });
   }

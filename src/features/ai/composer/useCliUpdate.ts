@@ -1,15 +1,18 @@
 // What the model menu offers when the agent's installed CLI is too old to list today's models: update it, and
-// say how it went as a toast. When the update changed nothing (Claude Code installed with Homebrew updates through
-// Homebrew), the toast links the install guide.
-import type { AgentId } from '../../../../shared/properties/ai/agentIds';
+// say how it went as a toast. When the update changed nothing (a copy Stacki cannot update safely, or one whose way of
+// installing has no newer version yet), the toast links the agent's own guide.
+import { AGENTS, type AgentId } from '../../../../shared/properties/ai/agentIds';
 import { openExternalURL } from '../../../ipc/appBridge';
 import type { Translator } from '../../../lib/i18n/localeContext';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
 import { reportActionToast, reportErrorToast } from '../../../ui/errorNotices';
 import { updateAgentCli, type AiState } from '../aiStore';
-import type { ComposerSettings } from './composerSettings';
+import { cliName, type ComposerSettings } from './composerSettings';
 
-const UPDATE_GUIDE_URL = 'https://code.claude.com/docs/en/setup';
+/** Where the agent says how to update it: Claude Code has a page for that; Codex says it on its install page. */
+function updateGuideURL(agent: AgentId): string {
+  return agent === 'claude' ? 'https://code.claude.com/docs/en/setup' : AGENTS[agent].installURL;
+}
 
 export function useCliUpdate(state: AiState, agent: AgentId): ComposerSettings['cliUpdate'] {
   const translate = useTranslate();
@@ -26,10 +29,10 @@ export function runCliUpdate(agent: AgentId, translate: Translator): void {
   void updateAgentCli(agent)
     .then((outcome) => {
       if (outcome === 'updated') {
-        reportActionToast(translate('ai.composer.cli.updated'), 'success', []);
+        reportActionToast(translate('ai.composer.cli.updated', { agent: cliName(agent) }), 'success', []);
       } else if (outcome === 'outdated') {
-        reportActionToast(translate('ai.composer.cli.stillOld'), 'warning', [
-          { label: translate('ai.composer.cli.howTo'), run: () => openExternalURL(UPDATE_GUIDE_URL) },
+        reportActionToast(translate('ai.composer.cli.stillOld', { agent: cliName(agent) }), 'warning', [
+          { label: translate('ai.composer.cli.howTo'), run: () => openExternalURL(updateGuideURL(agent)) },
         ]);
       }
     })
