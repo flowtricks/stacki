@@ -139,7 +139,7 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFile: { count: 1, reason: "a frame's file put into the sandbox copy when the frame is shown" },
   },
   'electron/handlers/designMode/designModules.ts': {
-    copyFile: { count: 1, reason: "a workspace's root files copied into the sandbox" },
+    copyFile: { count: 2, reason: "a workspace's root files, and the config files a tsconfig extends, copied into the sandbox" },
     symlink: { count: 2, reason: "a package link made again to name the sandbox copy's own package" },
   },
   'electron/handlers/designMode/designSandbox.ts': {

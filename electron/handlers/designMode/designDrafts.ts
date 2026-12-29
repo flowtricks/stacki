@@ -21,7 +21,8 @@ import {
   type DesignFrameId,
   type DesignPlace,
 } from '../../../shared/ipc/designSession';
-import { ensurePrivateDirectory, isSecretFile } from './designSandbox';
+import { ensurePrivateDirectory } from './designSandbox';
+import { isSecretFile } from './designSecrets';
 import { DESIGN_FRAME_LIMITS, type FileChange, type FrameFiles } from './designFrames';
 
 export const DESIGN_DRAFT_LIMITS = {

@@ -183,3 +183,98 @@ for (const { name, change } of REFUSED) {
     assert.equal(fs.existsSync(sandboxesRoot(workspace.appData)), false);
   });
 }
+
+// A chain of configs: each file's text, by its place beside the workspace (`workspace/…`, `outside/…`).
+interface ConfigCase {
+  readonly name: string;
+  readonly files: Readonly<Record<string, string>>;
+  /** Links to make: the place, then what it leads to. */
+  readonly links?: readonly (readonly [string, string])[];
+  /** What the copy then holds above the site, packages and the workspace's own package.json aside. */
+  readonly copied: readonly string[];
+}
+
+const extending = (...files: readonly string[]): string => JSON.stringify({ extends: files });
+
+const CONFIG_CASES: readonly ConfigCase[] = [
+  {
+    name: 'every file of an extends chain in the workspace is copied, and nothing else a config mentions',
+    files: {
+      'workspace/apps/site/tsconfig.json':
+        '{ // A comment, and no extension on the name.\n "extends": "../../config/base", "references": [{ "path": "../../other" }] }',
+      'workspace/config/base.json': '{"extends":"../tsconfig.root.json","files":["../mentioned.json"],"compilerOptions":{"paths":{"@/*":["../mentioned/*"]}}}',
+      'workspace/tsconfig.root.json': '{}',
+      'workspace/mentioned.json': '{}',
+      'workspace/mentioned/index.ts': '',
+      'workspace/other/tsconfig.json': '{}',
+      'workspace/tsconfig.json': '{}',
+    },
+    copied: ['config/base.json', 'tsconfig.root.json'],
+  },
+  {
+    name: 'a chain that leads out of the workspace is copied up to there',
+    files: {
+      'workspace/apps/site/tsconfig.json': extending('../../tsconfig.base.json', '../../../outside/direct.json'),
+      'workspace/tsconfig.base.json': extending('../outside/onward.json'),
+      'outside/direct.json': '{}',
+      'outside/onward.json': extending('../workspace/after.json'),
+      'workspace/after.json': '{}',
+    },
+    copied: ['tsconfig.base.json'],
+  },
+  {
+    name: 'a file or folder of the workspace that is a link to outside is not copied',
+    files: {
+      'workspace/apps/site/tsconfig.json': extending('../../linked/tsconfig.json'),
+      'outside/tsconfig.json': '{}',
+    },
+    links: [['workspace/linked', 'outside']],
+    copied: [],
+  },
+  {
+    name: 'a file that may hold a secret is not copied, whatever extends it',
+    files: {
+      'workspace/apps/site/tsconfig.json': extending('../../.env.json', '../../.env', '../../.npmrc', '../../server.key'),
+      'workspace/.env.json': '{}',
+      'workspace/.env': '{}',
+      'workspace/.npmrc': '{}',
+      'workspace/server.key': '{}',
+    },
+    copied: [],
+  },
+  {
+    name: 'a chain that comes back to itself ends',
+    files: {
+      'workspace/apps/site/tsconfig.json': extending('../../tsconfig.base.json'),
+      'workspace/tsconfig.base.json': extending('./apps/site/tsconfig.json'),
+    },
+    copied: ['tsconfig.base.json'],
+  },
+];
+
+for (const { name, files, links, copied } of CONFIG_CASES) {
+  test(name, async (context) => {
+    const workspace = handWorkspace(context);
+    const base = path.dirname(workspace.outside);
+    for (const [file, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true });
+      fs.writeFileSync(path.join(base, file), text);
+    }
+    for (const [place, target] of links ?? []) {
+      fs.symlinkSync(path.join(base, target), path.join(base, place), 'junction');
+    }
+    const created = await copyOf(workspace);
+    assert.ok(created.ok, JSON.stringify(created));
+    const { live, root } = created.sandbox;
+    const top = path.resolve(live, '..', '..');
+    const above = [...contents(top).keys()]
+      .filter((file) => !isPathWithin(live, file))
+      .map((file) => path.relative(top, file).split(path.sep).join('/'))
+      .filter((file) => !file.startsWith('node_modules/') && file !== 'package.json');
+    assert.deepEqual(above.sort(), [...copied].sort());
+    for (const file of copied) {
+      assert.equal(fs.readFileSync(path.join(top, file), 'utf8'), files[`workspace/${file}`]);
+    }
+    assertSealed(root);
+  });
+}

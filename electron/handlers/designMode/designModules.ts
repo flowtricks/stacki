@@ -17,6 +17,7 @@ import { toRecord } from '../../../shared/core/record';
 import { installFolders } from '../../lib/installFolders';
 import { readJson } from '../../lib/mainHelpers';
 import { isPathWithin } from '../../lib/platform';
+import { extendedConfigs, type ExtendedConfig } from './designTsconfig';
 
 export const DESIGN_MODULE_LIMITS = {
   /** File system operations in flight at once, during a walk and a copy. */
@@ -37,6 +38,8 @@ export interface ModulesPlan {
   readonly top: string;
   /** Every folder from the site up to `top` that has a node_modules, nearest first. */
   readonly folders: readonly string[];
+  /** The files above the site that its tsconfig extends. */
+  readonly configs: readonly ExtendedConfig[];
 }
 
 /** Which node_modules a copy of this site needs, or `outside-link` when a package of its own is outside them all. */
@@ -75,9 +78,11 @@ export async function planModules(realRoot: string): Promise<ModulesPlan | 'outs
     return 'outside-link';
   }
   const highest = [...levels.values()].reduce((most, level) => Math.max(most, level), 0);
-  const top = chain[highest];
-  assert(top !== undefined, 'planModules: a package was found in a folder of the chain');
-  return { top, folders: installed.filter((each) => each.level <= highest).map((each) => each.folder) };
+  const configs = extendedConfigs(realRoot, chain.at(-1) ?? realRoot);
+  // Mirrored as far up as the packages and every config file need, and no further.
+  const top = chain.find((folder, level) => level >= highest && configs.every((config) => isPathWithin(folder, config.named)));
+  assert(top !== undefined, 'planModules: the packages and the configs are in folders of the chain');
+  return { top, folders: installed.filter((each) => each.level <= highest).map((each) => each.folder), configs };
 }
 
 /** Where `file`, in or above the site, is in the copy whose outermost folder is `copyTop`. */
@@ -86,7 +91,7 @@ export function inCopy(plan: ModulesPlan, copyTop: string, file: string): string
   return path.join(copyTop, path.relative(plan.top, file));
 }
 
-/** Clones every node_modules of the plan into the copy. The site's own files are there already. */
+/** Clones every node_modules of the plan into the copy, and copies its config files. The site's own files are there already. */
 export async function copyModules(
   plan: ModulesPlan,
   input: { readonly realRoot: string; readonly copyTop: string; readonly cancelled: () => boolean },
@@ -107,6 +112,11 @@ export async function copyModules(
       await copyWorkspaceFiles(folder, target);
     }
     await cloneModules(path.join(folder, MODULES), path.join(target, MODULES), mapped);
+  }
+  for (const { named, real } of plan.configs) {
+    const target = inCopy(plan, copyTop, named);
+    await fs.promises.mkdir(path.dirname(target), { recursive: true });
+    await fs.promises.copyFile(real, target);
   }
 }
 
