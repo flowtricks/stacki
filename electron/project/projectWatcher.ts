@@ -359,8 +359,10 @@ function announceCreated(
   if (notifier.isClosed()) {
     return;
   }
-  // A writer names the file by its real path; the project may be open through a link.
-  const root = fs.existsSync(projectPath) ? fs.realpathSync(projectPath) : projectPath;
+  // A writer names the file by the path the system gives it (documentDisk.ts `canonical`); the project may be open through
+  // a link, a mapped drive or a short name. Only `native` answers in that same spelling: Node's own `realpathSync` follows
+  // links but keeps `Z:\site` and `C:\Users\RUNNER~1`, so every new file seemed to lie outside the project and nobody was told.
+  const root = fs.existsSync(projectPath) ? fs.realpathSync.native(projectPath) : projectPath;
   const relative = path.relative(root, file);
   const folder = relative.split(path.sep)[0] ?? '';
   if (folder === '..' || path.isAbsolute(relative)) {

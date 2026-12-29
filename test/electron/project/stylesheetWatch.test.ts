@@ -5,6 +5,8 @@
 // The same rule holds for the other files Stacki makes: a picture and a data file reach the assets and the CMS.
 // Method: the real watcher over the real `fs.watch` and the real document actors in a temporary project. Each case
 // waits for the message it expects; the watcher is first seen to be live, because the system arms it a moment later.
+// One project is opened by a spelling of its folder that is not the disk's own: on Windows a mapped drive or a short name
+// (GitHub's temporary folder is C:\Users\RUNNER~1), here another letter case, which the same system call resolves.
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import * as fs from 'node:fs';
@@ -20,7 +22,7 @@ interface Sent {
   readonly contentOnly: boolean;
 }
 
-async function open(context: TestContext) {
+async function open(context: TestContext, spelledAs: (root: string) => string = (root) => root) {
   const built = buildProject({ 'package.json': '{}', 'src/pages/index.astro': '', 'src/styles/global.css': '', 'public/a.txt': '' });
   // The system names files by their real path, and the temporary folder is a link on macOS.
   const root = fs.realpathSync(built.root);
@@ -29,7 +31,7 @@ async function open(context: TestContext) {
   const heard = (): WatchedProject | undefined => watched;
   const documents = createNodeDocumentActors({ log: () => {}, schedule: (task) => setImmediate(task), created: (file) => heard()?.created(file) });
   watched = watchProject({
-    projectPath: root,
+    projectPath: spelledAs(root),
     send: (channel, payload) => sent.push({ channel, contentOnly: Reflect.get(Object(payload), 'contentOnly') === true }),
     isSelfWrite: (file) => documents.echoes(file),
     noteExternalChange: (file) => documents.noteExternalChange(file),
@@ -156,4 +158,15 @@ test('a picture and a data file Stacki makes are told to the assets and the CMS'
   await tells('a picture', 'assets:changed', () => assert.ok(documents.create(file('src/logo.svg'), '<svg/>').ok));
   await tells('a data file', 'cms:changed', () => assert.ok(documents.create(file('src/team.json'), '[]').ok));
   await tells('a Markdown page', 'fs:changed', () => assert.ok(documents.create(file('src/pages/note.md'), '').ok));
+});
+
+test('a project opened by another spelling of its folder is told of the files Stacki makes', async (context) => {
+  // The folder's own name in capitals: the same folder where the disk ignores case, no folder at all where it does not.
+  const capitals = (root: string): string => {
+    const other = path.join(path.dirname(root), path.basename(root).toUpperCase());
+    return fs.existsSync(other) ? other : root;
+  };
+  const { file, documents, tells } = await open(context, capitals);
+  await tells('an empty stylesheet', 'css:changed', () => assert.ok(documents.create(file('src/styles/new.css'), '').ok));
+  await tells('a picture', 'assets:changed', () => assert.ok(documents.create(file('src/logo.svg'), '<svg/>').ok));
 });
