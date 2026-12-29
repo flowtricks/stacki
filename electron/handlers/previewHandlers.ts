@@ -1,11 +1,14 @@
 // The commit preview IPC: a dev server for a past commit in its own worktree,
 // its render check, and stopping it.
 
+import { translateMain } from '../lib/mainLocale';
 import { MAIN_LIMITS } from '../lib/mainLimits';
 import * as previewWorktree from '../preview/previewWorktree';
 import { imageCacheConfigArgs } from '../preview/imageCacheConfig';
 import { checkPreviewRender } from '../preview/previewCheck';
 import { findFreePort, git, spawnAstroServer } from '../lib/nodeTools';
+import { lendCloudflareConfig } from '../project/cloudflare/olderVersion';
+import { untestedAdapter } from '../project/cloudflare/siteVersion';
 import { resolveAstroBin } from '../project/projectFiles';
 import { serverAlive } from '../preview/devServerChecks';
 import { previewServers, stopPreview } from '../preview/previewServers';
@@ -19,6 +22,7 @@ export function registerPreviewHandlers(host: Pick<MainHost, 'ipcMain'>): void {
 function registerPreviewAtCommitHandler({ ipcMain }: Pick<MainHost, 'ipcMain'>): void {
   ipcMain.handle('preview:atCommit', async (_event, { projectPath, ref }) => {
     const directory = await previewWorktree.ensureWorktree(git, { projectPath, ref });
+    lendCloudflareConfig(projectPath, directory);
 
     // A server already up for this project just needs the checkout moved under
     // it — Vite notices the files changed and reloads, which is far quicker than
@@ -74,11 +78,11 @@ function registerPreviewAtCommitHandler({ ipcMain }: Pick<MainHost, 'ipcMain'>):
     await stopPreview(projectPath);
     // The commonest real cause, said in those terms rather than as a stack trace.
     const missing = /Cannot find (?:module|package) ['"]?([^'"\s]+)/i.exec(log);
-    throw new Error(
-      missing
-        ? `That version needs ${missing[1]}, which isn’t installed here. ` + 'It can’t be shown without it.'
-        : 'That version wouldn’t start. It may need packages that aren’t installed any more.',
-    );
+    const untested = untestedAdapter(projectPath);
+    const reason = missing
+      ? `That version needs ${missing[1]}, which isn’t installed here. ` + 'It can’t be shown without it.'
+      : 'That version wouldn’t start. It may need packages that aren’t installed any more.';
+    throw new Error(untested === undefined ? reason : `${reason} ${translateMain('error.preview.untested', untested)}`);
   });
 }
 
