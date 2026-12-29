@@ -54,6 +54,7 @@ function fixture(context) {
   const triggers = [];
   const watcher = watchRestartTriggers({
     projectPath: root,
+    manager: 'npm',
     send: (_channel, change) => {
       if (change.kind === 'trigger') {
         triggers.push(change);

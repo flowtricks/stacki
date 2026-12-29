@@ -1454,7 +1454,7 @@ Yarn Plug'n'Play has no command to run there; the preview says so.
 Desktop only; Studio never installs. `deps:ensure` names the open project (`assertInProject`) and answers at once with
 its state: `ready`, `installing` (manager, and `missing` or `outdated`), `installed`, or `failed` (manager, `offline` |
 `manager-missing` | `failed`, and at most 400 characters of detail). Main checks each direct dependency's folder in a
-node_modules the project installs to, and with an npm lockfile its locked version
+node_modules the project installs to, and with an npm, pnpm or Bun (`bun.lock`) lockfile its locked version
 (`electron/project/dependencies/dependencyCheck.ts`); when one is missing or older it installs with the project's
 manager and `installArguments`, one install per project, which the preview's start joins. `deps:retry` starts it again;
 `deps:output` answers at most 64,000 characters of its output and whether it runs. `deps:state` (main to renderer) carries
@@ -4414,4 +4414,6 @@ what detection found, what runs, the code style, the extensions, the formatters 
 in the config's own form, or return the lines to add to a config written as code). Both replies are parsed in the
 renderer. The per-project choice is the metadata kind `formatting` (`.stacki/formatting.json`).
 `project:createAstro` and `project:createStarter` take an optional `formatter` (`CreateFormatter`, default
-`prettier`).
+`prettier`). Both run the scaffolder with the chosen manager's own `create` (npm, pnpm or Bun; `scaffolderManager`),
+and every new site then loses the lockfiles and manager fields of the managers not chosen
+(`electron/project/chosenManager.ts`).

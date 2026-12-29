@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { watchFolder, watchRestartTriggers, RESTART_WATCH_LIMITS } from '#dist/electron/preview/restartWatcher.js';
+import { detectPackageManager } from '#dist/electron/project/packageManager.js';
 import { waitFor } from '../../helpers/waitFor.js';
 import type { DevProjectChange } from '#dist/shared/ipc/devServerControl.js';
 
@@ -56,7 +57,14 @@ function project(context: { after: (run: () => void) => void }, files: Readonly<
       pending = undefined;
     },
   };
-  const watch = watchRestartTriggers({ projectPath: root, send: (_channel, payload) => sent.push(payload), watch: watchRecorded, now: () => 1_000, timers });
+  const watch = watchRestartTriggers({
+    projectPath: root,
+    manager: detectPackageManager(root),
+    send: (_channel, payload) => sent.push(payload),
+    watch: watchRecorded,
+    now: () => 1_000,
+    timers,
+  });
   // An outside observer of the project folder, for what happens after the watcher itself is closed.
   const observed: (string | undefined)[] = [];
   const observer = watchFolder(root, (name) => observed.push(name));

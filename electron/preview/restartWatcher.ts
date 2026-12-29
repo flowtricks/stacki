@@ -5,6 +5,13 @@
 // (the install markers, and the entries an install adds or removes). A recursive watch of node_modules would be
 // tens of thousands of entries for nothing: an install says it is done in the files named above.
 //
+// In a pnpm or Bun workspace the lockfile, and what an install writes last, are at the workspace's root only, so the
+// root and its node_modules are watched the same way (its configs are not: Astro loads the project's own).
+//
+// Bun writes no marker. When a Bun project's packages were touched and a whole coalescing window then passes with no
+// further event, the packages are compared with what was installed before (packagesStamp.ts). Its isolated installs
+// change only their store, `node_modules/.bun`, or a link inside a scope's folder, so those folders are watched too.
+//
 // And one more per folder that holds a local file the Astro config loads (configImports.ts): a helper the config
 // imports is part of the config, and Node keeps the old copy of it for as long as the server runs. Folders, not files:
 // an editor that saves by writing a new file and renaming it over the old one ends a watch on the file itself. The
@@ -19,6 +26,9 @@ import { assert } from '../../shared/core/assert';
 import type { DevProjectChange, DevRestartTrigger } from '../../shared/ipc/devServerControl';
 import { ASTRO_CONFIG_WATCHED } from './restartTriggers';
 import { astroConfigFile, configImportFiles } from './configImports';
+import { installFolders } from '../lib/installFolders';
+import { PROJECT_LOCKFILES, type PackageManager } from '../../shared/properties/packageManager';
+import { BUN_STORE, folderIdentity, isolatedFolders, packagesStamp } from './packagesStamp';
 import { classifyPackagesEntry, classifyProjectEntry, RESTART_TRIGGER_LIMITS, sameStamp, type FileStamp } from './restartTriggers';
 
 export const RESTART_WATCH_LIMITS = {
@@ -26,19 +36,18 @@ export const RESTART_WATCH_LIMITS = {
   coalesceMs: 150,
 } as const satisfies Record<string, number>;
 
-const PROJECT_FILES: readonly string[] = [
-  ...ASTRO_CONFIG_WATCHED,
-  'tsconfig.json',
-  'jsconfig.json',
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'pnpm-lock.yaml',
-  'yarn.lock',
-  'bun.lock',
-  'bun.lockb',
-];
+const PROJECT_FILES: readonly string[] = [...ASTRO_CONFIG_WATCHED, 'tsconfig.json', 'jsconfig.json', ...PROJECT_LOCKFILES];
+/**
+ * The lockfile pnpm keeps of what it installed. pnpm rewrites its marker `.modules.yaml` at the end of every install,
+ * but the text says nothing of the direct packages, so it is often the same: the marker is when to look, this is what
+ * to compare.
+ */
+const PNPM_MARKER = '.modules.yaml';
+const PNPM_INSTALLED_LOCKFILE = path.join('.pnpm', 'lock.yaml');
 const PACKAGE_MARKERS: readonly string[] = ['.package-lock.json', '.modules.yaml', '.yarn-state.yml', '.yarn-integrity'];
 const PACKAGES_FOLDER = 'node_modules';
+/** Bun moves the copy it replaces aside under such a name: for a scoped package the only event node_modules itself gets. */
+const BUN_REPLACED_PREFIX = '.old-';
 
 export type RestartWatchTimerHandle = ReturnType<typeof setTimeout> | number;
 
@@ -53,6 +62,8 @@ export type RestartWatchFolder = (folder: string, listener: (name: string | unde
 
 export interface RestartWatchDeps {
   readonly projectPath: string;
+  /** The project's package manager (electron/project/packageManager.ts), handed in: preview code never reads projects. */
+  readonly manager: PackageManager | undefined;
   readonly send: (channel: 'dev:projectChange', payload: DevProjectChange) => void;
   readonly watch?: RestartWatchFolder;
   readonly now?: () => number;
@@ -78,10 +89,30 @@ interface WatchedFile {
   readonly trigger: DevRestartTrigger;
 }
 
-export function watchRestartTriggers({ projectPath, send, watch = watchFolder, now = Date.now, timers = realTimers }: RestartWatchDeps): RestartWatch {
+/** A folder an install fills for the project, and what its node_modules is watched with. */
+interface PackagesPlace {
+  readonly root: string;
+  readonly packagesFolder: string;
+  /** The folders inside node_modules a Bun isolated install changes (isolatedFolders), each with its watcher. */
+  readonly inner: Map<string, { readonly identity: string; readonly watcher: fs.FSWatcher | undefined }>;
+}
+
+export function watchRestartTriggers({ projectPath, manager, send, watch = watchFolder, now = Date.now, timers = realTimers }: RestartWatchDeps): RestartWatch {
   assert(path.isAbsolute(projectPath), 'watchRestartTriggers: the project folder is absolute');
-  const packagesFolder = path.join(projectPath, PACKAGES_FOLDER);
-  const known = knownFiles(projectPath, packagesFolder);
+  const workspaceRoot = watchedWorkspaceRoot(projectPath, manager);
+  // A project that becomes Bun's while it is open gets a new lockfile, which is a trigger of its own.
+  const isBun = manager === 'bun';
+  const places: readonly PackagesPlace[] = [projectPath, ...(workspaceRoot === undefined ? [] : [workspaceRoot])].map((root) => ({
+    root,
+    packagesFolder: path.join(root, PACKAGES_FOLDER),
+    inner: new Map(),
+  }));
+  const packageWatchers = new Map<PackagesPlace, fs.FSWatcher | undefined>();
+  // Which node_modules each watcher follows: an event for the folder name is a new one only when this changes.
+  const identities = new Map(places.map((place) => [place, folderIdentity(place.packagesFolder)]));
+  // What Bun had installed when it was last compared; empty, and never compared, in a project that is not Bun's.
+  const bunStamps = new Map(isBun ? places.map((place) => [place, packagesStamp(place.packagesFolder)]) : []);
+  const known = [...knownFiles(projectPath), ...(workspaceRoot === undefined ? [] : workspaceFiles(workspaceRoot))];
   const stamps = new Map<string, FileStamp>();
   for (const { file } of known) {
     stamps.set(file, stampOf(file));
@@ -98,9 +129,8 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
   let activity = false;
   let timer: RestartWatchTimerHandle | undefined;
   let closed = false;
-  let packagesWatcher: fs.FSWatcher | undefined;
-  // Which node_modules the packages watcher follows: an event for the folder name is a new one only when this changes.
-  let packagesIdentity = folderIdentity(packagesFolder);
+  // Whether a package may have changed since Bun's were last compared, and whether one did in the window under way.
+  let packagesTouched: 'no' | 'quiet' | 'busy' = 'no';
 
   const flush = (): void => {
     timer = undefined;
@@ -116,6 +146,16 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
       stamps.set(file, stamp);
     }
     queued.clear();
+    if (packagesTouched === 'quiet') {
+      packagesTouched = 'no';
+      if (bunInstallChanged()) {
+        triggers.add('dependencies');
+      }
+    } else if (packagesTouched === 'busy') {
+      // Compared once a whole window has passed with nothing further, not halfway through an install.
+      packagesTouched = 'quiet';
+      schedule();
+    }
     if (triggers.has('astro-config')) {
       refreshImports();
     }
@@ -131,6 +171,24 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
     if (timer === undefined) {
       timer = timers.arm(RESTART_WATCH_LIMITS.coalesceMs, flush);
     }
+  };
+  const touchPackages = (): void => {
+    if (isBun) {
+      packagesTouched = 'busy';
+      schedule();
+    }
+  };
+  const bunInstallChanged = (): boolean => {
+    let changed = false;
+    for (const place of places) {
+      armInner(place);
+      const stamp = packagesStamp(place.packagesFolder);
+      if (bunStamps.get(place) !== stamp) {
+        changed = true;
+        bunStamps.set(place, stamp);
+      }
+    }
+    return changed;
   };
   const queueAll = (): void => {
     for (const { file, trigger } of known) {
@@ -206,16 +264,42 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
     armImports();
   };
 
-  const armPackages = (): void => {
-    if (packagesWatcher !== undefined || closed) {
+  // Follows the inner folders there are now: an install makes new ones, and a clean one replaces them.
+  const armInner = (place: PackagesPlace): void => {
+    if (closed || !isBun) {
       return;
     }
-    packagesWatcher = arm(watch, packagesFolder, (filename) => {
+    const folders = isolatedFolders(place.packagesFolder, places.at(-1)?.packagesFolder ?? place.packagesFolder);
+    for (const [folder, { identity, watcher }] of place.inner) {
+      if (folders.get(folder) !== identity) {
+        watcher?.close();
+        place.inner.delete(folder);
+      }
+    }
+    for (const [folder, identity] of folders) {
+      if (!place.inner.has(folder)) {
+        // An event that names the watched folder itself is macOS reporting its creation again.
+        const listener = (filename: string | undefined): void => {
+          if (!closed && filename !== path.basename(folder)) {
+            touchPackages();
+          }
+        };
+        place.inner.set(folder, { identity, watcher: arm(watch, folder, listener) });
+      }
+    }
+  };
+  const armPackages = (place: PackagesPlace): void => {
+    if (packageWatchers.get(place) !== undefined || closed) {
+      return;
+    }
+    armInner(place);
+    const watcher = arm(watch, place.packagesFolder, (filename) => {
       if (closed) {
         return;
       }
       if (filename === undefined) {
         activity = true;
+        touchPackages();
         queueAll();
         return;
       }
@@ -223,34 +307,51 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
       if (filename === PACKAGES_FOLDER) {
         return;
       }
+      if (filename === BUN_STORE) {
+        touchPackages();
+        return;
+      }
       const change = classifyPackagesEntry(filename);
       if (change === 'dependencies') {
-        queued.set(path.join(packagesFolder, filename), 'dependencies');
+        queued.set(path.join(place.packagesFolder, filename), 'dependencies');
+        if (filename === PNPM_MARKER) {
+          queued.set(path.join(place.packagesFolder, PNPM_INSTALLED_LOCKFILE), 'dependencies');
+        }
         activity = true;
         schedule();
       } else if (change === 'activity') {
         activity = true;
         schedule();
+        touchPackages();
+      } else if (filename.startsWith(BUN_REPLACED_PREFIX)) {
+        touchPackages();
       }
     });
+    packageWatchers.set(place, watcher);
+  };
+  // A first install makes the folder, and a clean reinstall replaces it: watch the one there now. An event for
+  // the folder it already watches (the system replaying its creation, a time change) is nothing.
+  const followPackages = (place: PackagesPlace): void => {
+    const identity = folderIdentity(place.packagesFolder);
+    if (identity !== identities.get(place)) {
+      identities.set(place, identity);
+      packageWatchers.get(place)?.close();
+      packageWatchers.delete(place);
+      activity = true;
+      touchPackages();
+    }
+    armPackages(place);
+    queueAll();
   };
 
+  const own = places[0];
+  assert(own !== undefined, 'watchRestartTriggers: the project is an install folder');
   const projectWatcher = arm(watch, projectPath, (filename) => {
     if (closed) {
       return;
     }
     if (filename === undefined || filename === PACKAGES_FOLDER) {
-      // A first install makes the folder, and a clean reinstall replaces it: watch the one there now. An event for
-      // the folder it already watches (the system replaying its creation, a time change) is nothing.
-      const identity = folderIdentity(packagesFolder);
-      if (identity !== packagesIdentity) {
-        packagesIdentity = identity;
-        packagesWatcher?.close();
-        packagesWatcher = undefined;
-        activity = true;
-      }
-      armPackages();
-      queueAll();
+      followPackages(own);
       return;
     }
     if (queueImported(projectPath, filename)) {
@@ -262,7 +363,24 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
       schedule();
     }
   });
-  armPackages();
+  const workspace = places[1];
+  const workspaceWatcher =
+    workspace === undefined
+      ? undefined
+      : arm(watch, workspace.root, (filename) => {
+          if (closed) {
+            return;
+          }
+          if (filename === undefined || filename === PACKAGES_FOLDER) {
+            followPackages(workspace);
+          } else if (PROJECT_LOCKFILES.includes(filename)) {
+            queued.set(path.join(workspace.root, filename), 'dependencies');
+            schedule();
+          }
+        });
+  for (const place of places) {
+    armPackages(place);
+  }
   armImports();
 
   return {
@@ -271,8 +389,15 @@ export function watchRestartTriggers({ projectPath, send, watch = watchFolder, n
       timers.disarm(timer);
       timer = undefined;
       projectWatcher?.close();
-      packagesWatcher?.close();
-      packagesWatcher = undefined;
+      workspaceWatcher?.close();
+      for (const place of places) {
+        packageWatchers.get(place)?.close();
+        for (const { watcher } of place.inner.values()) {
+          watcher?.close();
+        }
+        place.inner.clear();
+      }
+      packageWatchers.clear();
       for (const watcher of importWatchers.values()) {
         watcher?.close();
       }
@@ -308,28 +433,35 @@ function filesOf(imports: ReadonlyMap<string, ReadonlySet<string>>): readonly st
   return files;
 }
 
-// The folder's device and inode, or undefined when it is not there.
-function folderIdentity(folder: string): string | undefined {
-  try {
-    const stats = fs.statSync(folder);
-    return stats.isDirectory() ? `${stats.dev}:${stats.ino}` : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function knownFiles(projectPath: string, packagesFolder: string): readonly WatchedFile[] {
-  const files: WatchedFile[] = [];
-  for (const name of PROJECT_FILES) {
+function knownFiles(projectPath: string): readonly WatchedFile[] {
+  const files = PROJECT_FILES.map((name): WatchedFile => {
     const trigger = classifyProjectEntry(name);
     assert(trigger !== undefined, `knownFiles: ${name} is a trigger`);
-    files.push({ file: path.join(projectPath, name), trigger });
+    return { file: path.join(projectPath, name), trigger };
+  });
+  return [...files, ...markerFiles(projectPath)];
+}
+
+function markerFiles(root: string): readonly WatchedFile[] {
+  const markers = PACKAGE_MARKERS.map((name) => {
+    assert(classifyPackagesEntry(name) === 'dependencies', `markerFiles: ${name} marks an install`);
+    return name;
+  });
+  return [...markers, PNPM_INSTALLED_LOCKFILE].map((name) => ({ file: path.join(root, PACKAGES_FOLDER, name), trigger: 'dependencies' }));
+}
+
+function workspaceFiles(root: string): readonly WatchedFile[] {
+  return [...PROJECT_LOCKFILES.map((name): WatchedFile => ({ file: path.join(root, name), trigger: 'dependencies' })), ...markerFiles(root)];
+}
+
+// The root of the pnpm or Bun workspace the project is a member of. An npm or Yarn workspace is watched as before, by
+// the member's own folder alone.
+function watchedWorkspaceRoot(projectPath: string, manager: PackageManager | undefined): string | undefined {
+  const root = installFolders(projectPath).at(-1);
+  if (root === undefined || root === path.resolve(projectPath)) {
+    return undefined;
   }
-  for (const name of PACKAGE_MARKERS) {
-    assert(classifyPackagesEntry(name) === 'dependencies', `knownFiles: ${name} marks an install`);
-    files.push({ file: path.join(packagesFolder, name), trigger: 'dependencies' });
-  }
-  return files;
+  return manager === 'pnpm' || manager === 'bun' ? root : undefined;
 }
 
 /** The real watch of one folder, not recursive: what the system names, as a string, or undefined. */

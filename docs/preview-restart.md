@@ -58,7 +58,11 @@ From the table (`electron/preview/restartTriggers.ts`):
 - `typescript-config`: `tsconfig.json`, `jsconfig.json`.
 - `dependencies`: a lockfile (`package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`,
   `bun.lockb`), or the file a package manager writes into `node_modules` when an install ends (npm's
-  `.package-lock.json`, pnpm's `.modules.yaml`, Yarn's `.yarn-state.yml` and `.yarn-integrity`).
+  `.package-lock.json`, pnpm's `.modules.yaml`, Yarn's `.yarn-state.yml` and `.yarn-integrity`). pnpm's marker often
+  has the same text after an install that moved a direct package, so with it the lockfile pnpm installed from
+  (`node_modules/.pnpm/lock.yaml`) is compared too. Bun writes no marker: once a Bun project's packages were touched and
+  have gone quiet, what is installed is compared with what was (`electron/preview/packagesStamp.ts`). In a pnpm or Bun
+  workspace the root's lockfiles and `node_modules` are watched as well, since an install writes them only there.
 
 Not triggers: `.env` and the content config (Astro and Vite reload them; Stacki's own `.env` and first-content-config
 restarts are unchanged), `package.json` alone, and every dot folder in `node_modules` (`.vite`, and `.avb`, which Stacki
@@ -67,7 +71,9 @@ entries is **install activity**: it holds a pending restart back and restarts no
 
 A change is a change of content: the watcher keeps a digest of each file (size and time past 64 MB), so a touch, a
 save of the same bytes or an event the system reports twice is nothing. Main watches two folders, not recursively:
-the project folder and its `node_modules` (`electron/preview/restartWatcher.ts`), and reports `dev:projectChange`.
+the project folder and its `node_modules` (`electron/preview/restartWatcher.ts`), and reports `dev:projectChange`. A pnpm
+or Bun workspace adds the same two at its root, and an isolated Bun install its store (`node_modules/.bun`) and the
+folders of scoped packages, where a new version shows and `node_modules` itself does not change.
 
 ## When it restarts (the rules)
 

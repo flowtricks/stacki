@@ -82,6 +82,7 @@ import { resolveLocale } from '../shared/core/i18n/parseLocale';
 import { registerTerminalHandlers, cleanupTerminals } from './terminal/terminal';
 import { watchProject } from './project/projectWatcher';
 import { watchInstructions } from './project/instructionsWatcher';
+import { detectPackageManager } from './project/packageManager';
 import { watchRestartTriggers } from './preview/restartWatcher';
 import { setInstallActivityListener } from './preview/installActivity';
 import { registerInstructionHandlers } from './handlers/instructionHandlers';
@@ -1456,7 +1457,11 @@ ipcMain.handle('watch:start', async (_event, projectPath) => {
   }
   // Without it the preview is not restarted after a config or package change; Restart preview still is. A package
   // change also re-reads the content config (an install run in Stacki's terminal is picked up with no reload).
-  restartWatcher = watchRestartTriggers({ projectPath: fs.realpathSync(projectPath), send: dependencyAwareSend(send, projectPath) });
+  restartWatcher = watchRestartTriggers({
+    projectPath: fs.realpathSync(projectPath),
+    manager: detectPackageManager(projectPath),
+    send: dependencyAwareSend(send, projectPath),
+  });
   // An open (View › Reload Stacki included) reads the packages as they are now, never what a reader held before.
   stopService(projectPath);
   noteUsageActivity();

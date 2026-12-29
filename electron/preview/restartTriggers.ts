@@ -9,12 +9,14 @@
 //
 // A dependency change is seen through what an install writes when it finishes: a lockfile in the project, or the
 // marker a package manager writes into node_modules last (npm's `.package-lock.json`, pnpm's `.modules.yaml`,
-// Yarn's `.yarn-state.yml` and `.yarn-integrity`). Any other change to node_modules' own entries is install
+// Yarn's `.yarn-state.yml` and `.yarn-integrity`). Bun writes no marker, so a Bun project's installed packages are
+// compared instead once their folder goes quiet (packagesStamp.ts). Any other change to node_modules' own entries is install
 // activity: it holds a restart back until the install goes quiet, and restarts nothing by itself. Dot folders in
 // node_modules are caches (Vite's `.vite`, Stacki's own `.avb` the dev server is started with), never installs:
 // counting them would make each restart cause the next.
 import { assert } from '../../shared/core/assert';
 import type { DevRestartTrigger } from '../../shared/ipc/devServerControl';
+import { PROJECT_LOCKFILES } from '../../shared/properties/packageManager';
 import { ASTRO_CONFIG_FILES } from './devServerChecks';
 
 export const RESTART_TRIGGER_LIMITS = {
@@ -31,7 +33,6 @@ export const RESTART_TRIGGER_LIMITS = {
 export const ASTRO_CONFIG_WATCHED: readonly string[] = [...ASTRO_CONFIG_FILES, 'astro.config.cts'];
 
 const TYPESCRIPT_CONFIGS: readonly string[] = ['tsconfig.json', 'jsconfig.json'];
-const LOCKFILES: readonly string[] = ['package-lock.json', 'npm-shrinkwrap.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const INSTALL_MARKERS: readonly string[] = ['.package-lock.json', '.modules.yaml', '.yarn-state.yml', '.yarn-integrity'];
 /** node_modules' own entry for executables: an install changes it, and nothing else does. */
 const PACKAGE_BINARIES = '.bin';
@@ -48,7 +49,7 @@ export function classifyProjectEntry(name: string): DevRestartTrigger | undefine
   if (TYPESCRIPT_CONFIGS.includes(name)) {
     return 'typescript-config';
   }
-  if (LOCKFILES.includes(name)) {
+  if (PROJECT_LOCKFILES.includes(name)) {
     return 'dependencies';
   }
   return undefined;
