@@ -159,6 +159,14 @@ function readNpm(text: string, context: LockContext): LockfileRead {
 // `1.2.3(react@18.3.1)` → `1.2.3`: pnpm writes the peers a copy was installed with after the version.
 const pnpmVersion = (text: string): string => text.split('(')[0] ?? text;
 
+/**
+ * How a lockfile writes a package that is not from a registry: a folder, a file, Git or an address. It has no version
+ * to compare or to ask about, which is not a damaged entry.
+ */
+const ELSEWHERE = /^(?:file:|git\+|git:|github:|gitlab:|bitbucket:|https?:|\.{0,2}\/)|\.(?:tgz|tar\.gz)$/;
+
+const isElsewhere = (version: string): boolean => parseVersion(version) === undefined && ELSEWHERE.test(version);
+
 /** `/name@1.2.3`, `name@1.2.3(peer@1)`, or the older `/name/1.2.3`. */
 function pnpmKey(key: string): { readonly name: string | undefined; readonly version: string | undefined } {
   const bare = key.startsWith('/') ? key.slice(1) : key;
@@ -199,7 +207,12 @@ function readPnpm(text: string, context: LockContext): LockfileRead {
   const collector = new Collector();
   const packages = toRecord(lock['packages']) ?? {};
   for (const [key, entry] of Object.entries(packages)) {
-    const { name, version } = pnpmKey(key);
+    // `folder-lib@file:folder`, or in the older format `file:folder` with the name inside the entry.
+    const { name, version } = key.startsWith('file:') ? { name: packageNameOf(toRecord(entry)?.['name']), version: key } : pnpmKey(key);
+    if (name !== undefined && version !== undefined && isElsewhere(version)) {
+      collector.addElsewhere(name, version);
+      continue;
+    }
     const resolution = toRecord(toRecord(entry)?.['resolution']);
     // The default registry is written as an integrity hash alone; a tarball address or a link is somewhere else.
     const registry = typeof resolution?.['integrity'] === 'string' && resolution['tarball'] === undefined && resolution['type'] === undefined;
@@ -211,7 +224,8 @@ function readPnpm(text: string, context: LockContext): LockfileRead {
     for (const [key, entry] of Object.entries(toRecord(importer[section]) ?? {})) {
       const name = packageNameOf(key);
       const written = typeof entry === 'string' ? entry : toRecord(entry)?.['version'];
-      if (name !== undefined && typeof written === 'string' && !written.startsWith('link:')) {
+      // A package from elsewhere has no version here; its own package.json in node_modules says it.
+      if (name !== undefined && typeof written === 'string' && !written.startsWith('link:') && !isElsewhere(written)) {
         collector.direct.set(name, pnpmVersion(written));
       }
     }
@@ -325,9 +339,6 @@ export function parseJsonWithCommas(text: string): unknown {
   return parseJson(out);
 }
 
-/** How bun.lock writes a package that is not from a registry: a folder, a file, Git or an address. */
-const ELSEWHERE = /^(?:file:|git\+|git:|github:|gitlab:|bitbucket:|https?:|\.{0,2}\/)|\.(?:tgz|tar\.gz)$/;
-
 function readBun(text: string, context: LockContext): LockfileRead {
   const lock = toRecord(parseJsonWithCommas(text));
   if (lock === undefined) {
@@ -354,7 +365,7 @@ function readBun(text: string, context: LockContext): LockfileRead {
     if (version !== undefined && /^(?:workspace|link):/.test(version)) {
       continue; // The project's own folders, which no install brings in.
     }
-    if (name !== undefined && version !== undefined && parseVersion(version) === undefined && ELSEWHERE.test(version)) {
+    if (name !== undefined && version !== undefined && isElsewhere(version)) {
       collector.addElsewhere(name, version);
       continue;
     }

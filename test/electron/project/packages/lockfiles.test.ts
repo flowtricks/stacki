@@ -173,6 +173,58 @@ test('Bun’s text lock, with its trailing commas', () => {
   assert.deepEqual(parseJsonWithCommas('{ "a": "x,]", "b": [1, 2,], }'), { a: 'x,]', b: [1, 2] });
 });
 
+test('pnpm’s packages from elsewhere have no version to ask about, and do not make the read incomplete', () => {
+  // As pnpm 11 (format 9) and pnpm 8 (format 6) write a folder, a link, a packed file and Git; 12 writes Git as an address.
+  const format9 = `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      astro: { specifier: ^7.4.0, version: 7.4.13 }
+      folder-lib: { specifier: 'file:./folder', version: 'file:folder' }
+      git-lib: { specifier: 'github:a/b', version: 'git+https://github.com/a/b.git#abc' }
+      linked-lib: { specifier: 'link:./linked', version: 'link:linked' }
+packages:
+  astro@7.4.13:
+    resolution: { integrity: sha512-a }
+  folder-lib@file:folder:
+    resolution: { directory: folder, type: directory }
+  git-lib@git+https://github.com/a/b.git#abc:
+    resolution: { commit: abc, repo: 'https://github.com/a/b.git', type: git }
+    version: 3.0.1
+  hub-lib@https://codeload.github.com/a/b/tar.gz/abc:
+    resolution: { tarball: 'https://codeload.github.com/a/b/tar.gz/abc' }
+    version: 3.0.1
+  tar-lib@file:tar-lib-1.0.0.tgz:
+    resolution: { integrity: sha512-b, tarball: 'file:tar-lib-1.0.0.tgz' }
+    version: 1.0.0
+`;
+  const format6 = `lockfileVersion: '6.0'
+dependencies:
+  astro: { specifier: ^7.4.0, version: 7.4.13 }
+  folder-lib: { specifier: 'file:./folder', version: 'file:folder' }
+packages:
+  /astro@7.4.13:
+    resolution: { integrity: sha512-a }
+  file:folder:
+    resolution: { directory: folder, type: directory }
+    name: folder-lib
+`;
+  for (const [text, elsewhere] of [
+    [format9, 4],
+    [format6, 1],
+  ] as const) {
+    const lock = readLockfile('pnpm-lock.yaml', text, { specs: SPECS, importer: '' });
+    assert.ok(lock.kind === 'read');
+    assert.equal(lock.complete, true);
+    assert.deepEqual([...lock.direct], [['astro', '7.4.13']], 'a folder or an address is never shown as a version');
+    const sent = lock.all.filter((entry) => entry.registry).map((entry) => `${entry.name}@${entry.version}`);
+    assert.deepEqual(sent, ['astro@7.4.13'], 'only packages of the public registry are ever sent');
+    assert.equal(lock.all.length - sent.length, elsewhere, 'the others are counted as not checked');
+  }
+  const damaged = readLockfile('pnpm-lock.yaml', "lockfileVersion: '9.0'\npackages:\n  astro@nonsense: {}\n", { specs: SPECS, importer: '' });
+  assert.ok(damaged.kind === 'read' && !damaged.complete, 'a version that is none of these is still a damaged entry');
+});
+
 test('Bun’s packages from elsewhere have no version to ask about, and do not make the read incomplete', () => {
   const lock = readLockfile(
     'bun.lock',

@@ -120,7 +120,8 @@ a store of its own. To run it on another version, install that one in a temporar
 | Runs the version pinned in `packageManager` (10 and later), fetching it when needed | `pnpm root` runs first; when it cannot run, nothing is touched. pnpm 9 ignores the pin |
 | Looks for a workspace file above the repository too | Such a site is look-only |
 
-A package written as `catalog:`, `workspace:`, `link:` or from Git cannot be updated here, as with npm.
+A package written as `catalog:`, `workspace:`, `link:`, `file:` or from Git cannot be updated here, as with npm, and does not
+stop changes to other packages.
 Not proven: Windows and Linux runs (command text and program lookup are tested), a virtual store moved elsewhere
 (`virtualStoreDir`), and `nodeLinker: hoisted`.
 

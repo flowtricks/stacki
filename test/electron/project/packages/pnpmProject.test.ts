@@ -401,6 +401,49 @@ async function blockOf(site: Harness): Promise<string | undefined> {
   return state.value.block;
 }
 
+test('a package from a folder or a link stays as it is, and other packages can still be changed', async (context) => {
+  const site = await harness(context, {
+    manifest: { dependencies: { astro: '^7.4.2', 'folder-lib': 'file:./folder', 'linked-lib': 'link:./linked', 'tiny-lib': '^1.0.0' } },
+    files: {
+      'folder/package.json': '{ "name": "folder-lib", "version": "1.0.0" }\n',
+      'linked/package.json': '{ "name": "linked-lib", "version": "1.0.0" }\n',
+    },
+  });
+  await installedAt(site, { 'tiny-lib': '1.0.0' });
+  const before = projectFiles(site.root);
+  assert.match(String(before['pnpm-lock.yaml']), /folder-lib@file:folder:/, 'pnpm writes the folder where a version goes');
+  const state = await site.service.read(site.root, ALL);
+  assert.ok(state.ok);
+  assert.equal(state.value.block, undefined);
+  for (const name of ['folder-lib', 'linked-lib']) {
+    assert.equal(state.value.packages.find((row) => row.name === name)?.installed, '1.0.0', `${name} shows its own version`);
+    const request: PackagesChangeRequest = { revision: state.value.revision, change: { kind: 'update', name, version: '1.1.0' }, scripts: 'blocked' };
+    assert.equal((await site.service.plan(site.root, request, ALL)).ok, false, `${name} cannot be updated`);
+  }
+  const updated = await change(site, { kind: 'update', name: 'tiny-lib', version: '1.1.0' });
+  assert.equal(updated.outcome.kind, 'kept', updated.log);
+  await assertAgrees(site);
+  const added = await change(site, { kind: 'add', name: 'exact-lib', version: '1.0.0', section: 'dependencies', integration: false });
+  assert.equal(added.outcome.kind, 'kept', added.log);
+  const removed = await change(site, { kind: 'remove', name: 'exact-lib' });
+  assert.equal(removed.outcome.kind, 'kept', removed.log);
+  await assertAgrees(site);
+  assert.equal(installed(site.root, 'tiny-lib'), '1.1.0');
+  for (const [name, wanted] of [
+    ['folder-lib', 'file:./folder'],
+    ['linked-lib', 'link:./linked'],
+  ] as const) {
+    assert.equal(manifestOf(site.root).dependencies[name], wanted);
+    assert.equal(installed(site.root, name), '1.0.0');
+  }
+  // A failed build puts everything back with them there too.
+  const kept = projectFiles(site.root);
+  const broken = await change(site, { kind: 'update', name: 'tiny-lib', version: '2.0.0' });
+  assert.equal(broken.outcome.kind, 'restored', broken.log);
+  assert.deepEqual(projectFiles(site.root), kept);
+  await assertAgrees(site);
+});
+
 test('catalog, link and git entries cannot be updated', async (context) => {
   const linked = { 'linked/package.json': '{ "name": "linked-lib", "version": "1.0.0" }\n' };
   const site = await harness(context, {
