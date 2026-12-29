@@ -1,4 +1,5 @@
-import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { copyFile, mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { walk, safePath, editableSource, listedPath, readListedSource } from '../project/projectServer';
@@ -7,6 +8,7 @@ import { batchedRead } from '../../shared/batchedRead';
 import { string } from '../../shared/validation';
 import { savedSource } from '../../shared/dataFileRefusal';
 import { stopServiceAndWait } from '../../../vendor/stacki/electron/content/contentConfig';
+import { installFolders } from '../../../vendor/stacki/electron/lib/installFolders';
 import { createHash } from 'node:crypto';
 import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { SerialQueue } from '../../shared/serialQueue';
@@ -35,7 +37,7 @@ export async function cmsSources(root: string, rooms?: ReturnType<typeof createR
 // stable also lets Desktop's content engine reuse its compiled configuration.
 export class CmsReadWorkspace {
   private readonly queue = new SerialQueue();
-  private current: { readonly directory: string; readonly signature: string } | undefined;
+  private current: { readonly stage: Stage; readonly signature: string } | undefined;
   private closed = false;
   constructor(private readonly root: string) {}
   read<T>(snapshot: Awaited<ReturnType<typeof cmsSources>>, run: (stage: string) => Promise<T>) {
@@ -43,19 +45,21 @@ export class CmsReadWorkspace {
       if (this.closed) {
         throw new Error('The collection workspace has closed.');
       }
-      const signature = cmsSignature(snapshot);
+      const packages = packageFolders(this.root);
+      // An install made while Studio runs changes where the packages are.
+      const signature = JSON.stringify([cmsSignature(snapshot), packages]);
       if (this.current?.signature !== signature) {
         await this.dispose();
-        const directory = await mkdtemp(path.join(tmpdir(), 'studio-cms-read-'));
-        this.current = { directory, signature };
+        const stage = stageIn(await mkdtemp(path.join(tmpdir(), 'studio-cms-read-')), this.root, packages);
+        this.current = { stage, signature };
         try {
-          await stageSources(this.root, directory, snapshot);
+          await stageSources(this.root, stage, snapshot);
         } catch (error: unknown) {
           await this.dispose();
           throw error;
         }
       }
-      return run(this.current.directory);
+      return run(this.current.stage.project);
     });
   }
   close() {
@@ -66,8 +70,8 @@ export class CmsReadWorkspace {
     const current = this.current;
     this.current = undefined;
     if (current) {
-      await stopServiceAndWait(current.directory);
-      await rm(current.directory, { recursive: true, force: true });
+      await stopServiceAndWait(current.stage.project);
+      await rm(current.stage.directory, { recursive: true, force: true });
     }
   }
 }
@@ -96,24 +100,58 @@ async function cmsConfiguration(root: string) {
   return entries;
 }
 export async function withCmsSnapshot<T>(root: string, snapshot: Awaited<ReturnType<typeof cmsSources>>, run: (stage: string) => Promise<T>) {
-  const stage = await mkdtemp(path.join(tmpdir(), 'studio-cms-'));
+  const stage = stageIn(await mkdtemp(path.join(tmpdir(), 'studio-cms-')), root, packageFolders(root));
   try {
     await stageSources(root, stage, snapshot);
-    return await run(stage);
+    return await run(stage.project);
   } finally {
-    await stopServiceAndWait(stage);
-    await rm(stage, { recursive: true, force: true });
+    await stopServiceAndWait(stage.project);
+    await rm(stage.directory, { recursive: true, force: true });
   }
 }
-async function stageSources(root: string, stage: string, snapshot: Awaited<ReturnType<typeof cmsSources>>) {
-  await symlink(path.join(root, 'node_modules'), path.join(stage, 'node_modules'), 'dir');
+
+/** The folders whose packages the project uses, nearest first: its own, and in a workspace those above it. */
+function packageFolders(root: string): readonly string[] {
+  const above = installFolders(root)
+    .slice(1)
+    .filter((folder) => existsSync(path.join(folder, 'node_modules')));
+  return [root, ...above];
+}
+
+/** A copy of the project's sources in a temporary folder, with its packages linked. */
+interface Stage {
+  /** The temporary folder, removed whole. */
+  readonly directory: string;
+  /** The project's copy: `directory` itself, or as deep below it as the project is below the packages it uses. */
+  readonly project: string;
+  readonly packages: readonly string[];
+  readonly at: (file: string) => string;
+}
+
+function stageIn(directory: string, root: string, packages: readonly string[]): Stage {
+  const top = packages.at(-1) ?? root;
+  const at = (file: string): string => path.join(directory, path.relative(top, file));
+  return { directory, project: at(root), packages, at };
+}
+
+async function stageSources(root: string, { project, packages, at }: Stage, snapshot: Awaited<ReturnType<typeof cmsSources>>) {
+  await mkdir(project, { recursive: true });
+  for (const folder of packages) {
+    await symlink(path.join(folder, 'node_modules'), path.join(at(folder), 'node_modules'), 'dir');
+    if (folder !== root) {
+      // What tells a workspace's root, so that lookups upward from the copy end where the project's do.
+      for (const marker of ['package.json', 'pnpm-workspace.yaml'].filter((name) => existsSync(path.join(folder, name)))) {
+        await copyFile(path.join(folder, marker), path.join(at(folder), marker));
+      }
+    }
+  }
   for (const [file, source] of snapshot.configuration) {
-    await mkdir(path.dirname(path.join(stage, file)), { recursive: true });
-    await writeFile(path.join(stage, file), source);
+    await mkdir(path.dirname(path.join(project, file)), { recursive: true });
+    await writeFile(path.join(project, file), source);
   }
   // Asset placeholders allow import resolution without copying binary uploads.
   await batchedRead(snapshot.paths, async (file) => {
-    const destination = await listedPath(stage, file);
+    const destination = await listedPath(project, file);
     await mkdir(path.dirname(destination), { recursive: true });
     await writeFile(destination, snapshot.sources.get(file) ?? '');
   });

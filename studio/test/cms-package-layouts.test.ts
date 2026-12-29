@@ -3,10 +3,12 @@
 // installed without its own build tools; the reader then said the site's dependencies were not installed.
 // Method: the content reader is bundled as Studio ships it, into a folder with no bundler anywhere above it, and runs
 // in a process of its own on a site laid out as Bun's isolated linker does (../../test/helpers/isolatedInstall.ts),
-// through the staging folder with linked packages that the CMS panel reads from. The site's packages are stand-ins
+// through the staging folder with linked packages that the CMS panel reads from. A site in a workspace is laid out as
+// npm, Yarn and Bun hoist one, with every package at the workspace's root and none in the site. The site's packages are stand-ins
 // around this repository's esbuild and zod, so nothing is installed. A site with no bundler still says so.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -45,8 +47,10 @@ async function temporaryFolder(context: TestContext): Promise<string> {
   return folder;
 }
 
-/** The answer of the bundled reader for a site with these packages, only Astro at the top. */
-async function readSite(context: TestContext, packages: Readonly<Record<string, IsolatedPackage>>): Promise<unknown> {
+type Packages = Readonly<Record<string, IsolatedPackage>>;
+
+/** The answer of the bundled reader for a site at `place`, whose packages `install` lays out in the folder it is given. */
+async function readSite(context: TestContext, place: string, install: (folder: string) => void): Promise<unknown> {
   const folder = await temporaryFolder(context);
   const reader = path.join(folder, 'studio', 'reader.mjs');
   await build({
@@ -61,13 +65,13 @@ async function readSite(context: TestContext, packages: Readonly<Record<string, 
     },
     logLevel: 'silent',
   });
-  const root = path.join(folder, 'site');
+  const root = path.join(folder, place);
   await mkdir(path.join(root, 'src/posts'), { recursive: true });
   await mkdir(path.join(root, 'public'));
   await writeFile(path.join(root, 'package.json'), '{"name":"site","private":true,"type":"module","dependencies":{"astro":"1.0.0"}}');
   await writeFile(path.join(root, 'src/content.config.ts'), CONFIG);
   await writeFile(path.join(root, 'src/posts/hello.md'), '---\ntitle: Hello\n---\n');
-  writeIsolatedInstall(root, packages, ['astro']);
+  install(folder);
   const { stdout } = await promisify(execFile)(process.execPath, [reader, root], {
     cwd: folder,
     env: { ...process.env, [CONTENT_WORKERS_ENV]: path.resolve('vendor/stacki/electron/content/workers') },
@@ -78,15 +82,12 @@ async function readSite(context: TestContext, packages: Readonly<Record<string, 
   return answer;
 }
 
-test('a site whose bundler only Vite reaches has its collections read', async (context) => {
-  const answer = await readSite(context, {
-    astro: { ...ASTRO, needs: ['vite'] },
-    vite: { manifest: { exports: { '.': './index.js' } }, files: { 'index.js': 'export {};\n' }, needs: ['esbuild'] },
-    esbuild: {
-      manifest: { main: 'index.js' },
-      files: { 'index.js': `import esbuild from ${repositoryModule('esbuild/lib/main.js')};\nexport const build = esbuild.build;\n` },
-    },
-  });
+const isolated =
+  (packages: Packages) =>
+  (folder: string): void =>
+    writeIsolatedInstall(path.join(folder, 'site'), packages, ['astro']);
+
+function assertPosts(answer: unknown): void {
   assert.ok(typeof answer === 'object' && answer !== null && 'collections' in answer);
   assert.equal('error' in answer ? answer.error : undefined, undefined);
   assert.ok(Array.isArray(answer.collections));
@@ -94,10 +95,41 @@ test('a site whose bundler only Vite reaches has its collections read', async (c
     answer.collections.map((collection: { readonly name: unknown }) => collection.name),
     ['posts'],
   );
+}
+
+const ESBUILD: IsolatedPackage = {
+  manifest: { main: 'index.js' },
+  files: { 'index.js': `import esbuild from ${repositoryModule('esbuild/lib/main.js')};\nexport const build = esbuild.build;\n` },
+};
+
+test('a site whose bundler only Vite reaches has its collections read', async (context) => {
+  const packages = {
+    astro: { ...ASTRO, needs: ['vite'] },
+    vite: { manifest: { exports: { '.': './index.js' } }, files: { 'index.js': 'export {};\n' }, needs: ['esbuild'] },
+    esbuild: ESBUILD,
+  };
+  assertPosts(await readSite(context, 'site', isolated(packages)));
+});
+
+test('a workspace site whose packages are all at the root has its collections read', async (context) => {
+  const answer = await readSite(context, 'workspace/apps/site', (folder) => {
+    const workspace = path.join(folder, 'workspace');
+    writeFileSync(path.join(workspace, 'package.json'), '{"private":true,"workspaces":["apps/*"]}');
+    writeIsolatedInstall(workspace, { astro: ASTRO, esbuild: ESBUILD }, ['astro', 'esbuild']);
+  });
+  assertPosts(answer);
+});
+
+test('packages installed above a site that is in no workspace are not used', async (context) => {
+  const answer = await readSite(context, 'loose/site', (folder) => {
+    writeIsolatedInstall(path.join(folder, 'loose'), { astro: ASTRO, esbuild: ESBUILD }, ['astro', 'esbuild']);
+  });
+  assert.ok(typeof answer === 'object' && answer !== null && 'error' in answer);
+  assert.equal(answer.error, 'Reading the content config needs the project dependencies installed.');
 });
 
 test('a site with no bundler at all says its dependencies are needed', async (context) => {
-  const answer = await readSite(context, { astro: ASTRO });
+  const answer = await readSite(context, 'site', isolated({ astro: ASTRO }));
   assert.ok(typeof answer === 'object' && answer !== null && 'error' in answer);
   assert.equal(answer.error, 'Reading the content config needs the project dependencies installed.');
 });
