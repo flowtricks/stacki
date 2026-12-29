@@ -20,6 +20,7 @@ import {
   type IntegrationCall,
   type Setting,
 } from '../astroConfig/configAst';
+import { builtDirectory } from '../cloudflare/siteVersion';
 import { projectText, readProjectFile, walkProject } from './seoFiles';
 
 export interface SiteModel {
@@ -34,6 +35,8 @@ export interface SiteModel {
   readonly sourceDirectory: string;
   readonly publicDirectory: string;
   readonly outputDirectory: string;
+  /** The folder the last build's files are in: `outputDirectory`, or the one a newer Cloudflare adapter writes instead. */
+  readonly builtDirectory: string;
   /** The site's address as astro.config writes it plainly. */
   readonly site: string | undefined;
   readonly siteSetting: Setting['kind'];
@@ -148,6 +151,7 @@ export function readSiteModel(root: string): SiteModel {
   const publicDirectory = folderSetting(tree, 'publicDir', 'public');
   const base = basePath(stringSetting(tree, 'base'));
   const slash = slashedAddresses(tree);
+  const outputDirectory = folderSetting(tree, 'outDir', 'dist');
   const pagesFolder = `${sourceDirectory}/pages`;
   const pageFiles = walkProject(root, pagesFolder).files;
   return {
@@ -159,7 +163,8 @@ export function readSiteModel(root: string): SiteModel {
     ...manifest(root),
     sourceDirectory,
     publicDirectory,
-    outputDirectory: folderSetting(tree, 'outDir', 'dist'),
+    outputDirectory,
+    builtDirectory: builtDirectory(root, outputDirectory),
     site: siteAddress(tree),
     siteSetting: settingOf(tree, tree?.options, 'site').kind,
     addressesByCode: addressesByCode(tree),
@@ -215,7 +220,21 @@ export function makerFiles(sources: readonly SeoSource[]): readonly string[] {
 }
 
 /** Whether the built site can be read, and the text of one of its files. */
-export function builtFile(model: Pick<SiteModel, 'root' | 'outputDirectory'>, name: string): string | undefined {
-  // Server adapters put the static part of a build in `dist/client`.
-  return projectText(model.root, `${model.outputDirectory}/${name}`) ?? projectText(model.root, `${model.outputDirectory}/client/${name}`);
+export function builtFile(model: Pick<SiteModel, 'root' | 'builtDirectory' | 'base'>, name: string): string | undefined {
+  for (const place of builtPlaces(model.base, name)) {
+    const text = projectText(model.root, `${model.builtDirectory}/${place}`);
+    if (text !== undefined) {
+      return text;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Where in a built folder a file of the site can be: at its top, in the `client/` a server adapter puts the static part
+ * of a build in, and in either under the site's base, which Cloudflare's adapter makes a folder of.
+ */
+export function builtPlaces(base: string, name: string): readonly string[] {
+  const based = base === '/' ? name : `${base.slice(1)}/${name}`;
+  return [...new Set([name, `client/${name}`, based, `client/${based}`])];
 }

@@ -10,6 +10,7 @@ import type { GeneratedFile, GeneratedProblem } from '../../../shared/properties
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { parseSitemapFile } from '../../../shared/properties/seo/sitemap/sitemapXml';
 import { projectPath } from './seoFiles';
+import { builtPlaces } from './siteModel';
 import { readPreviewText, type PreviewAsk } from './previewText';
 
 export type FileAnswer = { readonly kind: 'text'; readonly text: string } | { readonly kind: 'problem'; readonly problem: GeneratedProblem };
@@ -115,7 +116,7 @@ export function previewReader(origin: string, ask: PreviewAsk): ServedReader {
   };
 }
 
-/** The file a built folder holds for a served path: the base is not a folder of the build. */
+/** The file a built folder holds for a served path: without the base (builtPlaces finds it under one). */
 export function builtName(base: string, servedPath: string): string | undefined {
   const prefix = base === '/' ? '' : base;
   if (!servedPath.startsWith(`${prefix}/`)) {
@@ -154,7 +155,7 @@ export function builtReader(
     if (name === undefined) {
       return Promise.resolve({ kind: 'problem', problem: 'not-served' });
     }
-    for (const candidate of [name, `client/${name}`]) {
+    for (const candidate of builtPlaces(base, name)) {
       const absolute = place.kind === 'folder' ? path.join(place.folder, ...candidate.split('/')) : projectPath(place.root, `${place.folder}/${candidate}`);
       if (absolute === undefined) {
         continue;
@@ -171,7 +172,7 @@ export function builtReader(
 /** When a built file was written, for its age. */
 export function builtAtMs(root: string, folder: string, base: string, servedPath: string): number | undefined {
   const name = builtName(base, servedPath);
-  for (const candidate of name === undefined ? [] : [name, `client/${name}`]) {
+  for (const candidate of name === undefined ? [] : builtPlaces(base, name)) {
     const absolute = projectPath(root, `${folder}/${candidate}`);
     try {
       return absolute === undefined ? undefined : Math.trunc(fs.statSync(absolute).mtimeMs);

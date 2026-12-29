@@ -37,8 +37,8 @@ export function asResult(gathered: Gathered, origin: GeneratedResult['origin'], 
 }
 
 async function lastBuild(model: SiteModel, first: string, gather: typeof gatherRobots): Promise<GeneratedResult | undefined> {
-  const gathered = await gather(first, builtReader({ kind: 'project', root: model.root, folder: model.outputDirectory }, model.base));
-  return asResult(gathered, 'last-build', builtAtMs(model.root, model.outputDirectory, model.base, first));
+  const gathered = await gather(first, builtReader({ kind: 'project', root: model.root, folder: model.builtDirectory }, model.base));
+  return asResult(gathered, 'last-build', builtAtMs(model.root, model.builtDirectory, model.base, first));
 }
 
 async function served(first: string, gather: typeof gatherRobots, access: GeneratedAccess): Promise<Pick<GeneratedReply, 'result' | 'problem'>> {

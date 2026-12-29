@@ -17,6 +17,9 @@ export const CLOUDFLARE_CONFIG = 'cloudflare.config.ts';
 /** The settings files Wrangler reads, in the order it looks for them. */
 export const WRANGLER_FILES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'] as const;
 
+/** Where a build of an adapter from 15 on puts the pages and files it made, whatever `outDir` says. */
+const CLOUDFLARE_ASSETS = '.cloudflare/output/v1/workers/default/assets';
+
 const CF_MAJOR_MIN = 15;
 
 export type CloudflareWay = 'wrangler' | 'cf';
@@ -66,6 +69,16 @@ export function unmovedWranglerFile(root: string, version: string | undefined = 
     return undefined;
   }
   return wranglerFileOf(root);
+}
+
+/** The folder, forward slashes, that holds the site's built files when `outputDirectory` is Astro's own answer. */
+export function builtDirectory(root: string, outputDirectory: string): string {
+  if (cloudflareWay(root) === 'cf' && existsSync(path.join(root, CLOUDFLARE_ASSETS))) {
+    return CLOUDFLARE_ASSETS;
+  }
+  // Every other site, and one that has the adapter without using it. A `dist` beside the newer folder is from before the
+  // site moved, so it is only read when there is nothing newer.
+  return outputDirectory;
 }
 
 /** The adapter and its version when it is a newer major than Stacki has been tested with. */

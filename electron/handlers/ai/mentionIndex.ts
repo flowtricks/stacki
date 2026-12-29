@@ -59,7 +59,7 @@ export const TEXT_EXTENSIONS: ReadonlySet<string> = new Set([
   '.xml',
 ]);
 
-const IGNORED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', '.git', 'dist', '.astro']);
+const IGNORED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', '.git', 'dist', '.astro', '.cloudflare']);
 const PINNED_NAMES: readonly string[] = ['AGENTS.md', 'CLAUDE.md'];
 const MARKDOWN_EXTENSIONS: ReadonlySet<string> = new Set(['.md', '.mdx']);
 const SKILL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;

@@ -129,6 +129,22 @@ test('with the preview stopped the reply says so and offers the last build, labe
   );
 });
 
+test('the last build of a Cloudflare site is read where its adapter writes it, under the site’s base', async () => {
+  const based = SITE.replace("site: '", "base: '/docs', site: '");
+  const site = (version: string): string =>
+    seoProject({
+      'astro.config.mjs': based,
+      'src/pages/robots.txt.ts': ENDPOINT,
+      'node_modules/@astrojs/cloudflare/package.json': JSON.stringify({ name: '@astrojs/cloudflare', version }),
+      'dist/client/docs/robots.txt': '# made by 14\n',
+      '.cloudflare/output/v1/workers/default/assets/docs/robots.txt': '# made by 15\n',
+    });
+  const text15 = (await generated(site('15.0.1'), 'robots', access(undefined))).lastBuild?.files[0]?.text;
+  assert.equal(text15, '# made by 15\n', 'a dist from before the site moved is never shown as its last build');
+  const text14 = (await generated(site('14.4.11'), 'robots', access(undefined))).lastBuild?.files[0]?.text;
+  assert.equal(text14, '# made by 14\n');
+});
+
 test('the preview’s failures are named, never shown as a file', async (context) => {
   const root = seoProject({ 'src/pages/robots.txt.ts': ENDPOINT });
   // A robots.txt of several megabytes, far past the old one-million-character bound, is the site's own and is shown whole.

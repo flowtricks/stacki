@@ -22,7 +22,7 @@ export interface ModuleHost {
 }
 
 // Folders a glob never walks into: they are tooling, not the project's own source.
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', '.git', 'dist', '.astro', '.stacki']);
+const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(['node_modules', '.git', 'dist', '.astro', '.stacki', '.cloudflare']);
 
 export function projectModuleHost(projectPath: string): ModuleHost {
   const root = path.resolve(projectPath);

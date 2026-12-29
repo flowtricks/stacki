@@ -18,6 +18,7 @@ import type { GeneratedProblem } from '../../../shared/properties/seo/seoGenerat
 import { SEO_LIMITS } from '../../../shared/properties/seo/seoLimits';
 import { installFolders } from '../../lib/installFolders';
 import { stopProcessTree } from '../../lib/nodeTools';
+import { builtDirectory } from '../cloudflare/siteVersion';
 
 export const SEO_BUILD_PREFIX = 'stacki-seo-build-';
 
@@ -203,7 +204,8 @@ export async function buildInTemporary(
       await remove();
       return err(outcome);
     }
-    return ok({ out, done: remove });
+    const built = path.relative(site, out).split(path.sep).join('/');
+    return ok({ out: path.join(site, ...builtDirectory(site, built).split('/')), done: remove });
   } catch (failure: unknown) {
     console.warn('The temporary build could not run.', String(failure));
     await remove();
