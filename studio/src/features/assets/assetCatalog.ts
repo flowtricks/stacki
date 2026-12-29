@@ -4,6 +4,7 @@ import { stat, readdir } from 'node:fs/promises';
 import { safePath, supportedPath, walk } from '../project/projectServer';
 import { MEDIA_EXT } from './assetStateTypes';
 import { readAssetState } from './assetState';
+import { installedAstro } from '../../../vendor/stacki/electron/lib/installedAstro';
 import type { WireAssetEntry } from '../../../vendor/stacki/shared/ipc/ipcWire';
 import { projectFoldersFor } from '../../../vendor/stacki/electron/lib/projectFolders';
 import { folderHolding, isAboveFolder } from '../../../vendor/stacki/shared/properties/projectFolders';
@@ -68,5 +69,6 @@ export async function assetCatalog(root: string) {
       ...(parts.length === 1 ? { isRoot: true } : {}),
     });
   }
-  return { entries, missing: !directories.has('public') };
+  const astroVersion = installedAstro(root);
+  return { entries, missing: !directories.has('public'), ...(astroVersion === undefined ? {} : { astroVersion }) };
 }

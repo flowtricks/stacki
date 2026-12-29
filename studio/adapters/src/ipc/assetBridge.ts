@@ -27,7 +27,19 @@ export function parseAssetEntry(input: unknown): WireAssetEntry {
 
 export const parseAssetEntries = object({ entries: list(parseAssetEntry) });
 
-export async function listAssetEntries(_projectPath: string): Promise<Result<readonly WireAssetEntry[], string>> {
+/** The project's asset files, and the version of the Astro it has installed: absent when no Astro can be read. */
+export interface ProjectAssets {
+  readonly entries: readonly WireAssetEntry[];
+  readonly astroVersion?: string;
+}
+
+function parseProjectAssets(input: unknown): ProjectAssets {
+  const { entries } = parseAssetEntries(input);
+  const astroVersion = optional(text)(record(input)['astroVersion']);
+  return astroVersion === undefined ? { entries } : { entries, astroVersion };
+}
+
+export async function readProjectAssets(_projectPath: string): Promise<Result<ProjectAssets, string>> {
   let response: unknown;
   try {
     response = await request('/studio/api/assets');
@@ -35,7 +47,12 @@ export async function listAssetEntries(_projectPath: string): Promise<Result<rea
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
   // A malformed bridge response is a programmer error; never catch it as a disk failure.
-  return { ok: true, value: parseAssetEntries(response).entries };
+  return { ok: true, value: parseProjectAssets(response) };
+}
+
+export async function listAssetEntries(projectPath: string): Promise<Result<readonly WireAssetEntry[], string>> {
+  const assets = await readProjectAssets(projectPath);
+  return assets.ok ? { ok: true, value: assets.value.entries } : assets;
 }
 
 export function onAssetEntriesChanged(callback: () => void): () => void {

@@ -6,7 +6,10 @@
 // `![](../../assets/hero.jpg)` with every other word unchanged; a pick answered while the pop-up is still open places
 // nothing and says why in a toast instead of failing silently. The field's code view (`{}` on the label) is checked
 // too: one surface with no line numbers, Markdown highlighted, the body's opening and closing blank lines not shown,
-// a wrapped list item hanging under its words, and the active line marked only while focused.
+// a wrapped list item hanging under its words, and the active line marked only while focused. Last, the settings an MDX
+// `<Image />` offers follow the Astro the asset listing names: Layout, Fit, Position and Load first from 5.10, and
+// without them for an older Astro or an unknown one. They were never offered while the version was asked of a reader
+// that refuses node_modules, so the version here comes only from the listing, and that reader is not there.
 //
 //   node test/renderer/ui/richTextImageChromium.test.js
 //
@@ -25,11 +28,14 @@ const PARA = 'Three clinics across the valley, one team that knows you by name.'
 const BODY = `\n## Our clinics\n\n${PARA}\n\n- Walk-in care for the whole family, six days a week, with no appointment needed and short waits\n`;
 const PLACED = `\n## Our clinics\n\nThree clinics across the valley,![](../../assets/hero.jpg) one team that knows you by name.\n\n- Walk-in care for the whole family, six days a week, with no appointment needed and short waits\n`;
 
+const MDX_BODY = `\nimport { Image } from 'astro:assets';\nimport hero from '../../assets/hero.jpg';\n\n<Image src={hero} alt="Hero" />\n`;
+
 const HARNESS = `
 import ${JSON.stringify(repoPath('src/app/styles.css'))};
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import MarkdownField from ${JSON.stringify(repoPath('src/ui/MarkdownField.tsx'))};
+import { capabilitiesFor } from ${JSON.stringify(repoPath('src/ui/richTextFormat.ts'))};
 import RawCodeView from ${JSON.stringify(repoPath('src/ui/RawCodeView.tsx'))};
 import { AssetPickOverlay } from ${JSON.stringify(repoPath('src/ui/AssetPickOverlay.tsx'))};
 import { onAssetRequest, clearAssetRequest } from ${JSON.stringify(repoPath('src/ui/assetPick.ts'))};
@@ -40,10 +46,8 @@ window.avb = {
   listAssets: async () => ({ entries: [
     { rel: 'src', name: 'src', parent: '', root: 'src', isDir: true, isRoot: true },
     { rel: 'src/assets/hero.jpg', name: 'hero.jpg', parent: 'src/assets', root: 'src', isDir: false, abs: '/p/src/assets/hero.jpg', size: 1 },
-  ] }),
+  ], ...(window.astroVersion === undefined ? {} : { astroVersion: window.astroVersion }) }),
   onAssetsChanged: () => () => {},
-  // The field asks for the project's installed Astro (useAstroVersion.ts); the stand-in project has none installed.
-  readAssetText: async () => { throw new Error('no node_modules in the stand-in project'); },
 };
 window.toasts = [];
 subscribeErrorToasts((notice) => { window.toasts.push(notice.message); }, () => {});
@@ -76,6 +80,16 @@ window.mount = () => {
   window.root = createRoot(document.getElementById('field'));
   window.root.render(React.createElement(React.Fragment, null, React.createElement(Body), React.createElement(Picks)));
 };
+// An MDX body holding one optimized image, in a project whose listing names this Astro.
+const MDX = capabilitiesFor('mdx', { mdx: true, markdoc: false, markdocHTML: false, headingIdPlugin: false, read: true });
+window.mountImage = (astroVersion) => {
+  window.astroVersion = astroVersion;
+  window.root?.unmount();
+  window.root = createRoot(document.getElementById('field'));
+  window.root.render(React.createElement('div', { className: 'props-field', style: { width: '520px' } },
+    React.createElement(MarkdownField, { value: ${JSON.stringify(MDX_BODY)}, label: 'Body', extensions: 'gfm', capabilities: MDX, project: { path: '/p', folder: 'src/content/posts' }, onChange: () => {} })));
+};
+window.imageLabels = () => [...document.querySelectorAll('.html-image-popover .html-image-label')].map((label) => label.textContent.trim());
 window.until = (condition, framesMax = 300) =>
   new Promise((resolve) => {
     let frames = 0;
@@ -215,6 +229,19 @@ app.whenReady().then(async () => {
     await host('window.until(() => document.querySelector(".rich-raw-code:focus-within"))');
     output.codeFocused = await host('window.code()');
     fs.writeFileSync(path.join(DIRECTORY, 'code-view.png'), (await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 560, height: 320 })).toPNG());
+
+    // The settings of an optimized image, by the Astro the listing names.
+    output.settings = {};
+    for (const version of ['7.3.8', '5.9.4', undefined]) {
+      await host('window.mountImage(' + JSON.stringify(version) + ')');
+      await host('window.until(() => document.querySelector(".html-content img"))');
+      await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+      await press('.html-content img');
+      await host('window.until(() => document.querySelector(".html-image-popover"))');
+      output.settings[version ?? 'unknown'] = await host('window.imageLabels()');
+      await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+      fs.writeFileSync(path.join(DIRECTORY, 'image-settings-' + (version ?? 'unknown') + '.png'), (await capturePageRetrying(win.webContents, { x: 0, y: 0, width: 560, height: 700 })).toPNG());
+    }
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   win?.destroy();
@@ -256,6 +283,17 @@ function check(output) {
   expect('the code starts at the rich text editor’s 16px inset', rest.textLeft === 16, rest.textLeft);
   expect('no active line at rest', /rgba\(0, 0, 0, 0\)|transparent|none/.test(rest.activeShown ?? ''), rest.activeShown);
   expect('an active line while focused', focused.focused === true && !/rgba\(0, 0, 0, 0\)|transparent/.test(focused.activeShown ?? ''), focused);
+  const responsive = ['Layout', 'Fit', 'Position', 'Load first'];
+  const settings = output.settings ?? {};
+  expect(
+    'Astro 7 offers every responsive setting',
+    responsive.every((label) => settings['7.3.8']?.includes(label)),
+    settings,
+  );
+  for (const version of ['5.9.4', 'unknown']) {
+    expect(`Astro ${version} offers the image's own settings`, settings[version]?.includes('Loading') === true, settings);
+    expect(`Astro ${version} offers none of the responsive ones`, !responsive.some((label) => settings[version]?.includes(label)), settings);
+  }
   return failures;
 }
 

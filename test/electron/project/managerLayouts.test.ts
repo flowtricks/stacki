@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import { installedAstro } from '#dist/electron/lib/installedAstro.js';
 import { resolveImportPath } from '#dist/electron/properties/importPaths.js';
 import { packageComponentFiles, packageComponentImport, packageComponentPath, readPackageSource } from '#dist/electron/lib/componentSources.js';
+import { listProjectAssets } from '#dist/electron/project/assetFiles.js';
 import { checkDependencies } from '#dist/electron/project/dependencies/dependencyCheck.js';
 import { packageFontsOf } from '#dist/electron/project/fonts/fontPackages.js';
 import { installedVersion } from '#dist/electron/project/formatting/formatterFacts.js';
@@ -111,6 +112,7 @@ for (const [name, make] of Object.entries(LAYOUTS)) {
     fs.writeFileSync(path.join(project, '.stacki', 'component-sources.json'), SOURCES);
     assert.equal(detectPackageManager(project), manager);
     assert.equal(installedAstro(project), '7.1.0');
+    assert.equal((await listProjectAssets(project)).astroVersion, '7.1.0', 'the asset listing names it for the renderer');
     assert.equal(installedVersion(project, 'prettier'), '3.6.0');
     const prettier = FORMATTERS.prettier.runners[0];
     assert.ok(prettier !== undefined);

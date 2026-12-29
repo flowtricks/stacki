@@ -1833,7 +1833,10 @@ An asset listing's file entry (`WireAssetEntry`, from `assets:list`, Studio's `/
 store) carries `size` and, when the host can tell, `modifiedMs`: the file's `stat.mtimeMs` in whole milliseconds,
 read by the same stat as the size. It is optional (a demo upload restored from browser storage has none) and, when
 present, a non-negative safe integer; `parseAssetEntry` (`src/ipc/assetBridge.ts` and Studio's adapter) rejects
-anything else. The Assets panel's Newest first and Oldest first sorts read it, never a birth time, which many file
+anything else. The listing also names the installed Astro's version (`astroVersion`, the site's own or its workspace's,
+absent when none can be read), on Desktop and on Studio alike. Anything in the renderer that needs that version reads it
+from here (`useAssetListing`): `assets:readText` serves only `public/` and `src/`, never `node_modules`. The Assets
+panel's Newest first and Oldest first sorts read `modifiedMs`, never a birth time, which many file
 systems do not keep; a file without one sorts after every file with one (`src/features/assets/assetOrder.ts`). The
 panel's view (Grid, List, List - Small) and sort are a person's way of looking, not part of the site: they are kept
 per project in the app's local storage (`stacki.assetsPanel.views`, the 50 most recently changed projects), never in

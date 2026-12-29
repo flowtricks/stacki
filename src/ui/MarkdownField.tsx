@@ -5,8 +5,7 @@
 // `{}` on the field's label (cms/RichFieldFrame.tsx), or the Instructions view's Source.
 import { useMemo, useRef } from 'react';
 import { assert } from '../../shared/core/assert';
-import { useAstroVersion } from './useAstroVersion';
-import { useAssetEntries } from './AssetField';
+import { useAssetListing } from './AssetField';
 import { sourceCandidates } from './AssetThumb';
 import HtmlField from './HtmlField';
 import type { RichImages } from './HtmlImages';
@@ -41,8 +40,8 @@ export default function MarkdownField(props: Props) {
 
 function ProjectMarkdownEditor(props: Props & { readonly project: NonNullable<Props['project']> }) {
   const { path, folder } = props.project;
-  const entries = useAssetEntries(path);
-  const astroVersion = useAstroVersion(path);
+  // The listing names the installed Astro, which decides the `<Image />` settings offered (astroImageSettings.ts).
+  const { entries, astroVersion } = useAssetListing(path);
   const images = useMemo<RichImages>(
     () => ({
       folder,

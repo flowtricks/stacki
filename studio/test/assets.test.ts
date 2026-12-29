@@ -56,6 +56,17 @@ test('Stacki listing and real folder, upload, rename, move, delete and recovery'
     await rm(root, { recursive: true, force: true });
   }
 });
+test('the listing names the installed Astro, which decides the image settings offered', async () => {
+  const root = await fixture();
+  try {
+    assert.equal('astroVersion' in (await assetCatalog(root)), false, 'no Astro installed, none named');
+    await mkdir(path.join(root, 'node_modules/astro'), { recursive: true });
+    await writeFile(path.join(root, 'node_modules/astro/package.json'), JSON.stringify({ name: 'astro', version: '7.3.8' }));
+    assert.equal((await assetCatalog(root)).astroVersion, '7.3.8');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
 test('asset operations reject collisions, traversal, root moves and mixed code folders', async () => {
   const root = await fixture();
   try {

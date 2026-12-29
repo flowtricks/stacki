@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { AssetPickPresentationContext } from './assetPickPresentation';
 import { ElementImageIcon } from './Icons';
-import { listAssetEntries, onAssetEntriesChanged } from '../ipc/assetBridge';
+import { onAssetEntriesChanged, readProjectAssets, type ProjectAssets } from '../ipc/assetBridge';
 import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import type { AssetAltPick, AssetPickTarget, AssetRequest } from './assetPick';
 import type { AssetDimensions } from './AssetThumb';
@@ -409,9 +409,14 @@ export function useAssetEntries(projectPath: string | undefined): readonly WireA
   return useAssetListing(projectPath).entries;
 }
 
-/** The project's asset files, and whether they have been read yet: until then no file can be said to be missing. */
-export function useAssetListing(projectPath: string | undefined): { readonly entries: readonly WireAssetEntry[]; readonly read: boolean } {
-  const [entries, setEntries] = useState<readonly WireAssetEntry[]>([]);
+const NO_ASSETS: ProjectAssets = { entries: [] };
+
+/**
+ * The project's asset files with its installed Astro's version, and whether they have been read yet: until then no file
+ * can be said to be missing.
+ */
+export function useAssetListing(projectPath: string | undefined): ProjectAssets & { readonly read: boolean } {
+  const [assets, setAssets] = useState(NO_ASSETS);
   const [read, setRead] = useState(false);
   useEffect(() => {
     if (projectPath === undefined) {
@@ -433,12 +438,12 @@ export function useAssetListing(projectPath: string | undefined): { readonly ent
             throw new Error('AssetField: refresh chain limit exceeded');
           }
           requested = false;
-          const result = await listAssetEntries(projectPath);
+          const result = await readProjectAssets(projectPath);
           if (!active) {
             return;
           }
           if (result.ok) {
-            setEntries(result.value);
+            setAssets(result.value);
             setRead(true);
           } else {
             console.warn('Could not read project assets:', result.error);
@@ -457,5 +462,5 @@ export function useAssetListing(projectPath: string | undefined): { readonly ent
       off();
     };
   }, [projectPath]);
-  return { entries, read };
+  return { ...assets, read };
 }
