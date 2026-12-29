@@ -7,7 +7,7 @@ import { toRecord } from '../../shared/core/record';
 import { dictionary, list, text } from '../../shared/core/boundary';
 import * as path from 'path';
 import * as fs from 'fs';
-import { readComponentSources, packageSourcePath } from '../lib/componentSources';
+import { readComponentSources, packageComponentPath } from '../lib/componentSources';
 import { componentSourceRoot } from '../../shared/properties/componentSources';
 import { identifierMentionSource } from '../../shared/page/identifierMention';
 
@@ -80,8 +80,7 @@ export function resolveImportPath(projectPath: string, fromFile: string, spec: s
   for (const source of readComponentSources(projectPath)) {
     if (specifier.startsWith(source.importPrefix)) {
       const relative = componentSourceRoot(source) + '/' + specifier.slice(source.importPrefix.length);
-      packageSourcePath(projectPath, relative);
-      return path.resolve(projectPath, relative);
+      return packageComponentPath(projectPath, relative);
     }
   }
   if (specifier.startsWith('.')) {

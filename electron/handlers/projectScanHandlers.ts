@@ -23,7 +23,7 @@ import { forwardedSchemas } from '../properties/scanForwarding';
 import type { PropForwards } from '../../shared/properties/propForwarding';
 import type { MainHost } from './mainHost';
 import type { SchemaField } from '../parse/astroParserTypes';
-import { packageComponentFilesSliced, packageComponentImport } from '../lib/componentSources';
+import { packageComponentFilesSliced, packageComponentImport, packageComponentPath } from '../lib/componentSources';
 import { runSliced, type SlicedWork } from '../lib/slicedWork';
 import { packageOf } from '../lib/installedPackages';
 import { readLengthUnit } from '../project/lengthUnitMarkers';
@@ -125,7 +125,7 @@ function* projectScanSliced(projectPath: string, run: ScanRun) {
   }
   const packageComponents = [];
   for (const file of yield* run.guard('package components', [], () => packageComponentFilesSliced(projectPath))) {
-    const filePath = path.join(projectPath, file);
+    const filePath = packageComponentPath(projectPath, file);
     packageComponents.push({
       path: filePath,
       name: path.basename(filePath, '.astro'),

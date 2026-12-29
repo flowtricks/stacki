@@ -1,9 +1,9 @@
-// The Astro a project has installed, in its own folder or its workspace's. In its own small module because the asset listing, the site settings and the font
+// The Astro a project has installed. In its own small module because the asset listing, the site settings and the font
 // scan all ask, and Studio takes the listing without the rest.
 import * as fs from 'node:fs';
 import { astroManifestPath } from './installFolders';
 
-/** The installed Astro's version, read from its package file; a linked install is read where it lives. */
+/** The version of the Astro this project runs, its own or its workspace's, read from its package file; a linked install is read where it lives. */
 export function installedAstro(root: string): string | undefined {
   const manifest = astroManifestPath(root);
   if (manifest === undefined) {

@@ -170,6 +170,9 @@
     ],
     "asarUnpack": [
       "dist/electron/lib/componentSources.js",
+      "dist/electron/lib/installFolders.js",
+      "dist/electron/lib/mainHelpers.js",
+      "dist/electron/lib/mainLimits.js",
       "dist/electron/lib/slicedWork.js",
       "dist/electron/parse/**",
       "dist/electron/previewServer/**",

@@ -10,7 +10,8 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import { installedAstro } from '#dist/electron/lib/installedAstro.js';
-import { packageComponentFiles, readPackageSource } from '#dist/electron/lib/componentSources.js';
+import { resolveImportPath } from '#dist/electron/properties/importPaths.js';
+import { packageComponentFiles, packageComponentImport, packageComponentPath, readPackageSource } from '#dist/electron/lib/componentSources.js';
 import { checkDependencies } from '#dist/electron/project/dependencies/dependencyCheck.js';
 import { packageFontsOf } from '#dist/electron/project/fonts/fontPackages.js';
 import { installedVersion } from '#dist/electron/project/formatting/formatterFacts.js';
@@ -124,6 +125,11 @@ for (const [name, make] of Object.entries(LAYOUTS)) {
     const card = 'node_modules/ui-kit/components/Card.astro';
     assert.deepEqual(packageComponentFiles(project), [card]);
     assert.equal(readPackageSource(project, card), '<div>Card</div>\n');
+    // The scan and an import name the same file, one that is there to open wherever the package was installed.
+    const opened = packageComponentPath(project, card);
+    assert.equal(fs.readFileSync(opened, 'utf8'), '<div>Card</div>\n');
+    assert.equal(resolveImportPath(project, path.join(project, 'src', 'pages', 'index.astro'), 'ui-kit/Card.astro'), opened);
+    assert.equal(packageComponentImport(project, opened), 'ui-kit/Card.astro');
   });
 
   test(`${name}: a pulled lockfile is noticed, installed and then up to date`, async (context) => {

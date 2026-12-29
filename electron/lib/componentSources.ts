@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from '../../shared/core/assert';
-import { installedPackageFolder } from './installFolders';
+import { installFolders, installedPackageFolder } from './installFolders';
 import { runSync, type SlicedWork } from './slicedWork';
 import { COMPONENT_SOURCE_FILE, componentSourceRoot, parseComponentSources, type PackageComponentSource } from '../../shared/properties/componentSources';
 
@@ -95,14 +95,32 @@ export function packageSourcePath(root: string, file: string): string {
   return actual;
 }
 
+/**
+ * Where a package component is opened from: `file` (`node_modules/<package>/…`) under the folder its package is
+ * installed in. That is the project's own unless a workspace installed the package at its root, where the project's own
+ * path names no file at all.
+ */
+export function packageComponentPath(root: string, file: string): string {
+  packageSourcePath(root, file);
+  const folder = installFolders(root).find((directory) => fs.existsSync(path.join(directory, file))) ?? root;
+  return path.resolve(folder, file);
+}
+
 export function packageComponentImport(root: string, file: string): string | undefined {
-  const relative = path.isAbsolute(file) ? path.relative(root, file).split(path.sep).join('/') : file;
+  const relative = path.isAbsolute(file) ? installedRelative(root, file) : file;
   const source = readComponentSources(root).find((entry) => relative.startsWith(componentSourceRoot(entry) + '/'));
   if (!source) {
     return undefined;
   }
   packageSourcePath(root, relative);
   return source.importPrefix + relative.slice(componentSourceRoot(source).length + 1);
+}
+
+// An absolute path as `node_modules/…`, from whichever folder the project's packages are installed in; one outside all
+// of them stays relative to the project, and so matches no package.
+function installedRelative(root: string, file: string): string {
+  const relatives = [root, ...installFolders(root)].map((directory) => path.relative(directory, file).split(path.sep).join('/'));
+  return relatives.find((relative) => relative.startsWith('node_modules/')) ?? path.relative(root, file).split(path.sep).join('/');
 }
 
 // A source of any size is read whole: the platform's string length is the only ceiling.
