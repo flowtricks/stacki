@@ -9,6 +9,7 @@ import { toRecord, toArray } from '../../shared/core/record';
 import { MAIN_LIMITS } from '../lib/mainLimits';
 import { contentWorkerPath } from '../../../../src/features/cms/cmsRuntime';
 import { installedAstroVersion } from './sources/astroInstalled';
+import { BUNDLER_SPECS, ownedBundlers } from './workers/projectPackages.mjs';
 
 // Reads a project's Astro content config — src/content.config.ts — and reports
 // what collections it declares.
@@ -61,15 +62,6 @@ type BuildFunction = (options: Record<string, unknown>) => Promise<unknown>;
 /** The project's own bundler, by which tool it is. */
 export type ProjectBundler = { readonly kind: 'esbuild'; readonly build: BuildFunction } | { readonly kind: 'rolldown'; readonly build: BuildFunction };
 
-// Where each bundler sits in a project, in the order they are tried: esbuild
-// first, because a project that has it has always been read with it.
-const BUNDLER_SPECS = [
-  { kind: 'esbuild', spec: 'esbuild' },
-  { kind: 'esbuild', spec: 'vite/node_modules/esbuild' },
-  { kind: 'rolldown', spec: 'rolldown' },
-  { kind: 'rolldown', spec: 'vite/node_modules/rolldown' },
-] as const;
-
 function buildFunctionOf(input: unknown): BuildFunction | undefined {
   const candidate = toRecord(input);
   const build = candidate?.['build'];
@@ -96,6 +88,19 @@ export function bundlerOf(projectPath: string): ProjectBundler | undefined {
       } catch {
         continue;
       }
+    }
+    const build = buildFunctionOf(mod);
+    if (build !== undefined) {
+      return { kind, build };
+    }
+  }
+  // With pnpm, and Bun's isolated linker, the project reaches none itself: its Vite does.
+  for (const { kind, require, spec } of ownedBundlers(projectPath)) {
+    let mod: unknown;
+    try {
+      mod = require(spec);
+    } catch {
+      continue;
     }
     const build = buildFunctionOf(mod);
     if (build !== undefined) {

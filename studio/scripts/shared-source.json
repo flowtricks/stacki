@@ -83,6 +83,8 @@
     "electron/content/sources/sheet/sheetSourceService.ts",
     "electron/content/sources/sheet/sheetState.ts",
     "electron/content/workers/introspect.mjs",
+    "electron/content/workers/projectPackages.d.ts",
+    "electron/content/workers/projectPackages.mjs",
     "electron/content/workers/schemaTools.mjs",
     "electron/content/workers/stubAstroContent.mjs",
     "electron/content/workers/stubAstroLoaders.mjs",

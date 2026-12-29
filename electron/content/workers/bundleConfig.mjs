@@ -12,22 +12,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { packageFolderThrough, requireFrom } from './projectPackages.mjs';
+import { BUNDLER_SPECS, ownedBundlers, requireFrom } from './projectPackages.mjs';
 
 export const SENTINEL = '<<<stacki:content-bundle>>>';
-
-// Where each bundler sits in a project, in the order they are tried: esbuild first, because a project that has it
-// has always been read with it. Vite 7 and older bring esbuild; Vite 8 (Astro 7) brings rolldown and no esbuild.
-export const BUNDLER_SPECS = [
-  { kind: 'esbuild', spec: 'esbuild' },
-  { kind: 'esbuild', spec: 'vite/node_modules/esbuild' },
-  { kind: 'rolldown', spec: 'rolldown' },
-  { kind: 'rolldown', spec: 'vite/node_modules/rolldown' },
-];
-
-// The packages that bring a bundler, asked when the project itself reaches none (pnpm, Bun's isolated linker): the
-// Vite the project names, the Vite Astro runs, and Astro, which has its own esbuild before version 7.
-const BUNDLER_OWNERS = [['vite'], ['astro', 'vite'], ['astro']];
 
 // Every place a bundler may be, as `{ kind, require, spec }`. The project's own places come first, in the order they
 // always had, so a project that was read before is read with the same bundler.
@@ -36,14 +23,7 @@ function* bundlerCandidates(projectPath) {
   for (const { kind, spec } of BUNDLER_SPECS) {
     yield { kind, require: projectRequire, spec };
   }
-  for (const names of BUNDLER_OWNERS) {
-    const owner = packageFolderThrough(projectPath, names);
-    if (owner !== undefined) {
-      const ownerRequire = requireFrom(owner);
-      yield { kind: 'esbuild', require: ownerRequire, spec: 'esbuild' };
-      yield { kind: 'rolldown', require: ownerRequire, spec: 'rolldown' };
-    }
-  }
+  yield* ownedBundlers(projectPath);
 }
 
 /**

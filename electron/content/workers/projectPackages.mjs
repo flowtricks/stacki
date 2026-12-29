@@ -40,3 +40,28 @@ export function packageFolderThrough(projectPath, names) {
   }
   return folder;
 }
+
+// Where each bundler sits in a project, in the order they are tried: esbuild first, because a project that has it
+// has always been read with it. Vite 7 and older bring esbuild; Vite 8 (Astro 7) brings rolldown and no esbuild.
+export const BUNDLER_SPECS = [
+  { kind: 'esbuild', spec: 'esbuild' },
+  { kind: 'esbuild', spec: 'vite/node_modules/esbuild' },
+  { kind: 'rolldown', spec: 'rolldown' },
+  { kind: 'rolldown', spec: 'vite/node_modules/rolldown' },
+];
+
+// The packages that bring a bundler, asked when the project itself reaches none (pnpm, Bun's isolated linker): the
+// Vite the project names, the Vite Astro runs, and Astro, which has its own esbuild before version 7.
+const BUNDLER_OWNERS = [['vite'], ['astro', 'vite'], ['astro']];
+
+/** Every place a package of the project may bring a bundler, in the order they are tried after BUNDLER_SPECS. */
+export function* ownedBundlers(projectPath) {
+  for (const names of BUNDLER_OWNERS) {
+    const owner = packageFolderThrough(projectPath, names);
+    if (owner !== undefined) {
+      const ownerRequire = requireFrom(owner);
+      yield { kind: 'esbuild', require: ownerRequire, spec: 'esbuild' };
+      yield { kind: 'rolldown', require: ownerRequire, spec: 'rolldown' };
+    }
+  }
+}
