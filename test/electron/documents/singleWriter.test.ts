@@ -338,6 +338,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 1, reason: 'the per-project record of online-check consent and results, in app data, never in the project' },
     renameSync: { count: 1, reason: 'puts that record in place whole' },
   },
+  'electron/project/chosenManager.ts': {
+    writeFileSync: { count: 1, reason: 'package.json of a new project, without the fields a template left for another manager, before it opens' },
+  },
   'electron/project/starter.ts': {
     writeFileSync: { count: 1, reason: 'package.json of a new project from a starter' },
   },
