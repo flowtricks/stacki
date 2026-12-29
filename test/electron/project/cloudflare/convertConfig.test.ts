@@ -124,6 +124,13 @@ test('an unreadable Wrangler file is told apart from a tool that failed', async 
   assert.deepEqual(await convertWranglerConfig('wrangler.json', '{"name":"site"}', offline), { ok: false, error: 'failed' });
 });
 
+test('a file that would still stop the site is a failed conversion, not a broken assumption of Stacki’s', async (context) => {
+  const warned = context.mock.method(console, 'warn', () => undefined);
+  const { migrate } = standIn(WRITTEN.replace('Migration incomplete.', 'Finish the migration by hand.'));
+  assert.deepEqual(await convertWranglerConfig('wrangler.json', '{"name":"site"}', migrate), { ok: false, error: 'failed' });
+  assert.doesNotMatch(JSON.stringify(warned.mock.calls.map((call) => call.arguments)), /Assertion failed/);
+});
+
 test('output without a list leaves nothing out', () => {
   assert.deepEqual(leftByTool('Migration preview complete.\n'), []);
   assert.deepEqual(leftByTool(''), []);

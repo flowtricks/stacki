@@ -15,7 +15,6 @@ import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { assert } from '../../../shared/core/assert';
 import { toArray, toRecord } from '../../../shared/core/record';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { problemOf } from '../../../shared/properties/describedError';
@@ -228,6 +227,9 @@ function usableConfig(written: string): string | undefined {
   const text = written
     .replace(/^throw new Error\("Migration incomplete\.[^\n]*\n\n?/m, '')
     .replace(/^\/\*\*\n \* This migration needs manual work\.[^\n]*\n \*\/\n/m, '');
-  assert(!/^throw /m.test(text), 'The new config loads');
+  if (/^throw /m.test(text)) {
+    // Another version of the tool can word its stop another way: a file that still throws would stop the site.
+    return undefined;
+  }
   return /^export default defineConfig\(/m.test(text) && text.trimEnd().endsWith(';') ? text : undefined;
 }
