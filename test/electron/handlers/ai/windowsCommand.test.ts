@@ -407,7 +407,8 @@ test(
   { skip: process.platform === 'win32' ? false : 'only Windows runs .cmd shims' },
   (context) => {
     const prefix = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki claude Zoë-'));
-    context.after(() => fs.rmSync(prefix, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+    // More tries than elsewhere: Windows can hold a program that just ran for seconds (a virus scan of the 80 MB copy).
+    context.after(() => fs.rmSync(prefix, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
     const shim = path.join(prefix, 'claude.cmd');
     const program = path.join(prefix, CLAUDE_PACKAGE, 'bin', 'claude.exe');
     fs.mkdirSync(path.dirname(program), { recursive: true });

@@ -6,10 +6,11 @@
 // disk, so the cases run the same on every host. The stand-in adapter runs for real; what it is started with is recorded.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
-import * as os from 'node:os';
 import * as path from 'node:path';
+import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 import { test, type TestContext } from 'node:test';
+import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 import { AgentHost } from '#dist/electron/handlers/ai/agentHost.js';
 import { findCli } from '#dist/electron/handlers/ai/agentRegistry.js';
 import { AgentSetup } from '#dist/electron/handlers/ai/agentSetup.js';
@@ -41,12 +42,13 @@ function disk(files: readonly string[]) {
 }
 
 function windowsHost(context: TestContext, files: readonly string[], permit: 'allowed' | 'sign-in' = 'allowed') {
-  const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-claude-windows-')));
+  const folder = longTemporaryFolder('stacki-claude-windows-');
   const root = path.join(folder, 'project');
   fs.mkdirSync(root);
   const store = new ChatStore(path.join(folder, 'ai'));
   store.trust(root);
   const started: Readonly<Record<string, string | undefined>>[] = [];
+  const exits: Promise<unknown>[] = [];
   const host = new AgentHost({
     userData: folder,
     store,
@@ -64,11 +66,15 @@ function windowsHost(context: TestContext, files: readonly string[], permit: 'al
     entryOf: () => FAKE_ADAPTER,
     spawnAdapter: (entry, cwd, environment) => {
       started.push(environment);
-      return spawn(process.execPath, [entry], { cwd, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
+      const child = spawn(process.execPath, [entry], { cwd, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
+      exits.push(once(child, 'exit'));
+      return child;
     },
   });
-  context.after(() => {
+  context.after(async () => {
     host.stopAll();
+    // Windows keeps a folder while a process works in it, so the stand-in ends before its project is removed.
+    await Promise.all(exits);
     fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
   const send = () => {
