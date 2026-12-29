@@ -38,6 +38,18 @@ test('the version follows the installed Astro, not package.json', async (context
   assert.deepEqual(await setupVersion(site(context, undefined), NAME, published), { ok: true, value: '15.0.1' });
 });
 
+test('a site with a Wrangler file gets the newest adapter that reads it, while one takes its Astro', async (context) => {
+  const root = site(context, '7.5.1');
+  fs.writeFileSync(path.join(root, 'wrangler.jsonc'), '{"name":"site"}');
+  assert.deepEqual(await setupVersion(root, NAME, published), { ok: true, value: '14.4.11' });
+  fs.writeFileSync(path.join(root, 'cloudflare.config.ts'), 'export default {};');
+  assert.deepEqual(await setupVersion(root, NAME, published), { ok: true, value: '15.0.1' });
+  const later = site(context, '8.0.0');
+  fs.writeFileSync(path.join(later, 'wrangler.jsonc'), '{"name":"site"}');
+  const newer = async () => ({ ok: true as const, value: [{ version: '15.9.0', astro: '^8.0.0', deprecated: false }] });
+  assert.deepEqual(await setupVersion(later, NAME, newer), { ok: true, value: '15.9.0' });
+});
+
 test('an Astro too old for every supported version is named, and nothing is chosen', async (context) => {
   const result = await setupVersion(site(context, '5.2.0'), NAME, published);
   assert.ok(!result.ok);

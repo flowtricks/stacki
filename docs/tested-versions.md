@@ -6,7 +6,7 @@ tools `wrangler` and `cf`.
 
 | Where the list is used | What it does |
 |---|---|
-| A new setup (Site settings, Page settings, Add Worker) | Installs the newest release of the newest listed major that takes the site's Astro. Never a bare `latest`. Without npm, or when no listed version fits, nothing is installed and the message says why. |
+| A new setup (Site settings, Page settings, Add Worker) | Installs the newest release of the newest listed major that takes the site's Astro. Never a bare `latest`. A site with a Wrangler file gets the newest `@astrojs/cloudflare` that reads one (14). Without npm, or when no listed version fits, nothing is installed and the message says why. |
 | Settings > Packages | Moving a package to a newer major than the list has is allowed, and the review says first that Stacki has not been tested with it. |
 | A site already on a newer major | Opens and is handled as the newest listed major. When something fails, the message names the version as a likely cause. |
 | `npm run release:preflight` | Warns, never fails, when npm has a newer major (`scripts/release/testedMajors.mts`). |

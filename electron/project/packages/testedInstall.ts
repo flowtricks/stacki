@@ -7,6 +7,7 @@ import { described, type Described } from '../../../shared/properties/i18n/messa
 import { chooseTestedVersion, isTestedPackage, type PublishedVersion } from '../../../shared/properties/packages/testedVersions';
 import type { SafeFetch } from '../../lib/safeFetch/safeFetch';
 import { installedPackageVersion } from '../../lib/installFolders';
+import { CLOUDFLARE_ADAPTER, unmovedWranglerFile } from '../cloudflare/siteVersion';
 import { RegistryClient } from './registryClient';
 
 /** Why a setup's package was not installed. `detail` is for the log: it is the installer's own English. */
@@ -33,11 +34,21 @@ export async function setupVersion(root: string, name: string, published: Publis
     return err({ kind: 'offline', name });
   }
   const astro = installedPackageVersion(root, 'astro');
-  const chosen = chooseTestedVersion(name, versions.value, astro);
+  const chosen = chooseTestedVersion(name, readableVersions(root, name, versions.value), astro) ?? chooseTestedVersion(name, versions.value, astro);
   if (chosen !== undefined) {
     return ok(chosen);
   }
   return astro === undefined ? err({ kind: 'failed', detail: `npm lists no usable version of ${name}.` }) : err({ kind: 'none-fits', name, astro });
+}
+
+/**
+ * A site that has a Wrangler file already (one published as static files, say) gets the newest adapter that reads it: a
+ * newer one would stop the site until another settings file exists, which is a change to review of its own. Settings,
+ * then Packages, offers it. Only where no such adapter takes the site's Astro is a newer one set up, and Stacki then says
+ * what the site is missing.
+ */
+function readableVersions(root: string, name: string, versions: readonly PublishedVersion[]): readonly PublishedVersion[] {
+  return name === CLOUDFLARE_ADAPTER ? versions.filter((each) => unmovedWranglerFile(root, each.version) === undefined) : versions;
 }
 
 /** What the person is told; `failed` is the caller's own sentence, since only it knows what was being set up. */
