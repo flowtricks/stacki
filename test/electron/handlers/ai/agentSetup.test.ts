@@ -87,10 +87,10 @@ function fakeCli(script: (process: FakeProcess) => void) {
     spawnTerminal: async (command: { command: string; args: readonly string[] }) => make(command),
     home: bin,
     platform: 'darwin',
-    // The fake CLI is a real file in a real folder, so it is found by the host's own PATH rules (a .cmd on Windows).
+    // The fake CLI is a real file in a real folder, so it is found by the host's own PATH rules (an .exe on Windows).
     cliPlatform: process.platform,
   });
-  const install = (name: string) => fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${name}.cmd` : name), '#!/bin/sh\n', { mode: 0o755 });
+  const install = (name: string) => fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${name}.exe` : name), '#!/bin/sh\n', { mode: 0o755 });
   return { bin, setup, started, states, opened, lines, install };
 }
 
@@ -418,7 +418,13 @@ function windowsSetup(files: ReadonlySet<string>) {
     home: 'C:\\Users\\Ada',
     platform: 'win32',
     execPath: 'C:\\Program Files\\Stacki\\Stacki.exe',
-    fileSystem: { fileExists: (file) => lower.has(file.toLowerCase()), readText: () => undefined, listDirectory: () => [] },
+    fileSystem: {
+      fileExists: (file) => lower.has(file.toLowerCase()),
+      readText: () => undefined,
+      listDirectory: () => [],
+      isProgram: () => false,
+      realPath: () => undefined,
+    },
   });
   return { setup, started, states };
 }

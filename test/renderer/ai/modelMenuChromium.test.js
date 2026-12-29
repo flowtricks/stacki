@@ -10,7 +10,9 @@
 // Menu and ModelPickerPanel and styles.css, and opens the panel from a menu's "More models" submenu row, as the
 // composer's model chip does; the panel must open beside that row while the menu stays open around it.
 // The probe reads the rows, headings, chips, scroll box and timings, searches, switches provider, then steps with
-// the arrow keys and chooses. Waits are for a condition, bounded. Screenshots land in
+// the arrow keys and chooses. It then opens the panel again with 60 providers, in a short window, and drives it with
+// real keys and a real pointer: the list keeps its room, typing highlights the first match, Home moves the caret, the
+// chips are one Tab stop moved through by the arrows, and a hover never scrolls the list. Waits are for a condition, bounded. Screenshots land in
 // node_modules/.stacki-test/model-menu-chromium/.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -43,20 +45,22 @@ import Menu from ${JSON.stringify(repoPath('src/ui/Menu.tsx'))};
 import { ModelPickerPanel } from ${JSON.stringify(repoPath('src/features/ai/composer/ModelPickerPanel.tsx'))};
 import { ENGLISH_TRANSLATE } from ${JSON.stringify(repoPath('shared/properties/i18n/englishTranslator.ts'))};
 
-const providers = ${JSON.stringify(PROVIDERS)};
-const choices = providers.flatMap(([id, name, count]) =>
+const choicesOf = (providers) => providers.flatMap(([id, name, count]) =>
   Array.from({ length: count }, (_, index) => ({
     value: id + '/vendor-' + index + '/model-' + index,
     name: name + ' / Model ' + index + (index % 7 === 0 ? ' (free, long context preview)' : ''),
     description: undefined,
   })),
 );
-const model = { id: 'model', name: 'Model', category: 'model', currentValue: ${JSON.stringify(CHECKED_VALUE)}, choices };
 window.picked = [];
 window.closed = false;
-window.mount = () => {
+window.mount = (providers = ${JSON.stringify(PROVIDERS)}) => {
+  const choices = choicesOf(providers);
+  const model = { id: 'model', name: 'Model', category: 'model', currentValue: ${JSON.stringify(CHECKED_VALUE)}, choices };
+  window.root?.unmount();
   document.getElementById('host').innerHTML = '<button id="anchor" style="position:absolute;left:20px;bottom:20px">Model</button><div id="root"></div>';
   const root = createRoot(document.getElementById('root'));
+  window.root = root;
   const anchor = document.getElementById('anchor');
   window.t0 = performance.now();
   const noop = () => {};
@@ -178,6 +182,30 @@ window.steps = {
     await window.until(() => rows().length === ${MODEL_COUNT});
     return { scoped, scopedHeight };
   },
+  // What a screen reader and the person are told is highlighted, and where the focus and the list are.
+  state() {
+    const input = panel().querySelector('input');
+    const named = document.getElementById(input.getAttribute('aria-activedescendant') ?? '');
+    const highlighted = panel().querySelector('[role="option"][aria-selected="true"]');
+    return {
+      roles: [input.getAttribute('role'), body().getAttribute('role'), document.getElementById(input.getAttribute('aria-controls'))?.className],
+      label: named?.querySelector('.menu-label').textContent,
+      group: named?.closest('[role="group"]')?.getAttribute('aria-label'),
+      named: named !== null && named === highlighted,
+      focus: document.activeElement === input ? 'search' : document.activeElement?.textContent,
+      caret: input.selectionStart,
+      chip: panel().querySelector('[role="radio"][aria-checked="true"]').textContent,
+      chipStops: panel().querySelectorAll('[role="radio"][tabindex="0"]').length,
+      scrollTop: body().scrollTop,
+      listHeight: body().clientHeight,
+      inside: panel().getBoundingClientRect().top >= 0 && panel().getBoundingClientRect().bottom <= window.innerHeight && body().getBoundingClientRect().bottom <= panel().getBoundingClientRect().bottom,
+    };
+  },
+  // A point on the last row the list's end cuts.
+  cutRow() {
+    const box = body().getBoundingClientRect();
+    return { x: Math.round(box.left + 60), y: Math.round(box.bottom - 3) };
+  },
   async stepAndChoose() {
     const active = () => panel().querySelector('[aria-selected="true"] .menu-label')?.textContent;
     panel().querySelector('input').focus();
@@ -217,7 +245,7 @@ app.whenReady().then(async () => {
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const win = new BrowserWindow({ show: false, width: 640, height: 720, useContentSize: true, webPreferences: { contextIsolation: false, backgroundThrottling: false, offscreen: true } });
   const host = (code) => win.webContents.executeJavaScript(code);
-  const output = { opened: undefined, measured: undefined, searched: undefined, scoped: undefined, stepped: undefined, picked: undefined, error: undefined };
+  const output = { opened: undefined, measured: undefined, searched: undefined, scoped: undefined, stepped: undefined, picked: undefined, many: undefined, error: undefined };
   try {
     await win.loadURL('http://127.0.0.1:' + server.address().port + '/');
     await host('window.mount()');
@@ -232,6 +260,46 @@ app.whenReady().then(async () => {
     output.scoped = await host('window.steps.filterByProvider()');
     output.stepped = await host('window.steps.stepAndChoose()');
     output.picked = await host('window.picked');
+    const frames = () => host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    const state = async () => { await frames(); return host('window.steps.state()'); };
+    const press = (keyCode, character) => {
+      win.webContents.sendInputEvent({ type: 'keyDown', keyCode });
+      if (character !== undefined) { win.webContents.sendInputEvent({ type: 'char', keyCode: character }); }
+      win.webContents.sendInputEvent({ type: 'keyUp', keyCode });
+    };
+    const reaches = (what, until) => waitFor({ what, read: () => host('window.steps.state()'), until });
+    win.setContentSize(640, 300);
+    await waitFor({ what: 'the short window', read: () => host('window.innerHeight'), until: (height) => height === 300 });
+    await frames(); // The resize event comes with the next frame, and it closes a menu that is open.
+    const providers = Array.from({ length: 60 }, (_, index) => ['provider' + index, 'Provider number ' + index, 20]);
+    await host('window.mount(' + JSON.stringify(providers) + ')');
+    await host('window.steps.open()');
+    await waitFor({ what: 'the short panel at rest', read: () => host(MOTION_SETTLED_EXPRESSION), until: (settled) => settled === true });
+    const many = { opened: await state() };
+    fs.writeFileSync(path.join(DIRECTORY, 'many-providers-short.png'), (await capturePageRetrying(win.webContents)).toPNG());
+    press('End');
+    many.end = await reaches('the last model highlighted', (read) => read.group === 'Provider number 59');
+    for (const character of 'vendor-7') { press(character, character); }
+    many.typed = await reaches('the search typed', (read) => read.caret === 8 && read.label !== many.end.label);
+    press('Home');
+    many.home = await reaches('the caret at the start', (read) => read.caret === 0);
+    press('Tab');
+    await reaches('the clear button focused', (read) => read.focus === '');
+    press('Tab');
+    many.tabbed = await reaches('the chosen chip focused', (read) => read.focus === 'All');
+    press('Right');
+    many.stepped = await reaches('the next chip chosen', (read) => read.chip === 'Provider number 0');
+    await host("document.querySelectorAll('.ai-model-picker-chip')[3].focus()");
+    press('Space', ' ');
+    many.spaced = await reaches('Space chose the focused chip', (read) => read.chip === 'Provider number 2');
+    press('Tab');
+    many.around = await reaches('the search focused again', (read) => read.focus === 'search');
+    await host("document.querySelector('.ui-search-clear').click()");
+    many.cleared = await reaches('the search emptied', (read) => read.caret === 0 && read.label.startsWith('Model 0'));
+    const point = await host('window.steps.cutRow()');
+    win.webContents.sendInputEvent({ type: 'mouseMove', ...point });
+    many.hovered = await reaches('the row under the pointer highlighted', (read) => read.label !== many.cleared.label);
+    output.many = many;
   } catch (error) { output.error = String((error && error.stack) || error); }
   console.log('RESULT ' + JSON.stringify(output));
   win.destroy(); server.close(); app.quit();
@@ -245,7 +313,7 @@ function check(output) {
       failures.push(detail === undefined ? name : `${name} (${JSON.stringify(detail)})`);
     }
   };
-  const { opened, measured, searched, scoped, stepped, picked, error } = output;
+  const { opened, measured, searched, scoped, stepped, picked, many, error } = output;
   expect('the panel opened', opened?.drawn === true, opened);
   if (error !== undefined) {
     failures.push(`the probe ran to the end\n    ${error}`);
@@ -301,6 +369,20 @@ function check(output) {
     JSON.stringify(picked) === JSON.stringify([['model', 'openrouter/vendor-160/model-160']]),
     picked,
   );
+  expect(
+    'the search is a combobox over the list, and names the highlighted row and its provider',
+    JSON.stringify(many.opened.roles) === JSON.stringify(['combobox', 'listbox', 'ai-model-picker-body']) && many.end.named && many.end.label === 'Model 19',
+    many.end,
+  );
+  expect('sixty providers in a short window leave the list its room, inside the panel', many.opened.listHeight >= 100 && many.opened.inside, many.opened);
+  expect('typing highlights the first match, at the top', many.typed.group === 'Provider number 0' && many.typed.scrollTop === 0, many.typed);
+  expect('Home moves the caret, not the highlight', many.home.label === many.typed.label && many.home.focus === 'search', many.home);
+  expect(
+    'the chips are one Tab stop, and the focus moves with the choice',
+    many.stepped.chipStops === 1 && many.stepped.focus === 'Provider number 0',
+    many.stepped,
+  );
+  expect('a hover on a row the end cuts never scrolls the list', many.hovered.scrollTop === many.cleared.scrollTop, many.hovered);
   return failures;
 }
 

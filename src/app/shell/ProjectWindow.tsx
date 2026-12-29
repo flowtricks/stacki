@@ -155,6 +155,7 @@ export function bindContextOf(app: AppView, route: CanvasRoute, translate: Trans
       // yet, less what Settings → Folders leaves out of the picker: picking from
       // one writes its query or import, then binds (projectSources.ts).
       collections: shownPickerCollections(app.collections, app.projectSources.config),
+      projectCollections: app.collections,
       projectSources: app.projectSources.nodes,
       projectModules: app.projectSources.imported,
       // Opening a collection in the picker asks for one entry of it; nothing is

@@ -425,6 +425,24 @@ test('a first-time sign-in is one card: Sign in runs the CLI’s login, then wai
   assert.match(container.querySelector('.ai-signin strong').textContent, /^Sign in to Codex$/);
 });
 
+test('an agent whose CLI cannot start is a card saying so, and its button installs it again', async (context) => {
+  const message = 'Codex is installed, but part of it is missing. Install Codex again, then try again.';
+  const broken = { agent: 'codex', step: 'failed', during: 'start', message, details: 'Tried: codex.cmd' };
+  ai.resetAiStore();
+  window.localStorage.setItem('stacki.ai.agent', 'codex');
+  const { calls, listeners } = fakeMain({ trusted: true });
+  const { container, root } = await mount();
+  context.after(() => act(() => root.unmount()));
+  await act(async () => listeners.setup(broken));
+  await settle();
+  assert.equal(container.querySelectorAll('.ai-setup').length, 1);
+  assert.equal(container.querySelector('.ai-setup strong').textContent, 'Codex can’t start');
+  assert.equal(container.querySelector('.ai-setup p').textContent, message);
+  assert.equal(container.querySelectorAll('.ai-signin').length, 0, 'not a sign-in problem');
+  await click(button(container, 'Install Codex'));
+  assert.deepEqual(calls.filter((call) => call.name === 'aiSetup').at(-1).payload.action, { kind: 'install' });
+});
+
 test('OpenCode signs in in the terminal: the card opens `opencode auth login` and checks again, never a key field', async (context) => {
   ai.resetAiStore();
   window.localStorage.setItem('stacki.ai.agent', 'opencode');

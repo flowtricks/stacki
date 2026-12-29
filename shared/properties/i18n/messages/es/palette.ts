@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} ya existe.',
   'palette.create.hint': '{label} se convierte en {tag}, guardado como {file}',
   'palette.create.name': 'Nombre',
+  'palette.create.styles.all': 'Seleccionar todo',
   'palette.create.styles.alsoUsed': 'También se usa en otro sitio', // review
   'palette.create.styles.checkAria': 'Mover los estilos de .{name}', // review
   'palette.create.styles.failed': 'No se pudieron leer los estilos, así que no se moverá ninguno.', // review

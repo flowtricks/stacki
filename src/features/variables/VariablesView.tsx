@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onVariablesChanged } from '../../ipc/editorEnvironment';
 import type { VariableBlock, VariableCell, VariableFile, VariableSelection } from '../../ipc/variablesBridge';
-import type { WireColumn } from '../../../shared/ipc/ipcResults';
+import type { WireColumn } from '../../../shared/ipc/ipcWire';
 import type { VariableSlot, VariableRename } from './variableRows';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';

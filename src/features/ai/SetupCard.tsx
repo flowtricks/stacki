@@ -4,7 +4,7 @@
 // Signing in is SignInCard.tsx; this file keeps the install steps and the
 // signed-in account row.
 import { assert } from '../../../shared/core/assert';
-import type { SetupAccount, SetupState } from '../../../shared/ipc/aiChat';
+import type { SetupAccount, SetupAction, SetupFailedStep, SetupState } from '../../../shared/ipc/aiChat';
 import { agentLabel, type AgentId } from '../../../shared/properties/ai/agentIds';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
@@ -40,11 +40,8 @@ export function SetupCard({ setup }: { readonly setup: Exclude<SetupState, { rea
           text={translateDescribed({ message: setup.message, messageRef: setup.messageRef })}
         >
           <div className="ai-gate-actions">
-            <button
-              className="ai-primary"
-              onClick={() => void runSetup(agent, { kind: setup.during === 'install' ? 'install' : setup.during === 'sign-in' ? 'signIn' : 'signOut' })}
-            >
-              {translate('ai.common.tryAgain')}
+            <button className="ai-primary" onClick={() => void runSetup(agent, retryOf(setup.during))}>
+              {setup.during === 'start' ? translate('ai.setup.install.action', { agent: label }) : translate('ai.common.tryAgain')}
             </button>
             {setup.details !== '' && <button onClick={() => void navigator.clipboard.writeText(setup.details)}>{translate('ai.setup.copyDetails')}</button>}
           </div>
@@ -57,8 +54,27 @@ export function SetupCard({ setup }: { readonly setup: Exclude<SetupState, { rea
   }
 }
 
-function failedTitle(during: 'install' | 'sign-in' | 'sign-out', label: string, translate: Translator): string {
+/** What the card's button does after a failed step: a CLI that cannot start is installed anew. */
+function retryOf(during: SetupFailedStep): SetupAction {
   switch (during) {
+    case 'start':
+    case 'install':
+      return { kind: 'install' };
+    case 'sign-in':
+      return { kind: 'signIn' };
+    case 'sign-out':
+      return { kind: 'signOut' };
+    default: {
+      const exhaustive: never = during;
+      return exhaustive;
+    }
+  }
+}
+
+function failedTitle(during: SetupFailedStep, label: string, translate: Translator): string {
+  switch (during) {
+    case 'start':
+      return translate('ai.setup.failed.start', { agent: label });
     case 'install':
       return translate('ai.setup.failed.install', { agent: label });
     case 'sign-in':

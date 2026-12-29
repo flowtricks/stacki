@@ -43,10 +43,11 @@ export function readStaticValue(node: SyntaxNode, context: ReadContext): StaticR
 
 /**
  * The value at `node` with any code in it, at any level, kept as a cell. A tag's `images={[tree, logs]}` is edited in
- * the props panel whatever its items are, so writing it needs where each item stands and not whether it is data.
+ * the props panel whatever its items are, so writing it needs where each item stands and not whether it is data. It is
+ * read whole, whatever its length (AGENTS.md rule 11): the manager's bounds only say what its own section draws.
  */
 export function readValueWithCells(node: SyntaxNode, context: ReadContext): StaticValue {
-  const read = readAt(node, context, { depth: 0, place: 'cell' }, 'cells');
+  const read = readAt(node, context, { depth: 0, place: 'cell' }, 'whole');
   assert(read.ok, 'What is not a literal is a cell');
   return read.value;
 }
@@ -61,10 +62,11 @@ interface At {
   readonly place: Place;
 }
 
-// `cells` lets a record's field hold code; without it the read is the strict one every other value gets.
-type Mode = 'strict' | 'cells';
+// `cells` lets a record's field hold code; without it the read is the strict one every other value gets. `whole` is
+// `cells` without the manager's bounds on entries and characters.
+type Mode = 'strict' | 'cells' | 'whole';
 
-// Recursion over a literal's nesting: the depth is checked against valueDepthMax on every call.
+// Recursion over a literal's nesting: the depth is checked against depthMaxOf on every call.
 function readAt(node: SyntaxNode, context: ReadContext, at: At, mode: Mode = 'strict'): StaticRead {
   const read = readLiteral(node, context, at, mode);
   if (read.ok || mode === 'strict' || at.place !== 'cell') {
@@ -87,15 +89,15 @@ function cellOf(node: SyntaxNode, context: ReadContext): StaticValue {
 function readLiteral(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): StaticRead {
   const depth = at.depth;
   assert(depth >= 0, 'A depth counts up from the declaration');
-  if (depth > FRONTMATTER_MANAGER_LIMITS.valueDepthMax) {
+  if (depth > depthMaxOf(mode)) {
     return { ok: false, reason: 'deep' };
   }
   const span = spanOf(node, context);
   switch (node.name) {
     case 'String':
-      return readString(node, context, span);
+      return readString(node, context, { span, mode });
     case 'TemplateString':
-      return readTemplate(node, context, span);
+      return readTemplate(node, context, { span, mode });
     case 'Number':
       return readNumber(textOf(node, context), span);
     case 'UnaryExpression':
@@ -120,6 +122,15 @@ function readLiteral(node: SyntaxNode, context: ReadContext, at: At, mode: Mode)
   }
 }
 
+function depthMaxOf(mode: Mode): number {
+  return mode === 'whole' ? FRONTMATTER_MANAGER_LIMITS.mergeDepthMax : FRONTMATTER_MANAGER_LIMITS.valueDepthMax;
+}
+
+/** Whether `size`, a count or a length, is past the bound the manager's own section reads. */
+function pastBound(size: number, sizeMax: number, mode: Mode): boolean {
+  return mode !== 'whole' && size > sizeMax;
+}
+
 function spanOf(node: SyntaxNode, context: ReadContext): Span {
   return { from: node.from + context.offset, to: node.to + context.offset };
 }
@@ -128,28 +139,34 @@ function textOf(node: SyntaxNode, context: ReadContext): string {
   return context.source.slice(node.from, node.to);
 }
 
-function readString(node: SyntaxNode, context: ReadContext, span: Span): StaticRead {
+interface TextRead {
+  readonly span: Span;
+  readonly mode: Mode;
+}
+
+function readString(node: SyntaxNode, context: ReadContext, { span, mode }: TextRead): StaticRead {
   const text = textOf(node, context);
   const quote = text.charAt(0);
   assert(quote === '"' || quote === "'", 'A string literal opens with its quote');
-  if (text.length > FRONTMATTER_MANAGER_LIMITS.valueCharsMax) {
+  if (pastBound(text.length, FRONTMATTER_MANAGER_LIMITS.valueCharsMax, mode)) {
     return { ok: false, reason: 'large' };
   }
   const value = unescaped(text.slice(1, -1));
   return value === undefined ? { ok: false, reason: 'expression' } : { ok: true, value: { kind: 'string', value, quote, span } };
 }
 
-function readTemplate(node: SyntaxNode, context: ReadContext, span: Span): StaticRead {
+function readTemplate(node: SyntaxNode, context: ReadContext, { span, mode }: TextRead): StaticRead {
   for (let child = node.firstChild; child !== null; child = child.nextSibling) {
     if (child.name === 'Interpolation') {
       return { ok: false, reason: 'template' };
     }
   }
   const text = textOf(node, context);
-  if (text.length > FRONTMATTER_MANAGER_LIMITS.valueCharsMax) {
+  if (pastBound(text.length, FRONTMATTER_MANAGER_LIMITS.valueCharsMax, mode)) {
     return { ok: false, reason: 'large' };
   }
-  const value = unescaped(text.slice(1, -1));
+  // A template's line break means a line feed, however the file ends its lines.
+  const value = unescaped(text.slice(1, -1).replace(/\r\n?/g, '\n'));
   return value === undefined ? { ok: false, reason: 'template' } : { ok: true, value: { kind: 'string', value, quote: '`', span } };
 }
 
@@ -194,7 +211,7 @@ function readArray(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): 
     if (child.name === 'Spread') {
       return { ok: false, reason: 'spread' };
     }
-    if (items.length >= FRONTMATTER_MANAGER_LIMITS.valueEntriesMax) {
+    if (pastBound(items.length + 1, FRONTMATTER_MANAGER_LIMITS.valueEntriesMax, mode)) {
       return { ok: false, reason: 'large' };
     }
     const read = readAt(child, context, inner, mode);
@@ -205,7 +222,7 @@ function readArray(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): 
     expectsItem = false;
   }
   const span = spanOf(node, context);
-  return { ok: true, value: { kind: 'array', items, span, ...layoutOf(node, context, items.length) } };
+  return { ok: true, value: { kind: 'array', items, span, ...layoutOf(node, context) } };
 }
 
 function readObject(node: SyntaxNode, context: ReadContext, at: At, mode: Mode): StaticRead {
@@ -223,7 +240,7 @@ function readObject(node: SyntaxNode, context: ReadContext, at: At, mode: Mode):
     if (child.name !== 'Property') {
       return { ok: false, reason: 'expression' };
     }
-    if (fields.length >= FRONTMATTER_MANAGER_LIMITS.valueEntriesMax) {
+    if (pastBound(fields.length + 1, FRONTMATTER_MANAGER_LIMITS.valueEntriesMax, mode)) {
       return { ok: false, reason: 'large' };
     }
     const field = readField(child, context, inner, mode);
@@ -238,7 +255,7 @@ function readObject(node: SyntaxNode, context: ReadContext, at: At, mode: Mode):
     fields.push(field.value);
   }
   const span = spanOf(node, context);
-  return { ok: true, value: { kind: 'object', fields, span, ...layoutOf(node, context, fields.length) } };
+  return { ok: true, value: { kind: 'object', fields, span, ...layoutOf(node, context) } };
 }
 
 function readField(
@@ -248,8 +265,8 @@ function readField(
   mode: Mode,
 ): { readonly ok: true; readonly value: StaticField } | { readonly ok: false; readonly reason: CodeReason } {
   const key = node.firstChild ?? undefined;
-  const colon = key?.nextSibling ?? undefined;
-  const value = colon?.nextSibling ?? undefined;
+  const colon = key === undefined ? undefined : afterComments(key.nextSibling ?? undefined);
+  const value = colon === undefined ? undefined : afterComments(colon.nextSibling ?? undefined);
   // `{ a }`, a method, a getter or a computed key is code: only `key: value` is a field.
   if (key === undefined || colon === undefined || value === undefined || colon.name !== ':' || value.nextSibling !== null) {
     return { ok: false, reason: 'expression' };
@@ -269,7 +286,16 @@ function readField(
     return { ok: false, reason: 'expression' };
   }
   const read = readAt(value, context, at, mode);
-  return read.ok ? { ok: true, value: { key: name, keyQuote, value: read.value } } : read;
+  return read.ok ? { ok: true, value: { key: name, keyQuote, span: spanOf(node, context), value: read.value } } : read;
+}
+
+/** `node`, or the first node after it that is not a comment, which the parser keeps among the parts of the code. */
+export function afterComments(node: SyntaxNode | undefined): SyntaxNode | undefined {
+  let at = node;
+  while (at !== undefined && isComment(at)) {
+    at = at.nextSibling ?? undefined;
+  }
+  return at;
 }
 
 function isComment(node: SyntaxNode): boolean {
@@ -277,13 +303,15 @@ function isComment(node: SyntaxNode): boolean {
 }
 
 // Written one entry per line when a line break follows the opening bracket; a comma after the last entry is kept
-// when one is added, so a list someone wrote with trailing commas keeps them.
-function layoutOf(node: SyntaxNode, context: ReadContext, count: number): { readonly multiline: boolean; readonly trailingComma: boolean } {
-  const text = textOf(node, context);
-  const inner = text.slice(1, -1);
-  const multiline = /^[ \t]*(\/\/[^\n]*)?\r?\n/.test(inner);
-  const trailingComma = count > 0 && /,\s*$/.test(inner.replace(/\/\/[^\n]*$/gm, ''));
-  return { multiline, trailingComma };
+// when one is added, so a list someone wrote with trailing commas keeps them. The comma is read from the parsed code
+// and not from the text, where a word can hold one (`"a//b,"`).
+function layoutOf(node: SyntaxNode, context: ReadContext): { readonly multiline: boolean; readonly trailingComma: boolean } {
+  const multiline = /^[ \t]*(\/\/[^\n]*)?\r?\n/.test(textOf(node, context).slice(1, -1));
+  let last = node.lastChild?.prevSibling ?? undefined;
+  while (last !== undefined && isComment(last)) {
+    last = last.prevSibling ?? undefined;
+  }
+  return { multiline, trailingComma: last?.name === ',' };
 }
 
 const SIMPLE_ESCAPES: Readonly<Record<string, string>> = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f', v: '\v', '0': '\0' };
@@ -309,8 +337,8 @@ export function unescaped(body: string): string | undefined {
       }
       out += String.fromCodePoint(code.value);
       at += code.length - 1;
-    } else if (next === '\n') {
-      at += 1; // A line continuation means nothing.
+    } else if (next === '\n' || next === '\r') {
+      at += next === '\r' && body.charAt(at + 2) === '\n' ? 2 : 1; // A line continuation means nothing.
     } else if (/[1-9]/.test(next) || next === '') {
       return undefined; // Octal escapes are not allowed in modules; a lone backslash ends nothing.
     } else {

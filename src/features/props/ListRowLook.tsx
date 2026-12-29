@@ -13,7 +13,7 @@
 import { useMemo } from 'react';
 import DataChip from '../../ui/DataChip';
 import { pureBindingPath } from '../../editor/bindingPath';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import AssetThumb from '../../ui/AssetThumb';
 import { RemoteThumb } from '../../ui/AssetField';

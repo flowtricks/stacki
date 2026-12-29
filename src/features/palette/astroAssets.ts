@@ -110,4 +110,25 @@ export const PLACEHOLDER_PROPS: Readonly<Record<string, Attr>> = {
 };
 
 export const isAstroAsset = (name: unknown) => ASTRO_ASSETS.some((asset) => asset.name === name);
-export const astroAsset = (name: unknown) => ASTRO_ASSETS.find((asset) => asset.name === name);
+
+// An imported `.svg` file is a component too (Astro 5.7), and Astro's rather than the project's: it has no `.astro` file
+// to open. It renders the file's own <svg> with the instance's attributes put over the file's, so these are the ones
+// worth a field. The page names it by its import, never by this name.
+const SVG_FILE_ASSET: AstroAsset = {
+  name: 'svg',
+  tag: 'svg',
+  blurb: 'An imported .svg file',
+  astroAsset: true,
+  hasRest: true,
+  slots: [],
+  schema: [
+    { name: 'class', type: 'string' },
+    { name: 'width', type: 'string' },
+    { name: 'height', type: 'string' },
+    { name: 'fill', type: 'string' },
+    { name: 'stroke', type: 'string' },
+  ],
+};
+
+/** What a node the parser marked as Astro's own takes: `<Image>` and `<Picture>` by name, else an imported SVG file. */
+export const astroAsset = (name: unknown): AstroAsset => ASTRO_ASSETS.find((asset) => asset.name === name) ?? SVG_FILE_ASSET;

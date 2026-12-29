@@ -20,7 +20,7 @@ import {
 } from '../../../shared/properties/siteSettings/siteSettingsContract';
 import { effectiveProperty, hasSpread, integrationCalls, propertyName, readConfigTree, type ConfigTree, type Literal } from '../astroConfig/configAst';
 import { innermost, settingAt } from '../astroConfig/configPaths';
-import { installedAstro } from '../fonts/fontScan';
+import { installedAstro } from '../../lib/installedAstro';
 import { readProjectFile } from '../seo/seoFiles';
 
 export interface SiteConfig {

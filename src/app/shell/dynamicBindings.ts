@@ -32,7 +32,7 @@ export interface DataEdit {
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 // A member path the chip draws: a name, then `.name`, `?.name`, `[0]` or `["key"]` steps.
-const MEMBER_PATH = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|\[(?:\d+|"[^"\\]*"|'[^'\\]*')\])*$/;
+const MEMBER_PATH = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|(?:\?\.)?\[(?:\d+|"[^"\\]*"|'[^'\\]*')\])*$/;
 // `x as T`, `x satisfies T` at the end of a spread: a type, which passes nothing.
 const TYPE_TAIL = /^([\s\S]*?)\s+(?:as|satisfies)\s+[^()]*$/;
 

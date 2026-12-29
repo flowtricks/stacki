@@ -12,6 +12,7 @@ import { parseSelectorList } from '../model/selectors';
 import { clearPaddingSides, isPaddingProperty, setPaddingDeclaration } from '../model/spacingShorthand';
 import { getHost, type ClassOutcome } from '../model/host';
 import { liveRules, liveRuleTargetOf, type LiveRulePreview } from '../model/liveRuleEdits';
+import { newRulePreviews, splitRulePlace } from '../model/newRulePreviews';
 import type { LiveRuleEdit, LiveRuleTarget } from '../../../../shared/properties/liveRules';
 import { selectedComponentMarkup, selectedInstanceClasses } from '../model/webflowElement';
 import { type EmbedDocument, navigateToEmbed, writeEmbedDocument } from '../model/webflow';
@@ -174,22 +175,35 @@ export function useApplyEdit(
 }
 
 // Set and clear a property on an embed rule.
-export function usePropEdits(splitForEditHook: ReturnType<typeof useSplitForEdit>, applyEditHook: ReturnType<typeof useApplyEdit>) {
+export function usePropEdits(
+  nativeState: ReturnType<typeof useNativeState>,
+  pendingWrites: ReturnType<typeof usePendingWrites>,
+  splitForEditHook: ReturnType<typeof useSplitForEdit>,
+  applyEditHook: ReturnType<typeof useApplyEdit>,
+) {
+  const { activeSelectorRef } = nativeState;
+  const { documentByKey } = pendingWrites;
   const { isGroupedSplittable, splitForEdit } = splitForEditHook;
   const { applyEdit, liveTargetOf } = applyEditHook;
 
   // The canvas shows an edit before its save lands (model/liveRuleEdits.ts). A grouped
-  // rule's member is split out of its group by the save, so its edit is not previewed:
-  // on the canvas the group's other selectors would change with it.
+  // rule's member is split out of its group by the save, so its value is shown on a rule of
+  // its own (model/newRulePreviews.ts), or the group's other selectors would change with it.
+  // A removal has no value to show there, and waits for the save.
   const previewEdit = useCallback(
     (rule: ParsedRule, prop: string, edit: LiveRuleEdit): LiveRulePreview | undefined => {
       if (isGroupedSplittable(rule)) {
-        return undefined;
+        const embedDocument = documentByKey.get(rule.embedKey);
+        const place = embedDocument === undefined ? undefined : splitRulePlace(embedDocument, rule, activeSelectorRef.current);
+        if (place === undefined || edit.kind !== 'value') {
+          return undefined;
+        }
+        return newRulePreviews.commit(place, { prop, value: edit.value, important: edit.important })?.preview;
       }
       const target = liveTargetOf(rule, prop);
       return target === undefined ? undefined : liveRules.show(target, edit);
     },
-    [isGroupedSplittable, liveTargetOf],
+    [activeSelectorRef, documentByKey, isGroupedSplittable, liveTargetOf],
   );
 
   // Property-addressed writes for always-rendered controls. We look up nodes in
@@ -263,7 +277,9 @@ export function useLiveEdits(
   editorRefs: ReturnType<typeof useEditorRefs>,
   pendingWrites: ReturnType<typeof usePendingWrites>,
   splitForEditHook: ReturnType<typeof useSplitForEdit>,
+  nativeState: ReturnType<typeof useNativeState>,
 ) {
+  const { activeSelectorRef } = nativeState;
   const { inComponentRef } = editorRefs;
   const { documentByKey, markPending } = pendingWrites;
   const { isGroupedSplittable } = splitForEditHook;
@@ -286,12 +302,16 @@ export function useLiveEdits(
     ) => {
       const documents = new Map<EmbedDocument, { preview: LiveRulePreview; edit: LiveRuleEdit }[]>();
       for (const { rule, prop, value, important } of writes) {
-        // Defer grouped-splittable edits to the blur commit (onSetProp splits first).
-        if (isGroupedSplittable(rule)) {
-          continue;
-        }
         const embedDocument = documentByKey.get(rule.embedKey);
         if (!embedDocument) {
+          continue;
+        }
+        // The split is the commit's to write (onSetProp splits first); until then only the canvas has it.
+        if (isGroupedSplittable(rule)) {
+          const place = splitRulePlace(embedDocument, rule, activeSelectorRef.current);
+          if (place !== undefined) {
+            newRulePreviews.show('live', place, { prop, value, important });
+          }
           continue;
         }
         const edit: LiveRuleEdit = { kind: 'value', value, important };
@@ -323,7 +343,7 @@ export function useLiveEdits(
         settlePreviews(saving, previews);
       }
     },
-    [documentByKey, markPending, isGroupedSplittable, inComponentRef],
+    [activeSelectorRef, documentByKey, markPending, isGroupedSplittable, inComponentRef],
   );
   return { liveOriginRef, onLiveSetProps };
 }
@@ -517,7 +537,7 @@ export function useElementTokens(scanState: ReturnType<typeof useScanState>) {
 // Report a save's outcome to the canvas previews it carried: kept until the page holds
 // the edit when it landed, put back now when it did not. A save that throws is reported
 // as not landed and still rejects, so the error stays as loud as before.
-function settlePreviews(saving: Promise<boolean>, previews: readonly { readonly preview: LiveRulePreview; readonly edit: LiveRuleEdit }[]): void {
+export function settlePreviews(saving: Promise<boolean>, previews: readonly { readonly preview: LiveRulePreview; readonly edit: LiveRuleEdit }[]): void {
   if (previews.length === 0) {
     void saving;
     return;

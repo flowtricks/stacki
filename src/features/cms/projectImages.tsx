@@ -3,7 +3,7 @@
 // and draw it with the Assets panel's own thumbnail. A CMS's pictures are links
 // on its CDN, so a connected CMS reads no assets at all.
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { isAstroContent, type CmsSource } from '../../../shared/properties/astroContent';
 import { useAssetEntries } from '../../ui/AssetField';
 import AssetThumb from '../../ui/AssetThumb';

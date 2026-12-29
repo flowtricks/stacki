@@ -1,79 +1,210 @@
-/* The Create component dialog's folder field and its warning. Fills, not borders; the field sits under the name with a step of air. */
+/* The Create component dialog: Name, Folder, the values the markup reads and the styles that can move with it. Four
+   sections of one shape (a small dim title, 6px, then the field or the list) one step apart, on one left and one right
+   edge. Fills, not borders. The dialog is a column capped to the window, so its Create button never leaves view. */
+.modal.create-component {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+}
+/* The gutter the scrollbar reserves is part of the side padding, so the fields end where the Create button ends. */
+.modal.create-component .modal-body {
+  min-height: 0;
+  gap: 16px;
+  padding-inline-end: calc(16px - var(--scrollbar-size));
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.modal.create-component .modal-body > * {
+  flex: 0 0 auto;
+}
+.modal.create-component .create-name,
 .modal.create-component .create-folder {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 10px;
 }
-.modal.create-component .create-folder label {
+.modal.create-component .create-name label,
+.modal.create-component .create-folder label,
+.modal.create-component .extract-values-head label {
   margin-bottom: 0;
+}
+/* Where it will be saved: always one line, so nothing moves while the name is typed. The folders give way first. */
+.modal.create-component .create-path {
+  display: flex;
+  gap: 5px;
+  min-width: 0;
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--text-faint);
+}
+.create-path-label {
+  flex: 0 0 auto;
+}
+.create-path-file {
+  display: flex;
+  min-width: 0;
+  color: var(--text-dim);
+}
+.create-path-folder,
+.create-path-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.create-path-name {
+  flex: 0 0 auto;
+  max-width: 100%;
 }
 /* A name or folder the dialog cannot take: the error tint behind the text, no border; the reason is a toast when Create is tried. */
 .modal.create-component input[aria-invalid='true'] {
   background: var(--color-danger-bg);
   color: var(--color-danger);
 }
-/* "Move styles": the value list's rows, with a checkbox first and where the CSS is at the end.
-   The file names give way first (ellipsis, full list in the tooltip); the class and its tag keep their size. */
-.modal.create-component .move-styles {
-  margin-top: 12px;
+
+/* "Reads N values" and "Move styles": a title with the control that sets every row at once, one filled list, and a line
+   of help. Both lists take every measure from here, so they read as one family. */
+.extract-values {
+  --extract-row: 32px;
+  --extract-gap: 2px;
+  --extract-pad: 4px;
 }
-/* The head holds only the title here (no bulk control), so the title sits as close to its box as every field label
-   does to its field: the label's own 5px, without the head's extra 6px. */
-.modal.create-component .move-styles .extract-values-head {
-  margin-bottom: 0;
+.extract-values-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
 }
-/* A few classes as a rule: one plain fill, which also covers the scrollbar's reserved gutter (the value list's
-   scroll shadows left it as a darker strip here). The list's 4px and the row's 4px put each checkbox 8px in from
-   the box's edge, where the Name and Folder fields above start their text, so the dialog reads as one column. */
-.modal.create-component .move-styles {
-  --move-style-row: 32px;
-  --move-style-gap: 2px;
-  --move-style-pad: 4px;
+/* One plain fill, which also covers the scrollbar's reserved gutter: scroll shadows cannot be drawn there and left it as
+   a darker strip. The gutter stands in for the end padding. A long list stops at five and a half rows, so the sixth is
+   cut through its middle and the cut says there is more: the height comes from the row's own height and gap (five rows,
+   their five gaps, the top padding, half a row), so it holds at any zoom, and a short list simply shows whole. No
+   snapping: a snap would pull the cut back onto a row boundary. */
+.extract-value-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--extract-gap);
+  max-height: calc(var(--extract-row) * 5.5 + var(--extract-gap) * 5 + var(--extract-pad));
+  padding: var(--extract-pad);
+  padding-inline-end: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scroll-padding: var(--extract-pad) 0;
+  border-radius: 8px;
+  background: var(--bg-input);
 }
-/* A long list stops at five and a half rows, so the sixth is cut through its middle and the cut says there is more:
-   the height comes from the row's own height and gap (five rows, their five gaps, the top padding, half a row), so
-   it holds at any zoom and a short list, under that height, simply shows whole with no scroll. The cut row is the
-   cue; the plain fill stays (scroll shadows left a darker strip in the gutter). No snapping: a snap would pull the
-   cut back onto a row boundary. */
-.modal.create-component .move-styles .extract-value-list {
-  gap: var(--move-style-gap);
-  padding: var(--move-style-pad);
-  scroll-padding: var(--move-style-pad) 0;
-  scroll-snap-type: none;
-  max-height: calc(var(--move-style-row) * 5.5 + var(--move-style-gap) * 5 + var(--move-style-pad));
-  background: var(--extract-list-fill);
+/* The list's 4px and the row's 5px start each row where the Name and Folder fields start their text (8px and their
+   1px edge), so the dialog reads as one column. */
+.extract-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: var(--extract-row);
+  padding-inline: 5px 4px;
+  border-radius: 6px;
 }
-.modal.create-component .move-styles .extract-value {
-  min-height: var(--move-style-row);
-  scroll-snap-align: none;
+.extract-value-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-/* The class is a label in the dialog's ordinary text color; the file it is in is the dim one. */
-.modal.create-component .move-styles .move-style-name {
-  color: var(--text);
+.extract-value-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  padding-block: 1px;
+  padding-inline: 6px 4px;
+  border-radius: 4px;
+  background: var(--bg-input);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  line-height: 16px;
+  white-space: nowrap;
 }
-/* Each row is a <label>, so a click anywhere on it toggles its checkbox; it undoes the dialog's field-label look
-   (.modal-body label: a block of small dim text) the way .modal-body label.check-row does. */
+/* The list is the box, so the choice has no track of its own: only the chosen half is filled. It gives back the row's
+   end padding, so the fill ends as far from the list's edge as it does above and below. */
+.ui-tabs.extract-value-choice {
+  flex: 0 0 176px;
+  margin-inline: auto -4px;
+  background: transparent;
+}
+/* The control is taller than its title, so the head reaches up into the gap above it: the title keeps nearly the step
+   every other title has, level with the control. */
+.extract-values-head:has(.extract-bulk) {
+  margin-top: -6px;
+}
+.ui-tabs.extract-bulk {
+  flex: 0 0 auto;
+}
+.extract-bulk > .ui-tab {
+  height: 20px;
+  font-size: 11px;
+}
+.extract-value-fixed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+.hint-text.extract-values-foot {
+  margin-top: 6px;
+  color: var(--text-dim);
+}
+
+/* "Move styles": a checkbox first and where the CSS is at the end. Each row is a <label>, so a click anywhere on it
+   toggles its checkbox; it undoes the dialog's field-label look (.modal-body label: a block of small dim text) the way
+   .modal-body label.check-row does. Only these rows light up under the pointer: a value's row is not itself a control. */
 .modal-body .move-styles label.extract-value {
   display: flex;
-  padding-inline-start: 4px;
   margin-bottom: 0;
   font-size: 12.5px;
   font-weight: 400;
   color: var(--text);
   cursor: pointer;
 }
-.modal.create-component .move-styles .extract-value > input[type='checkbox'] {
-  flex: 0 0 auto;
-  margin: 0;
+.move-styles .extract-value:hover {
+  background: var(--bg-hover);
 }
-.modal.create-component .move-style-home {
+/* The checkbox and the class are one control; the class is cut only after the file names have given way. */
+.move-styles button.ui-check.move-style-check {
   flex: 0 1 auto;
+  width: auto;
   min-width: 0;
+}
+/* The class is a label in the dialog's ordinary text color; the file it is in is the dim one. */
+.move-styles .move-style-name {
+  color: var(--text);
+}
+/* The full list of files is in the tooltip, so it is what gives way. The shrink factor is that large because the class
+   beside it shrinks too once this is at its least width: with a small factor the class lost a fraction of a pixel to
+   every long file name, which is enough to cut its last letters. */
+.move-style-home {
+  flex: 0 100000 auto;
+  min-width: 72px;
   margin-inline-start: auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: end;
   color: var(--text-dim);
   font-size: 11.5px;
+}
+/* "Select all" sits where the values' bulk control does. */
+.move-styles button.ui-check.move-style-all {
+  flex: 0 0 auto;
+  width: auto;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+.move-styles button.ui-check.move-style-all:hover {
+  color: var(--text);
 }

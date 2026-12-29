@@ -20,6 +20,7 @@
 import path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { err, ok, type Result } from '../../../shared/core/result';
+import { claudeWindowsProgram } from './claudeWindowsProgram';
 
 export const WINDOWS_COMMAND_LIMITS = {
   pathEntriesMax: 4_096,
@@ -44,6 +45,10 @@ export interface CommandFileSystem {
   readonly readText: (file: string) => string | undefined;
   /** The names in a folder, or an empty list when it cannot be read. */
   readonly listDirectory: (directory: string) => readonly string[];
+  /** Whether a file is a Windows program by its first bytes: an npm placeholder named `.exe` is only text. */
+  readonly isProgram: (file: string) => boolean;
+  /** The path with its links resolved, or undefined when it does not exist. */
+  readonly realPath: (file: string) => string | undefined;
 }
 
 export interface ResolveOptions {
@@ -70,6 +75,8 @@ const CMD_SYNTAX_IN_PATH = /["%!\r\n\0]/;
 const SHIM_EXTENSIONS = ['.cmd', '.bat'] as const;
 const EXECUTABLE_EXTENSIONS = ['.exe', '.com'] as const;
 const DEFAULT_PATHEXT = '.COM;.EXE;.BAT;.CMD';
+/** What every Windows program starts with. */
+const PROGRAM_SIGNATURE = 'MZ';
 
 /** Where a package's entry sits under the shim's folder when the shim cannot be read. */
 const KNOWN_ENTRIES: Readonly<Record<string, readonly string[]>> = {
@@ -102,6 +109,28 @@ export const realFileSystem = (fs: typeof import('node:fs')): CommandFileSystem 
       return [];
     }
   },
+  isProgram: (file) => {
+    let descriptor: number | undefined;
+    try {
+      descriptor = fs.openSync(file, 'r');
+      // Only the first bytes: the program itself is hundreds of megabytes.
+      const start = Buffer.alloc(PROGRAM_SIGNATURE.length);
+      return fs.readSync(descriptor, start, 0, start.length, 0) === start.length && start.toString('latin1') === PROGRAM_SIGNATURE;
+    } catch {
+      return false;
+    } finally {
+      if (descriptor !== undefined) {
+        fs.closeSync(descriptor);
+      }
+    }
+  },
+  realPath: (file) => {
+    try {
+      return fs.realpathSync(file);
+    } catch {
+      return undefined;
+    }
+  },
 });
 
 export function nodeMissingMessage(name: string): string {
@@ -128,7 +157,11 @@ export function resolveWindowsCommand(command: CommandLine, options: ResolveOpti
   if (isOneOf(api.extname(shim).toLowerCase(), EXECUTABLE_EXTENSIONS)) {
     return ok({ command: { command: shim, args: command.args }, environment: {}, description: describe(shim, command.args) });
   }
-  const entry = findEntry(shim, name, options);
+  const claude = isClaude(name) ? claudeWindowsProgram(shim, options) : undefined;
+  if (claude?.kind === 'native') {
+    return ok({ command: { command: claude.file, args: command.args }, environment: {}, description: describe(claude.file, command.args) });
+  }
+  const entry = claude === undefined ? findEntry(shim, name, options) : claude.file;
   if (entry !== undefined) {
     return ok(nodeCommand(entry, shim, command.args, options));
   }
@@ -140,32 +173,58 @@ export function resolveWindowsCommand(command: CommandLine, options: ResolveOpti
   return commandProcessorCommand(shim, command.args, options);
 }
 
+/** A CLI path an adapter can start itself, and the folder of the `node.exe` it needs on its PATH when the CLI is a script. */
+export interface RunnableCli {
+  readonly file: string;
+  readonly nodeDirectory?: string;
+}
+
 /**
- * The real program behind a CLI path for something that spawns it itself (the Codex adapter reads
- * CODEX_PATH): the shim's native `.exe` when it can be found, else the path unchanged. Off Windows, unchanged.
+ * The real program behind a CLI path for something that starts it itself: the adapters, which read CLAUDE_CODE_EXECUTABLE
+ * and CODEX_PATH. Undefined: nothing there can be started, which only Claude's can answer (claudeWindowsProgram.ts says
+ * why). Codex's shim becomes its native `.exe` when that is found, else it stays. Any other path, and every path off
+ * Windows, is unchanged.
  */
-export function runnableCliPath(cli: string, options: ResolveOptions): string {
+export function runnableCli(cli: string, options: Omit<ResolveOptions, 'execPath'>): RunnableCli | undefined {
   if (options.platform !== 'win32') {
-    return cli;
+    return { file: cli };
   }
+  const extension = path.win32.extname(cli);
+  if (!isOneOf(extension.toLowerCase(), SHIM_EXTENSIONS)) {
+    return { file: cli };
+  }
+  if (!isClaude(path.win32.basename(cli, extension))) {
+    return { file: codexProgram(cli, options.fileSystem) ?? cli };
+  }
+  const program = claudeWindowsProgram(cli, options);
+  if (program?.kind !== 'script') {
+    return program === undefined ? undefined : { file: program.file };
+  }
+  // The adapter's SDK starts a `.js` path with the `node` on its PATH, never with Stacki's own binary.
+  const node = findNode(cli, options);
+  return node === undefined ? undefined : { file: program.file, nodeDirectory: path.win32.dirname(node) };
+}
+
+function isClaude(name: string): boolean {
+  return name.toLowerCase() === 'claude';
+}
+
+function codexProgram(cli: string, fileSystem: CommandFileSystem): string | undefined {
   const api = path.win32;
-  if (!isOneOf(api.extname(cli).toLowerCase(), SHIM_EXTENSIONS)) {
-    return cli;
-  }
   const packageRoot = api.join(api.dirname(cli), 'node_modules', '@openai', 'codex', 'node_modules', '@openai');
-  for (const platformPackage of options.fileSystem.listDirectory(packageRoot)) {
+  for (const platformPackage of fileSystem.listDirectory(packageRoot)) {
     if (!platformPackage.toLowerCase().startsWith('codex-win32-')) {
       continue;
     }
     const vendor = api.join(packageRoot, platformPackage, 'vendor');
-    for (const triple of options.fileSystem.listDirectory(vendor)) {
+    for (const triple of fileSystem.listDirectory(vendor)) {
       const candidate = api.join(vendor, triple, 'codex', 'codex.exe');
-      if (options.fileSystem.fileExists(candidate)) {
+      if (fileSystem.fileExists(candidate)) {
         return candidate;
       }
     }
   }
-  return cli;
+  return undefined;
 }
 
 /** The command for Details: what was tried on which platform, with nothing secret in it (arguments are constants). */
@@ -260,7 +319,7 @@ function findNativeProgram(shim: string, options: ResolveOptions): string | unde
   return options.fileSystem.fileExists(program) ? program : undefined;
 }
 
-function findNode(shim: string, options: ResolveOptions): string | undefined {
+function findNode(shim: string, options: Omit<ResolveOptions, 'execPath'>): string | undefined {
   const candidates = [
     path.win32.join(path.win32.dirname(shim), 'node.exe'),
     ...searchDirectories(options).map((directory) => path.win32.join(directory, 'node.exe')),
@@ -286,7 +345,7 @@ function findProgram(command: string, name: string, options: ResolveOptions): st
 }
 
 /** PATH's folders, then the places a GUI-launched app's PATH usually lacks: npm's user prefix and Node's install folders. */
-function searchDirectories(options: ResolveOptions): readonly string[] {
+function searchDirectories(options: Pick<ResolveOptions, 'environment' | 'home'>): readonly string[] {
   const api = path.win32;
   const environment = options.environment;
   const pathKey = Object.keys(environment).find((key) => key.toLowerCase() === 'path');

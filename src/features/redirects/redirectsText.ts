@@ -1,12 +1,12 @@
 // The words for what the Redirects host reports: errors, where the list is kept, what is wrong with a rule, why a
 // rule is not edited here, and the other files rules come from. Records over every code, so a new one is a
 // compile error here until it has words.
-import type { RedirectProblemCode } from '../../../shared/properties/redirects/redirectChecks';
 import type { ImportNote, ImportSkip } from '../../../shared/properties/redirects/redirectImport';
 import type {
   OtherRedirectSource,
   RedirectErrorCode,
   RedirectLock,
+  RedirectProblemCode,
   RedirectsTarget,
   RedirectTargetBlock,
 } from '../../../shared/properties/redirects/redirectsContract';

@@ -3689,12 +3689,6 @@
     },
     {
       "kind": "pending",
-      "bound": "VALUE_ROWS_MAX",
-      "files": ["src/features/palette/PaletteDialogs.tsx"],
-      "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."
-    },
-    {
-      "kind": "pending",
       "bound": "VARIABLE_SAVE_ROUNDS_MAX",
       "files": ["src/features/variables/liveVariableEdits.ts"],
       "reason": "Found when rule 11 was adopted (release 1.4.25) and not yet converted: derive the bound from the input, or move it to outside-world with its reason."

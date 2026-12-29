@@ -7,12 +7,11 @@ import { usePropertySaveGuard } from '../usePropertySaveGuard';
 import type { RemoteCmsSelection } from '../../features/cms/remoteCmsShared';
 import type { CmsFileSettingsTarget } from '../../features/cms/CmsPanel';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { templateCodeOf, templateCodeOwnerOf, templateCodeRowId } from '../../editor/templateCodeRow';
+import { followedSelection } from '../../editor/templateCodeRow';
 import { assert } from '../../../shared/core/assert';
 import type { PseudoLayer } from '../../../shared/page/pseudoPath';
 import { parsePseudoLayerTarget } from '../../../shared/page/pseudoElements';
 import type { ScanResult } from '../../../shared/properties/projectScan';
-import { followedNode } from '../../editor/editorTree';
 import type { DevDiagnosis } from '../../features/preview/DevOffline';
 import type { PreviewDevice } from '../../features/preview/PreviewToolbar';
 import { usePreviewDimensions, type CanvasWidthRequest } from '../../features/preview/usePreviewSizing';
@@ -48,7 +47,9 @@ import {
   type TrailingSlash,
 } from '../../editor/pageState';
 import { type EditorModel } from '../../editor/pageView';
-import { type AppCollection } from '../../ipc/appBridge';
+import type { PickerCollection } from '../../editor/entryFields';
+import type { DevContentChange } from '../../../shared/ipc/devContentChange';
+import { createCollectionSampler } from '../../lib/collectionSampler';
 import { createLiveValue } from '../../ui/liveValue';
 import type { PendingSave } from '../model/nodeFactory';
 
@@ -224,10 +225,13 @@ export function useDataState() {
   // injected. A project can consist entirely of these (a site whose pages ship
   // in a package), in which case they are the only pages there are to show.
   const [injectedRoutes, setInjectedRoutes] = useState<readonly InjectedRoute[]>([]);
-  // One sampled entry per collection the open file reads by name, for the
-  // binding picker. Keyed by collection; a name present with no value has
-  // been asked for and has no answer, which stops it being asked again.
+  // One sampled entry per collection the open file reads by name, and the ones
+  // the binding picker opened, by sample key. The sampler alone writes it: it
+  // knows what was asked, and asks again when the content changes.
   const [collectionSamples, setCollectionSamples] = useState<CollectionSamples>({});
+  const [collectionSampler] = useState(() => createCollectionSampler(setCollectionSamples));
+  // The dev server's last word that new content is in place: what a page's own render and its entries hold is read again.
+  const [contentChange, setContentChange] = useState<DevContentChange | undefined>(undefined);
   // What the open file's calls to its imports returned (`await getCampusPastors()`),
   // sampled by the dev server; a key present with no value has no answer.
   const [valueSamples, setValueSamples] = useState<ValueSamples>({});
@@ -237,8 +241,7 @@ export function useDataState() {
   const [scopeSamples, setScopeSamples] = useState<ValueSamples>({});
   // Every collection the project has, so data anywhere in the site is
   // reachable from the picker — not only what this page already reads.
-  const [collections, setCollections] = useState<readonly AppCollection[]>([]);
-  const sampleAskedRef = useRef(new Set<string>());
+  const [collections, setCollections] = useState<readonly PickerCollection[]>([]);
   const [dynamicIndex, setDynamicIndex] = useState(0);
   // Which item of each loop's list the person stepped the data picker to, as
   // `service`, `post`, … — keyed by the item's own name, and only for the
@@ -254,6 +257,7 @@ export function useDataState() {
   // of them is picked: the canvas stays where the visitor went (canvasLandingFor).
   const [linkedEntry, setLinkedEntry] = useState<LinkedEntry | undefined>(undefined);
   return {
+    collectionSampler,
     collectionSamples,
     collections,
     dynamicError,
@@ -263,8 +267,8 @@ export function useDataState() {
     itemPaging,
     canvasCopy,
     linkedEntry,
-    sampleAskedRef,
-    setCollectionSamples,
+    contentChange,
+    setContentChange,
     setCollections,
     setValueSamples,
     valueSamples,
@@ -363,7 +367,7 @@ export function usePanelState(canvasReportState: ReturnType<typeof useCanvasRepo
 }
 
 // The canvas route, the code window, the breakpoint and the right panel.
-export function useWindowState() {
+export function useWindowState(projectPath: string | undefined) {
   // The path the canvas is on, kept where the preview toggle can read it: it's
   // derived at the bottom of this component (a dynamic page's entry is picked
   // there), long after the callbacks up here are defined.
@@ -384,7 +388,7 @@ export function useWindowState() {
   // The custom width and height dragged or typed on the canvas, here beside the device for the
   // same reason, and because the preview mode draws the page at that size too: a resize in
   // either mode is the size the other opens on (AppShell PreviewModeView).
-  const previewDimensions = usePreviewDimensions();
+  const previewDimensions = usePreviewDimensions(projectPath);
   // A width the style panel asks the canvas for (a picked media query, see
   // features/style/model/queryWidth.ts). Counted, so asking for the same width
   // twice still applies it after the canvas was resized by hand in between.
@@ -512,18 +516,7 @@ export function useSessionRefs(projectState: ReturnType<typeof useProjectState>)
     if (!model || !before || before === model) {
       return;
     }
-    setSelectedId((id) => {
-      if (!id || id === 'layout' || id === 'frontmatter') {
-        return id;
-      }
-      // A loop's Code row follows its loop, and is kept while the loop still has code before its markup.
-      const codeOwner = templateCodeOwnerOf(id);
-      if (codeOwner !== undefined) {
-        const owner = followedNode(before.nodes, model.nodes, codeOwner);
-        return owner !== undefined && templateCodeOf(owner) !== undefined ? templateCodeRowId(owner.id) : owner?.id;
-      }
-      return followedNode(before.nodes, model.nodes, id)?.id;
-    });
+    setSelectedId((id) => (id === undefined ? undefined : followedSelection(before, model, id)));
   }, [pageState, setSelectedId]);
   return { devLogRef, insertables, pageStateRef, saveTimer };
 }

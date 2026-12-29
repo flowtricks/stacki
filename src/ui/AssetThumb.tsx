@@ -5,7 +5,7 @@ import { BOUNDARY_LIMITS } from '../../shared/core/boundary';
 import { Skeleton } from './Skeleton';
 import { THUMBNAIL_EXT, useThumbnail } from './assetThumbnails';
 import { FONT_PREVIEW_EXTENSIONS, acquireFontPreview, releaseFontPreview, useFontPreview } from './fontPreview';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import { FileTypeIcon } from './ElementIcons';
 
 export const IMAGE_EXT = /\.(png|jpe?g|gif|webp|avif|svg|ico|bmp)$/i;

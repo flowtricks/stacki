@@ -110,6 +110,8 @@ export function placementNodeOfItem(
       const component = (environment.insertables ?? []).find((candidate) => candidate.name === item.name);
       return { kind: 'component', tag: tagOfComponent(component) };
     }
+    case 'svgFile':
+      return { kind: 'component', tag: 'svg' };
     case 'doctype':
       return { kind: 'doctype' };
     case 'comment':

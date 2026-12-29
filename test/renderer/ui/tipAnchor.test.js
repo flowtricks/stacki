@@ -33,8 +33,8 @@ async function mount(text) {
   global.document = dom.window.document;
   global.HTMLElement = dom.window.HTMLElement;
   global.IS_REACT_ACT_ENVIRONMENT = true;
-  // TipAnchor shows its tip at once only for keyboard focus (`:focus-visible`), which jsdom does not track: here every
-  // focus the test makes stands for the keyboard's, so the focused element is the one that matches.
+  // TipAnchor shows its tip at once only for focus a key moved, and `:focus-visible`, which jsdom does not track: here the
+  // focused element is the one that matches, as it does in the browser for a control a dialog focuses as it opens.
   const matches = dom.window.Element.prototype.matches;
   dom.window.Element.prototype.matches = function matchesFocusVisible(selector) {
     if (selector === ':focus-visible') {
@@ -57,9 +57,17 @@ async function mount(text) {
     tip: () => document.querySelector('[role="tooltip"]'),
     focus: () =>
       React.act(async () => {
+        container.querySelector('button').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
         container.querySelector('button').focus();
         Simulate.focus(container.querySelector('button'));
       }),
+    // As a dialog does when it opens: no key moves the focus.
+    focusFromScript: () =>
+      React.act(async () => {
+        container.querySelector('button').focus();
+        Simulate.focus(container.querySelector('button'));
+      }),
+    input: () => React.act(async () => Simulate.input(container.querySelector('button'))),
     blur: () => React.act(async () => Simulate.blur(container.querySelector('button'))),
     escape: () => React.act(async () => Simulate.keyDown(container.querySelector('button'), { key: 'Escape' })),
     async unmount() {
@@ -82,6 +90,21 @@ test('keyboard focus shows the explanation at once, Escape and blur hide it, and
     await view.focus();
     await view.blur();
     assert.equal(view.tip() ?? undefined, undefined, 'blur closes it');
+  } finally {
+    await view.unmount();
+  }
+});
+
+test('focus a script puts there, as a dialog does when it opens, shows nothing; typing takes the tip away', async () => {
+  const view = await mount('Where it is saved.');
+  try {
+    await view.focusFromScript();
+    assert.equal(view.tip() ?? undefined, undefined, 'nobody moved there');
+    await view.blur();
+    await view.focus();
+    assert.equal(view.tip()?.textContent, 'Where it is saved.');
+    await view.input();
+    assert.equal(view.tip() ?? undefined, undefined, 'it would lie over the next field while the person types');
   } finally {
     await view.unmount();
   }

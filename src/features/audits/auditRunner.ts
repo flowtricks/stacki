@@ -23,7 +23,7 @@ import { traceAuthored, traceThrough, type Authored } from '../../../shared/page
 import { auditFinding, detailText, measureText } from '../../../shared/page/auditFindings';
 import type { ImportDecl, PageNode } from '../../../shared/page/pageNode';
 import type { ScanResult } from '../../../shared/properties/projectScan';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { auditPlan, importedTargets, relativeTo, type AuditScope, type AuditTarget } from './auditScope';
 import type { RenderedHtml } from './auditsBridge';
 

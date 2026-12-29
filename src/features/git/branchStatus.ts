@@ -9,7 +9,7 @@
  * Pure: it takes what `git:info` reported and returns a value, so every case is a plain test.
  */
 import { assert } from '../../../shared/core/assert';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 
 /** What the chip draws. Data exists only in the states that have it. */
 export type BranchStatus =
@@ -30,14 +30,14 @@ const DETACHED_HEAD = 'HEAD';
 /** The name used for the default branch only when a detached HEAD is the sole thing known about the project. */
 const FALLBACK_DEFAULT_BRANCH = 'main';
 
-type RepositoryInfo = Extract<IpcResults['git:info'], { readonly isRepo: true }>;
+type RepositoryInfo = Extract<GitResults['git:info'], { readonly isRepo: true }>;
 
 /** The branch publishing is expected to send: the remote's default, else main or master, else unknown. */
 export function defaultBranchOf(info: Pick<RepositoryInfo, 'defaultBranch' | 'trunk'>): string | undefined {
   return info.defaultBranch ?? info.trunk;
 }
 
-export function branchStatusOf(info: IpcResults['git:info'] | undefined): BranchStatus {
+export function branchStatusOf(info: GitResults['git:info'] | undefined): BranchStatus {
   if (info === undefined) {
     return { kind: 'unknown' };
   }

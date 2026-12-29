@@ -8,6 +8,7 @@ import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { ContentCollectionIcon } from '../../ui/ElementIcons';
 import { ChevronRightIcon, ChevronLeftIcon, CmsIcon, ElementComponentIcon, FileIcon, CodeIcon, GearIcon, FrontmatterVariableIcon } from '../../ui/Icons';
+import { writtenPathOf } from '../../editor/entryFields';
 import { pathSteps, previewText, treeKindLabel } from '../../editor/dataSample';
 import type { TypedMessageRef, Translator } from '../../../shared/properties/i18n/messageRef';
 import { useTranslate, useTranslateRef } from '../../lib/i18n/useTranslate';
@@ -212,6 +213,10 @@ export interface PickerNode {
   /** The detail as a message reference, said in the active language; it is drawn in place of `detail`. */
   readonly detailRef?: TypedMessageRef | undefined;
   readonly lazy?: boolean;
+  /** A collection with no entries and no schema: it opens to say so. */
+  readonly noEntries?: boolean;
+  /** An entry may leave the value out: a binding beneath it is written with `?.`. */
+  readonly mayBeMissing?: boolean;
   readonly pickable?: boolean;
   readonly missing?: boolean;
   readonly image?: string;
@@ -507,7 +512,7 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
     if (fitOf(found.node) !== 'pick') {
       return false;
     }
-    onPick(found.node.path, needOf(found.root));
+    onPick(writtenPathOf([found.root], found.node.path), needOf(found.root));
     return true;
   };
 
@@ -536,8 +541,8 @@ function useDataPicker({ tree: rawTree, current: written, onExpand, onPick, prop
   }, [tree, open, pages, onExpand]);
 
   const toggle = (node: PickerNode) => {
-    // A collection nobody has looked at yet has no rows until it is asked for.
-    if (node.lazy && !node.children?.length) {
+    // A collection nobody has looked at yet has no values until it is asked for.
+    if (node.lazy) {
       onExpand?.(node, undefined);
     }
     const page = entryPageOf(node, pages);
@@ -691,7 +696,7 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
         // anything — a collection the page doesn't read yet needs its query
         // written first. A row kept only so a list beneath it can be reached
         // opens instead of being chosen — there is no looping over an object.
-        onPick={() => (passage ? toggle(node) : onPick(node.path, needOf(from)))}
+        onPick={() => (passage ? toggle(node) : onPick(writtenPathOf([from], node.path), needOf(from)))}
       />
       {isOpen &&
         (shown !== undefined ? (
@@ -732,7 +737,7 @@ function DataRow({ node, depth, inset = 0, showPath, root, state, onPick, onStep
           ))
         ) : node.lazy ? (
           <div className="dp-loading" style={{ paddingInlineStart: dataRowIndentPx(depth + 1) + inset }}>
-            {translate('props.dataPicker.reading')}
+            {translate(node.noEntries === true ? 'contentUi.entry.noneYet' : 'props.dataPicker.reading')}
           </div>
         ) : undefined)}
     </React.Fragment>

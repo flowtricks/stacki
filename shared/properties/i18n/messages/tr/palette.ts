@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} zaten var.',
   'palette.create.hint': '{label}, {tag} olur ve {file} olarak kaydedilir',
   'palette.create.name': 'Ad',
+  'palette.create.styles.all': 'Tümünü seç',
   'palette.create.styles.alsoUsed': 'Başka yerlerde de kullanılıyor',
   'palette.create.styles.checkAria': '.{name} stillerini taşı',
   'palette.create.styles.failed': 'Stiller okunamadı, bu yüzden hiçbiri taşınmayacak.',

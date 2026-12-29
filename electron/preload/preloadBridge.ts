@@ -245,8 +245,8 @@ function dataBridge() {
     removeCssSection: invoke('css:removeSection'),
     addCssSection: invoke('css:addSection'),
     moveCssHeading: invoke('css:moveHeading'),
-    onCssChanged: (callback: () => void) => {
-      const listener = () => callback();
+    onCssChanged: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('css:changed', listener);
       return () => ipcRenderer.removeListener('css:changed', listener);
     },
@@ -632,6 +632,11 @@ function eventBridge() {
       const listener = (_event: unknown, data: unknown) => callback(data);
       ipcRenderer.on('dev:restart', listener);
       return () => ipcRenderer.removeListener('dev:restart', listener);
+    },
+    onDevContentChange: (callback: (data: unknown) => void) => {
+      const listener = (_event: unknown, data: unknown) => callback(data);
+      ipcRenderer.on('dev:contentChange', listener);
+      return () => ipcRenderer.removeListener('dev:contentChange', listener);
     },
     onDevProjectChange: (callback: (data: unknown) => void) => {
       const listener = (_event: unknown, data: unknown) => callback(data);

@@ -9,10 +9,44 @@ import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { PackageManager } from '../packageManager';
 import type { ChangePreview } from '../siteSettings/changePreview';
-import type { GlossaryId, PackageGroup } from './packageGlossary';
 import { exactVersion, packageName, type PackageSource } from './packageNames';
 import { PACKAGES_LIMITS } from './packagesLimits';
 import type { UpdateKind } from './semver';
+
+// The names the glossary (packageGlossary.ts) can answer with. Declared here so whoever carries this contract
+// does not carry the glossary with it.
+export const GLOSSARY_IDS = [
+  'astro',
+  'alpinejs',
+  'astroCheck',
+  'cloudflare',
+  'db',
+  'eslint',
+  'markdoc',
+  'mdx',
+  'netlify',
+  'node',
+  'partytown',
+  'preact',
+  'prettier',
+  'prettierAstro',
+  'react',
+  'rss',
+  'sharp',
+  'sitemap',
+  'solid',
+  'svelte',
+  'tailwind',
+  'tailwindVite',
+  'typesNode',
+  'typescript',
+  'vercel',
+  'vue',
+] as const;
+export type GlossaryId = (typeof GLOSSARY_IDS)[number];
+
+/** "Runs your website" (`site`), "Helps build it" (`build`) or "Not recognized" (`unknown`). */
+export type PackageGroup = 'site' | 'build' | 'unknown';
 
 export const PACKAGE_SECTIONS = ['dependencies', 'devDependencies'] as const;
 /** Where package.json lists a package: needed to run the site, or only to build and check it. */
@@ -121,7 +155,7 @@ export interface PackageRow {
 export const CHANGE_BLOCKS = [
   'no-manifest',
   'manifest-unreadable',
-  'not-npm',
+  'other-manager',
   'no-lockfile',
   'lock-conflict',
   'lock-unreadable',
@@ -129,7 +163,7 @@ export const CHANGE_BLOCKS = [
   'not-installed',
   'tool-missing',
 ] as const;
-/** Why the screen offers no changes, whatever the person's role (plan 4.3: npm with a lockfile first). */
+/** Why the screen offers no changes, whatever the person's role (plan 4.3: npm and pnpm with a lockfile first). */
 export type ChangeBlock = (typeof CHANGE_BLOCKS)[number];
 
 export const PACKAGE_FILES_STATES = ['clean', 'changed', 'no-history'] as const;

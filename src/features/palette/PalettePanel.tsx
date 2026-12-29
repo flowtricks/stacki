@@ -247,11 +247,11 @@ function PaletteHeader({
         }
       />
       {tooltip.value && (
-        <div className="rail-tooltip below" style={tooltip.value}>
+        <FittedTooltip anchor={tooltip.value}>
           {canCreate
             ? translate('palette.panel.newShortcut', { shortcut: shortcutLabel('A', 'primary-shift', currentDesktopPlatform()) })
             : translateDescribed({ message: source.reason, messageRef: source.reasonRef })}
-        </div>
+        </FittedTooltip>
       )}
     </>
   );

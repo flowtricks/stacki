@@ -7,12 +7,12 @@ import { err, ok } from '../../core/result';
 import { PACKAGE_MANAGERS } from '../packageManager';
 import { parseChangePreview } from '../siteSettings/changePreview';
 import { projectFile } from '../fonts/fontsContract';
-import { GLOSSARY_IDS } from './packageGlossary';
 import { exactVersion, PACKAGE_SOURCES, packageName } from './packageNames';
 import {
   ADVISORY_SEVERITIES,
   CHANGE_BLOCKS,
   CONSENT_STATES,
+  GLOSSARY_IDS,
   JOB_KINDS,
   JOB_PHASES,
   LOCK_READS,

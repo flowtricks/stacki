@@ -10,6 +10,7 @@ import { hslaToRgba } from '../model/colorWrite';
 import { writtenValue } from '../model/lengthUnit';
 import { contextKeyOf, ruleOnLayer } from '../model/resolved';
 import { hoverStyle } from '../model/liveRuleEdits';
+import { newRulePreviews } from '../model/newRulePreviews';
 import { canvasPreviewProp, type CanvasPreviewContext } from './canvasPreview';
 import type { PreviewProp } from '../connectFieldHelpers';
 import { pseudoPickPending, usePanelLayer } from './editorModel';
@@ -147,6 +148,7 @@ export function useClearProp(
   // Abandon the live writes for `prop` and put back what they overwrote — the dropdown
   // hover-scrub's counterpart to liveSetProp (closing the list without picking).
   const revertProp = (prop: string) => {
+    newRulePreviews.revert(prop); // A rule no write had made yet: only the canvas held it.
     const rule = ruleFor(prop);
     if (propLayer(prop) === 'native' || !rule) {
       return;
@@ -180,7 +182,7 @@ export function useLiveSetProp(
   const { nativeHandle, propLayer } = addQuery;
   const { autoSelectForEdit } = autoSelect;
   const { revertProp } = clearPropHook;
-  const { liveCreateInNestedQuery } = createRule;
+  const { liveCreateInNestedQuery, liveCreateRule } = createRule;
 
   const liveSetProp: LiveSetProp = (propOrProps, typed, important) => {
     const props = typeof propOrProps === 'string' ? [propOrProps] : propOrProps;
@@ -198,8 +200,8 @@ export function useLiveSetProp(
       return;
     }
     if (!activeSelector) {
-      // Select the default target so the blur commit + later edits land on it; live-
-      // preview natively when it's a class (an embed rule doesn't exist yet to scrub).
+      // Select the default target so the blur commit + later edits land on it, and
+      // preview this first value there: natively for a class, else as the rule to come.
       const route = autoSelectForEdit();
       if (route && 'native' in route) {
         const handle = nativeModelRef.current?.styles[route.native]?.style;
@@ -209,6 +211,14 @@ export function useLiveSetProp(
             if (isSupportedCssValue(prop, value)) {
               nativeLiveSet(handle, prop, hslaToRgba(value), optionsFor(currentContext, stateKey));
             }
+          }
+        }
+      }
+      if (route && 'embedSelector' in route) {
+        for (const prop of props) {
+          const value = writtenValue(prop, typed);
+          if (isSupportedCssValue(prop, value)) {
+            liveCreateRule({ prop, value, important }, route.embedSelector);
           }
         }
       }
@@ -236,8 +246,8 @@ export function useLiveSetProp(
       const rule = ruleFor(prop);
       if (rule) {
         embedWrites.push({ rule, prop, value, important });
-      } else {
-        liveCreateInNestedQuery({ prop, value, important });
+      } else if (!liveCreateInNestedQuery({ prop, value, important })) {
+        liveCreateRule({ prop, value, important });
       }
     }
     onLiveSetProps(embedWrites);

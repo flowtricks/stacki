@@ -153,7 +153,7 @@ type Found =
   | { readonly kind: 'list'; readonly count: number }
   | { readonly kind: 'block'; readonly block: BoundTextBlock };
 
-const PATH_TOKEN = /^(?:\??\.([A-Za-z_$][\w$]*)|\[(\d{1,6})\]|\[\s*"((?:[^"\\]|\\.)*)"\s*\]|\[\s*'((?:[^'\\]|\\.)*)'\s*\])/;
+const PATH_TOKEN = /^(?:\??\.([A-Za-z_$][\w$]*)|(?:\?\.)?\[(\d{1,6})\]|(?:\?\.)?\[\s*"((?:[^"\\]|\\.)*)"\s*\]|(?:\?\.)?\[\s*'((?:[^'\\]|\\.)*)'\s*\])/;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*/;
 
 /** The path an expression names (`a.b[0]["c"]`) as a root and steps, or undefined when it is code. */

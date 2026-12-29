@@ -4,7 +4,7 @@
 // as code (with `{}`) where it cannot be read, and "Check secrets on start" as one switch with its "?". Nothing here
 // edits the schema itself: its types are code.
 import { useCallback, useEffect, useState } from 'react';
-import type { EnvField } from '../../../shared/properties/envSchema';
+import type { EnvField } from '../../../shared/properties/configOptions/configOptionsContract';
 import type { EnvSchemaHost, EnvSettings } from '../../lib/envSchemaHost';
 import type { Translator } from '../../lib/i18n/localeContext';
 import { useTranslate } from '../../lib/i18n/useTranslate';

@@ -59,6 +59,7 @@ import {
   help as centralHelp,
   history as centralHistory,
   image as centralImage,
+  vector as centralVector,
   layers as centralLayers,
   layout as centralLayout,
   link as centralLink,
@@ -578,14 +579,23 @@ export const ReplaceIcon = /* @__PURE__ */ centralIcon(centralArrowLeftRight);
 
 const AstroImageIcon = /* @__PURE__ */ centralIcon(centralImage);
 const AstroPictureIcon = /* @__PURE__ */ centralIcon(centralLayers);
+// The <svg> element's icon: an imported .svg file is the third asset, and goes by whatever name the page imports it as.
+const AstroSvgIcon = /* @__PURE__ */ centralIcon(centralVector);
 
 // Astro's accent distinguishes optimized images from plain HTML images in the
 // palette, props and navigator. `tint: 'inherit'` keeps currentColor for a
 // surface that colors its own icons (the canvas tag, whose text and outline
 // are one color; an orange glyph there read as an error).
 export function astroAssetIcon(name: unknown, size = 16, className?: string, tint: 'astro' | 'inherit' = 'astro') {
-  const Icon = name === 'Picture' ? AstroPictureIcon : AstroImageIcon;
+  const Icon = astroAssetGlyph(name);
   return <Icon size={size} className={className} style={tint === 'astro' ? { color: ASTRO_ASSET_ACCENT } : undefined} />;
+}
+
+function astroAssetGlyph(name: unknown): typeof AstroImageIcon {
+  if (name === 'Picture') {
+    return AstroPictureIcon;
+  }
+  return name === 'Image' ? AstroImageIcon : AstroSvgIcon;
 }
 
 // Boolean prop — a switch, matching the True/False control the field renders.

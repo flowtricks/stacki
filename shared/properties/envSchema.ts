@@ -6,15 +6,7 @@
 import { boolean, list, optional, record, text } from '../core/boundary';
 import { assert } from '../core/assert';
 import { PLATFORM_LIMITS } from '../core/limits';
-
-export const ENV_FIELD_TYPES = ['string', 'number', 'boolean', 'enum'] as const;
-export type EnvFieldType = (typeof ENV_FIELD_TYPES)[number];
-
-export const ENV_CONTEXTS = ['client', 'server'] as const;
-export type EnvContext = (typeof ENV_CONTEXTS)[number];
-
-export const ENV_ACCESS = ['public', 'secret'] as const;
-export type EnvAccess = (typeof ENV_ACCESS)[number];
+import { ENV_ACCESS, ENV_CONTEXTS, ENV_FIELD_TYPES, type EnvField, type EnvSchema, type ValidateSecrets } from './configOptions/configOptionsContract';
 
 // A project's env schema is listed whole, every variable and any name (AGENTS.md rule 11): the bounds are the platform's.
 export const ENV_SCHEMA_LIMITS = {
@@ -23,22 +15,6 @@ export const ENV_SCHEMA_LIMITS = {
   /** A variable's name: the string ceiling. */
   nameCharsMax: PLATFORM_LIMITS.stringUnitsMax,
 } as const satisfies Record<string, number>;
-
-export type EnvField =
-  | {
-      readonly kind: 'field';
-      readonly name: string;
-      readonly type: EnvFieldType;
-      readonly context: EnvContext | undefined;
-      readonly access: EnvAccess | undefined;
-      readonly optional: boolean;
-    }
-  | { readonly kind: 'code'; readonly name: string };
-
-export type EnvSchema = { readonly kind: 'none' } | { readonly kind: 'code' } | { readonly kind: 'fields'; readonly fields: readonly EnvField[] };
-
-/** `env.validateSecrets` as written: not set (Astro's default, off), a plain switch, or decided by code. */
-export type ValidateSecrets = { readonly kind: 'unset' } | { readonly kind: 'value'; readonly value: boolean } | { readonly kind: 'code' };
 
 function oneOf<const T extends readonly string[]>(values: T, input: unknown): T[number] {
   const found = values.find((value) => value === input);

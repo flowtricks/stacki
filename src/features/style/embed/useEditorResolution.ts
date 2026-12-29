@@ -4,7 +4,7 @@
 import { described } from '../../../../shared/properties/i18n/messageRef';
 import { useTranslate, useTranslateDescribed } from '../../../lib/i18n/useTranslate';
 import { PLACEMENT_END } from '../../../editor/classAttr';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { hslaToRgba } from '../model/colorWrite';
 import { contextKeyOf, editableRuleFor, selectedRulesSetting, type SourceKey } from '../model/resolved';
 import { mediaParamsForBreakpoint, optionsFor } from '../model/nativeStyles';
@@ -21,11 +21,12 @@ import {
   writeFirstStyleBlock,
   type EmbedDocument,
 } from '../model/webflow';
-import { getHost, walkNodes } from '../model/host';
+import { findNode, getHost, walkNodes } from '../model/host';
 import { authoredClassTokens } from '../model/webflowElement';
 import { isCreateStyleTagKey } from '../model/newStyleTarget';
 import { getNewStyleTagSettings, newRuleWrappers } from '../model/newStyleTagSettings';
 import { isAutoClassSelector, planFirstStyles, type FirstStylesPlan } from '../model/firstStyleBlock';
+import { newRulePlace, newRulePreviews, type NewRulePlace } from '../model/newRulePreviews';
 import { FirstTagLane } from '../model/firstTagLane';
 import { assert } from '../../../../shared/core/assert';
 import { type PropWrite, type WriteSettle } from './EditorBasics';
@@ -39,14 +40,16 @@ import {
   pseudoLayerChips,
   readPanelLayer,
   styledSelectorsFor,
+  hasTypedPath,
   takeTypedPath,
+  type TypedPaths,
 } from './editorModel';
 import { EMBED_ONLY_PROPS } from './ResolvedRows';
 import { isGlobalSelector } from '../model/selectors';
 import { asQuery } from './SelectorPicker';
 import { useEditorRefs, useBusyState, useScanState, useSelectionState, useNativeState, usePendingWrites } from './useEditorFoundation';
 import { useRefresh, useRefreshDerived } from './useEditorScanning';
-import { usePropEdits, useElementTokens } from './useEditorRuleEdits';
+import { settlePreviews, usePropEdits, useElementTokens } from './useEditorRuleEdits';
 import { useTokenDefault, useActiveSelector, useSelectorPick, useTypedSelector } from './useEditorElement';
 import { useStyleContexts, useNativeTarget, useResolved } from './useEditorContexts';
 import { useNativeRefresh, useNativeOps } from './useEditorNative';
@@ -192,6 +195,30 @@ export function useFocusResync(
   }, [refresh, refreshNative, busyRef]);
 }
 
+/** Where a new rule is written, and what else its write does. */
+interface NewRuleWhere {
+  readonly embedDocument: EmbedDocument;
+  readonly region: EmbedRegion;
+  readonly embedContext: string | undefined;
+  readonly wrapper: string | undefined;
+  readonly bpMedia: string | undefined;
+  readonly selector: string;
+  /** First styles (model/firstStyleBlock.ts): what else the write has to do besides
+   *  adding a rule. Absent in every ordinary write. */
+  readonly firstStyles?: Exclude<FirstStylesPlan, { kind: 'normal' | 'refused' }>;
+}
+
+// The canvas place of a new rule. A rule written nested in another has none: the frame looks
+// rules up by the selector they compile to, and shows this one when the save has rendered.
+function canvasPlaceOf(where: NewRuleWhere, typedPaths: TypedPaths): NewRulePlace | undefined {
+  if (where.wrapper !== undefined || hasTypedPath(typedPaths, where.selector, where.embedContext ?? '')) {
+    return undefined;
+  }
+  const { firstStyles } = where;
+  const addsClass = firstStyles !== undefined && firstStyles.kind !== 'block';
+  return newRulePlace({ ...where, subject: addsClass ? 'element' : 'selector' });
+}
+
 // Create the picked selector's rule in an embed.
 export function useWriteNewRule(
   busyState: ReturnType<typeof useBusyState>,
@@ -225,20 +252,15 @@ export function useWriteNewRule(
   // refresh the panel's model. `writes` are one or more properties of that one rule, written
   // as ONE edit: the first tag of a page takes every side a Shift-drag commits (firstTagLane.ts).
   // Resolves to whether the write landed.
-  const writeNewRule = async (
-    where: {
-      embedDocument: EmbedDocument;
-      region: EmbedRegion;
-      embedContext: string | undefined;
-      wrapper: string | undefined;
-      bpMedia: string | undefined;
-      selector: string;
-      /** First styles (model/firstStyleBlock.ts): what else the write has to do besides
-       *  adding a rule. Absent in every ordinary write. */
-      firstStyles?: Exclude<FirstStylesPlan, { kind: 'normal' | 'refused' }>;
-    },
-    writes: readonly PropWrite[],
-  ): Promise<boolean> => {
+  const writeNewRule = (where: NewRuleWhere, writes: readonly PropWrite[]): Promise<boolean> => {
+    // The canvas shows the rule before its save lands, as it does an edit of one that exists.
+    const place = canvasPlaceOf(where, typedPathsRef.current);
+    const previews = place === undefined ? [] : writes.map((write) => newRulePreviews.commit(place, write)).filter((sent) => sent !== undefined);
+    const saving = saveNewRule(where, writes);
+    settlePreviews(saving, previews);
+    return saving;
+  };
+  const saveNewRule = async (where: NewRuleWhere, writes: readonly PropWrite[]): Promise<boolean> => {
     const { embedDocument, region, embedContext, wrapper, bpMedia, firstStyles } = where;
     const fullSelector = where.selector;
     assert(writes.length > 0, 'writeNewRule: a new rule is written with at least one property');
@@ -307,7 +329,14 @@ export function useWriteNewRule(
       setBusyBoth(false);
     }
   };
-  return { selectedRule, ruleFor, rulesSetting, writeNewRule };
+  /** Shows a value on the canvas for a rule no write has made yet: under the finger, or waiting for the page's first tag. */
+  const previewNewRule = (phase: 'live' | 'waiting', where: NewRuleWhere, write: PropWrite): void => {
+    const place = canvasPlaceOf(where, typedPathsRef.current);
+    if (place !== undefined) {
+      newRulePreviews.show(phase, place, write);
+    }
+  };
+  return { previewNewRule, selectedRule, ruleFor, rulesSetting, writeNewRule };
 }
 
 // Create a rule for the pick in the current context.
@@ -329,7 +358,7 @@ export function useCreateRule(
   const { activeSelector } = activeSelectorHook;
   const { currentContext } = styleContextsHook;
   const { selectedEmbedKey } = resolvedHook;
-  const { writeNewRule } = writeNewRuleHook;
+  const { previewNewRule, writeNewRule } = writeNewRuleHook;
 
   // The tag this page's first styles are creating, if they are (model/firstTagLane.ts). One per
   // panel: it outlives renders, and every write the panel makes before the scan shows the tag
@@ -340,6 +369,10 @@ export function useCreateRule(
     // A tag is on its way for this file: this write lands in it, never in a tag of its own.
     if (firstTagLane.holds(getHost().openFilePath)) {
       firstTagLane.join(requested, write);
+      const waiting = laneTarget(requested);
+      if (waiting !== undefined) {
+        previewNewRule('waiting', waiting, write);
+      }
       return 'until-model'; // Written with the tag, later: the panel's model shows it then.
     }
     return createRules([write], requested);
@@ -350,6 +383,7 @@ export function useCreateRule(
   const supersedeFirstTagWrite = (prop: string): void => {
     if (firstTagLane.holds(getHost().openFilePath)) {
       firstTagLane.supersede(activeSelector, prop);
+      newRulePreviews.dropWaiting(prop);
     }
   };
   // A Webflow-breakpoint context with no equivalent embed query yet writes into a
@@ -397,18 +431,73 @@ export function useCreateRule(
       return undefined;
     }
     const selector = plan.kind === 'block' ? requested : `.${plan.className}`;
-    firstTagLane.open({ filePath, requested, selector, knownKeys: documentByKey.keys() });
+    firstTagLane.open({ filePath, requested, selector, addsClass: plan.kind === 'block-and-class', knownKeys: documentByKey.keys() });
     for (const write of writes) {
       firstTagLane.join(requested, write);
     }
     queueMicrotask(() => {
       const first = firstTagLane.takeFirstWrites();
       void writeNewRule({ ...blank, embedContext, wrapper: currentContext.wrapper, bpMedia, selector, firstStyles: plan }, first).then(
-        (landed) => firstTagLane.settle(landed ? 'written' : 'failed'),
-        () => firstTagLane.settle('failed'),
+        (landed) => settleLane(landed ? 'written' : 'failed'),
+        () => settleLane('failed'),
       );
     });
     return 'until-model'; // The tag is written in a later task, with its writes: the model shows them then.
+  };
+  const settleLane = (outcome: 'written' | 'failed'): void => {
+    firstTagLane.settle(outcome);
+    if (outcome === 'failed') {
+      newRulePreviews.dropWaiting(); // What waited for the tag is let go with it.
+    }
+  };
+  // Where a write that waits for the page's first tag will land: in that tag, under the lane's selector.
+  const laneTarget = (requested: string): NewRuleWhere | undefined => {
+    const blank = blankTarget();
+    if (blank === undefined) {
+      return undefined;
+    }
+    const { selector, addsClass } = firstTagLane.ruleOf(requested);
+    const where = { ...blank, embedContext: currentContext.embedAtContext, wrapper: currentContext.wrapper, bpMedia: contextBpMedia(), selector };
+    return addsClass ? { ...where, firstStyles: { kind: 'block-and-class', className: selector.slice(1) } } : where;
+  };
+  // Where createRules would write a rule for `requested` now, with nothing written; undefined where it would write none.
+  const plannedTarget = (requested: string): NewRuleWhere | undefined => {
+    const plan = firstStylesPlan(requested);
+    if (plan.kind === 'refused') {
+      return undefined;
+    }
+    const target = plan.kind === 'normal' || plan.kind === 'class' ? newRuleTarget() : blankTarget();
+    if (target === undefined) {
+      return undefined;
+    }
+    const where = { ...target, embedContext: currentContext.embedAtContext, wrapper: currentContext.wrapper, bpMedia: contextBpMedia() };
+    if (plan.kind === 'normal') {
+      return { ...where, selector: requested };
+    }
+    return { ...where, selector: plan.kind === 'block' ? requested : `.${plan.className}`, firstStyles: plan };
+  };
+  // A drag asks once per frame, and the answer reads every source of the project, so it is kept for as long as
+  // everything it was read from is the same.
+  const plannedRef = useRef<{ readonly from: readonly unknown[]; readonly where: NewRuleWhere | undefined } | undefined>(undefined);
+  // A live write (a drag, typing) where the pick has no rule yet. Only the canvas gets it: the rule, the tag
+  // and the class it may need are one edit, the commit's, so an abandoned drag leaves nothing in the file.
+  const liveCreateRule = (write: PropWrite, selectorOverride?: string): void => {
+    const requested = selectorOverride ?? activeSelector;
+    if (firstTagLane.holds(getHost().openFilePath)) {
+      const waiting = laneTarget(requested);
+      if (waiting !== undefined) {
+        previewNewRule('live', waiting, write);
+      }
+      return;
+    }
+    const from = [requested, documentByKey, model, snapshot, currentContext, selectedEmbedKey, getHost().nodes];
+    const kept = plannedRef.current;
+    const same = kept !== undefined && kept.from.every((entry, index) => entry === from[index]);
+    const where = same ? kept.where : plannedTarget(requested);
+    plannedRef.current = { from, where };
+    if (where !== undefined) {
+      previewNewRule('live', where, write);
+    }
   };
   // Each scan may be the one that shows the new tag: the writes that waited for it then go the
   // ordinary way, which finds the tag (and the rule in it, merging by selector) like any other.
@@ -457,10 +546,15 @@ export function useCreateRule(
   };
   // What a rule that is about to be created does first: nothing, for any project that has a
   // style of its own.
-  const firstStylesPlan = (selector: string): FirstStylesPlan => {
+  const firstStylesPlan = (requested: string): FirstStylesPlan => {
     const host = getHost();
     const tag = snapshot?.tag;
     const elementClasses = snapshot?.classes ?? [];
+    // An undo of the first styles takes the class off the element while its chip stays picked. A rule for
+    // that class would reach nothing, so the element is planned for as what it is again: its bare tag.
+    const node = host.selectedId === undefined ? undefined : findNode(host.nodes, host.selectedId);
+    const classGone = isAutoClassSelector(requested) && node !== undefined && !authoredClassTokens(node).includes(requested.trim().slice(1));
+    const selector = classGone && elementClasses.length === 0 && tag !== undefined ? tag : requested;
     const bareTag = tag !== undefined && selector === tag && elementClasses.length === 0;
     const documents = [...documentByKey.values()];
     // Reading every rule of every source is the one costly step, and only a source made of
@@ -522,7 +616,7 @@ export function useCreateRule(
     }
     return placed;
   };
-  return { createSelectedRule, liveCreateInNestedQuery, supersedeFirstTagWrite };
+  return { createSelectedRule, liveCreateInNestedQuery, liveCreateRule, supersedeFirstTagWrite };
 }
 
 // Scaffold a just-typed query into the embed.

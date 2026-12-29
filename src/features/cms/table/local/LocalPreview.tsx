@@ -2,7 +2,7 @@
 // its thumbnail, a list as chips, a repeater as its count, a group as its
 // values in a line, code highlighted (or "managed" for a role without code).
 import { toArray, toRecord } from '../../../../../shared/core/record';
-import type { WireAssetEntry } from '../../../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../../../shared/ipc/ipcWire';
 import AssetThumb from '../../../../ui/AssetThumb';
 import { assetRelCandidates } from '../../../../ui/assetPath';
 import { CodeInline } from '../../../../ui/CodeBlock';

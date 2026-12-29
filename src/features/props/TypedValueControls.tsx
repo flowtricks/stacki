@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { cmsTransport } from '../../ipc/editorEnvironment';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { useAssetEntries } from '../../ui/AssetField';

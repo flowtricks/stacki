@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { CloseIcon } from '../../ui/Icons';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { PREVIEW_HEIGHT_LIMITS, PREVIEW_WIDTH_LIMITS, parsePreviewHeight, parsePreviewWidth } from './previewViewport';
 
@@ -10,62 +11,86 @@ export interface PreviewSizeControlsProps {
   readonly chosenHeight: number | undefined;
   readonly scale: number;
   readonly onWidth: (width: number) => void;
-  /** A chosen height, or undefined to fill the window again. */
-  readonly onHeight: (height: number | undefined) => void;
+  /** A chosen height, or undefined to fill the window again. Absent where the height is not the person's to choose. */
+  readonly onHeight: ((height: number | undefined) => void) | undefined;
   readonly onFit: () => void;
 }
 
 export function PreviewSizeControls({ width, height, chosenHeight, scale, onWidth, onHeight, onFit }: PreviewSizeControlsProps) {
   const translate = useTranslate();
-  const commitWidth = (draft: string): SizeCommit => {
+  const commitWidth = (draft: string): number | undefined => {
     const value = parsePreviewWidth(draft);
-    if (value === undefined) {
-      return 'refused';
+    if (value !== undefined) {
+      onWidth(value);
     }
-    onWidth(value);
-    return 'taken';
-  };
-  const commitHeight = (draft: string): SizeCommit => {
-    const value = parsePreviewHeight(draft);
-    // An emptied field gives the choice up; any other unusable entry is dropped.
-    if (value === undefined && draft.trim() !== '') {
-      return 'refused';
-    }
-    onHeight(value);
-    // Clearing a height that was never chosen changes nothing, so the field must be put back by hand.
-    return value === undefined ? 'refused' : 'taken';
+    return value;
   };
   return (
     <div className="preview-size-controls">
-      <SizeField
-        value={width}
-        className="preview-width-field"
-        label={translate('preview.size.width')}
-        tooltip={translate('preview.size.widthTip')}
-        hint={translate('preview.size.widthHint', { minimum: PREVIEW_WIDTH_LIMITS.minimum, maximum: PREVIEW_WIDTH_LIMITS.maximum })}
-        commit={commitWidth}
-      />
-      <span aria-hidden="true">×</span>
-      <SizeField
-        value={height}
-        className={`preview-height-field ${chosenHeight === undefined ? 'is-auto' : ''}`}
-        label={translate('preview.size.height')}
-        tooltip={translate('preview.size.heightTip')}
-        hint={translate('preview.size.heightHint', { minimum: PREVIEW_HEIGHT_LIMITS.minimum, maximum: PREVIEW_HEIGHT_LIMITS.maximum })}
-        commit={commitHeight}
-      />
+      {/* Width before height in every language, as the readout on the canvas and screen sizes everywhere are written. */}
+      <span className="preview-size-fields" dir="ltr">
+        <SizeField
+          value={width}
+          className="preview-width-field"
+          label={translate('preview.size.width')}
+          tooltip={translate('preview.size.widthTip')}
+          hint={translate('preview.size.widthHint', { minimum: PREVIEW_WIDTH_LIMITS.minimum, maximum: PREVIEW_WIDTH_LIMITS.maximum })}
+          commit={commitWidth}
+        />
+        {onHeight === undefined ? (
+          <span>px</span> // One number on its own does not read as a size.
+        ) : (
+          <>
+            <span aria-hidden="true">×</span>
+            <HeightField height={height} chosenHeight={chosenHeight} onHeight={onHeight} />
+          </>
+        )}
+      </span>
       <output aria-label={translate('preview.size.scale')} data-tooltip={translate('preview.size.scaleTip')}>
         {Math.round(scale * 100)}%
       </output>
-      <button type="button" data-tooltip={translate('preview.size.fitTip')} onClick={onFit}>
+      <button type="button" className="preview-fit" data-tooltip={translate('preview.size.fitTip')} onClick={onFit}>
         {translate('preview.canvas.fit')}
       </button>
     </div>
   );
 }
 
-/** Whether an edit became the canvas's size; a refused one puts the drawn size back in the field. */
-type SizeCommit = 'taken' | 'refused';
+// The height in use: dimmed while it is the window's own, on a filled chip with a button to give it up once chosen. The
+// height follows the person into every project, so one set long ago has to be seen, and undone, from the bar alone.
+function HeightField({
+  height,
+  chosenHeight,
+  onHeight,
+}: Pick<PreviewSizeControlsProps, 'height' | 'chosenHeight'> & { readonly onHeight: (height: number | undefined) => void }) {
+  const translate = useTranslate();
+  const commit = (draft: string): number | undefined => {
+    const value = parsePreviewHeight(draft);
+    // An emptied field gives the choice up; any other unusable entry is dropped.
+    if (value !== undefined || draft.trim() === '') {
+      onHeight(value);
+    }
+    return value;
+  };
+  const fill = translate('preview.size.heightClear');
+  return (
+    <span className={`preview-height ${chosenHeight === undefined ? 'is-auto' : 'is-chosen'}`}>
+      <SizeField
+        value={height}
+        className="preview-height-field"
+        label={translate('preview.size.height')}
+        tooltip={translate('preview.size.heightTip')}
+        hint={translate('preview.size.heightHint', { minimum: PREVIEW_HEIGHT_LIMITS.minimum, maximum: PREVIEW_HEIGHT_LIMITS.maximum })}
+        commit={commit}
+      />
+      {chosenHeight !== undefined && (
+        <button type="button" className="preview-height-clear" aria-label={fill} data-tooltip={fill} onClick={() => onHeight(undefined)}>
+          <CloseIcon size={10} />
+        </button>
+      )}
+    </span>
+  );
+}
 
 interface SizeFieldProps {
   readonly value: number;
@@ -73,7 +98,8 @@ interface SizeFieldProps {
   readonly label: string;
   readonly tooltip: string;
   readonly hint: string;
-  readonly commit: (draft: string) => SizeCommit;
+  /** Applies an edit and answers the size it asked for; undefined for none, and the field shows the drawn size again. */
+  readonly commit: (draft: string) => number | undefined;
 }
 
 function SizeField({ value, className, label, tooltip, hint, commit }: SizeFieldProps) {
@@ -91,9 +117,8 @@ function SizeField({ value, className, label, tooltip, hint, commit }: SizeField
       return;
     }
     edited.current = false;
-    if (commit(draft) === 'refused') {
-      revert();
-    }
+    // Always written back: an entry equal to the drawn size (`0900` for 900) changes no value to redraw the field with.
+    setDraft(String(Math.round(commit(draft) ?? value)));
   };
   return (
     <label className={className} data-tooltip={tooltip}>
@@ -118,7 +143,6 @@ function SizeField({ value, className, label, tooltip, hint, commit }: SizeField
         }}
         aria-description={hint}
       />
-      <span>px</span>
     </label>
   );
 }

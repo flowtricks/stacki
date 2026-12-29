@@ -112,10 +112,20 @@ async function mount({ source, editable = true, failWrite = false, stylesheets =
   const file = { source };
   const writes = [];
   let listed = false;
+  const project = { stylesheets };
+  const listeners = new Set();
+  // The project's stylesheets are now `next`, announced as Desktop announces it.
+  const changeStylesheets = (next) => {
+    project.stylesheets = next;
+    [...listeners].forEach((listener) => listener({}));
+  };
   dom.window.avb = {
-    // The editor's variable chips subscribe to stylesheet changes; nothing changes here.
-    onCssChanged: () => () => undefined,
-    listStyleFiles: async () => ((listed = true), { files: stylesheets.map((rel) => ({ rel, name: rel.split('/').pop(), path: `/p/${rel}`, size: 10 })) }),
+    // The stylesheet list follows this, as do the editor's variable chips.
+    onCssChanged: (callback) => (listeners.add(callback), () => listeners.delete(callback)),
+    listStyleFiles: async () => (
+      (listed = true),
+      { files: project.stylesheets.map((rel) => ({ rel, name: rel.split('/').pop(), path: `/p/${rel}`, size: 10 })) }
+    ),
     projectMetadata: async () => ({ ok: true, value: { source: file.source } }),
     writeProjectMetadata: async (input) => {
       if (failWrite) {
@@ -138,7 +148,7 @@ async function mount({ source, editable = true, failWrite = false, stylesheets =
     until: (ready) => ready,
   });
   await drain();
-  return { container, writes, file, unmount: () => (root.unmount(), container.remove()) };
+  return { container, writes, file, changeStylesheets, unmount: () => (root.unmount(), container.remove()) };
 }
 
 // The scope's section, its CodeMirror view, and what it holds.
@@ -408,4 +418,28 @@ test('a long list is searchable: substring, any case, accents ignored, and an em
     [],
   );
   assert.ok(document.querySelector('.dd-empty'), 'No matches');
+});
+
+test('an open dropdown follows the project: a new stylesheet appears, a chosen one that exists stays, a renamed one goes', async (context) => {
+  const chosen = { use: 'file', file: 'src/styles/global.css', tag: PAGE_TAG };
+  const view = await mount({
+    source: JSON.stringify({ version: 1, keep: [], newStyleLocations: { version: 1, page: chosen, component: { use: 'tag', tag: PAGE_TAG } } }),
+    stylesheets: ['src/styles/global.css'],
+  });
+  context.after(view.unmount);
+  const trigger = sectionOf(view.container, 'page').querySelector('.dd-trigger');
+  trigger.click();
+  await openRows();
+  const rows = () => [...document.querySelectorAll('.dd-option')].map((option) => option.textContent.trim());
+  const shows = (expected) => waitFor({ what: `the rows ${expected.join(', ')}`, read: () => rows().join(), until: (shown) => shown === expected.join() });
+  const highlighted = () => document.querySelector('.dd-option.highlight')?.textContent.trim();
+  assert.equal(highlighted(), 'src/styles/global.css');
+  view.changeStylesheets(['src/styles/a-new.css', 'src/styles/global.css']);
+  await shows(['Create a style tag', 'src/styles/a-new.css', 'src/styles/global.css']);
+  await waitFor({ what: 'the highlight on its row', read: highlighted, until: (row) => row === 'src/styles/global.css' });
+  view.changeStylesheets(['src/styles/global.css', 'src/styles/renamed.css']);
+  await shows(['Create a style tag', 'src/styles/global.css', 'src/styles/renamed.css']);
+  assert.equal(trigger.textContent, 'src/styles/global.css');
+  assert.equal(toastMessages(), '', 'nothing is said to be missing');
+  assert.deepEqual(view.writes, [], 'and nothing is written');
 });

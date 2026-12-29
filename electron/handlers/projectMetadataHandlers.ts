@@ -46,8 +46,10 @@ export function registerProjectMetadataHandlers(host: Pick<MainHost, 'ipcMain' |
     const file = canvasPath(project, input.canvas.file);
     const directory = path.dirname(file);
     fs.mkdirSync(directory, { recursive: true });
-    sweepRetiredCanvases(directory);
-    if (fs.readdirSync(directory).length >= 64) {
+    const retired = sweepRetiredCanvases(directory);
+    // The pages kept only because they closed a moment ago are not open, so looking through many components in a row
+    // is never refused.
+    if (fs.readdirSync(directory).length - retired >= 64) {
       throw new Error('Too many defaults previews. Close an existing preview first.');
     }
     createProjectText(file, input.canvas.source);
@@ -66,8 +68,10 @@ export function registerProjectMetadataHandlers(host: Pick<MainHost, 'ipcMain' |
 // while the next one loads) or a reload the dev server sends for it then asked for a file that was gone: Vite's
 // "Failed to load url /.stacki/canvas/….astro" error page, over the page the person had just returned to. An empty page
 // in its place renders nothing. A canvas opened from another one keeps the old frame on show until the new page is ready
-// (PreviewFrame.tsx), so a page retired a moment ago stays: only one retired longer than RETIRED_CANVAS_KEEP_MS is deleted.
+// (PreviewFrame.tsx), so a page retired a moment ago stays: only one retired longer than RETIRED_CANVAS_KEEP_MS is deleted,
+// or one with RETIRED_CANVASES_KEPT_MAX newer ones, which no frame still shows either.
 export const RETIRED_CANVAS_KEEP_MS = 60_000;
+export const RETIRED_CANVASES_KEPT_MAX = 16;
 export const RETIRED_CANVAS_SOURCE =
   '---\n// Retired by Stacki: this canvas closed. Removed when the next canvas opens.\n---\n<html><head><meta charset="utf-8" /></head><body></body></html>\n';
 
@@ -79,18 +83,24 @@ function retireCanvas(file: string): void {
   assert(fs.readFileSync(file, 'utf8') === RETIRED_CANVAS_SOURCE, 'A retired canvas holds the empty page');
 }
 
-// Deletes the pages retired a while ago: only files that hold exactly the empty page, so a canvas still open is kept.
-function sweepRetiredCanvases(directory: string): void {
+// Deletes the pages retired a while ago, and says how many retired ones it kept: only files that hold exactly the empty
+// page, so a canvas still open is kept.
+function sweepRetiredCanvases(directory: string): number {
   const entries = fs.readdirSync(directory).filter((name) => /^[a-f0-9-]{36}\.astro$/.test(name));
   assert(entries.length <= 1_024, 'The canvas folder holds a bounded number of pages');
-  for (const name of entries) {
-    const file = path.join(directory, name);
-    const stat = fs.lstatSync(file);
-    const settled = Date.now() - stat.mtimeMs > RETIRED_CANVAS_KEEP_MS;
-    if (settled && stat.isFile() && fs.readFileSync(file, 'utf8') === RETIRED_CANVAS_SOURCE) {
+  const retired = entries
+    .map((name) => ({ file: path.join(directory, name), stat: fs.lstatSync(path.join(directory, name)) }))
+    .filter(({ file, stat }) => stat.isFile() && fs.readFileSync(file, 'utf8') === RETIRED_CANVAS_SOURCE)
+    .sort((first, second) => second.stat.mtimeMs - first.stat.mtimeMs);
+  let kept = 0;
+  for (const { file, stat } of retired) {
+    if (kept < RETIRED_CANVASES_KEPT_MAX && Date.now() - stat.mtimeMs <= RETIRED_CANVAS_KEEP_MS) {
+      kept += 1;
+    } else {
       fs.rmSync(file, { force: true });
     }
   }
+  return kept;
 }
 
 function canvasPath(root: string, relative: string): string {

@@ -164,6 +164,7 @@ export function runScripts(added: readonly ScriptInfo[]): void {
     }
     loadedScripts.add(source);
     const element = document.createElement('script');
+    element.addEventListener('load', settleViteStyles, { once: true });
     // Preserve loading semantics such as integrity, crossorigin and nonce.
     // Dynamic classic scripts default to async; source scripts without that
     // attribute must instead execute in insertion order.
@@ -187,6 +188,11 @@ export function runScripts(added: readonly ScriptInfo[]): void {
 // switched back.
 const loadedStyles = new Set<string>();
 export function noteStyles(page: Document): void {
+  // The styles the page arrived with are the ones Vite's client adopted as it started.
+  for (const style of Array.from(document.querySelectorAll('style[data-vite-dev-id]'))) {
+    viteStyles.set(style.getAttribute('data-vite-dev-id') ?? '', style);
+  }
+  noteServedTexts(devStyleTexts(page));
   const list = page.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
     const script = list[i];
@@ -200,6 +206,10 @@ export function noteStyles(page: Document): void {
   }
 }
 export function loadStyles(page: Document): void {
+  servedStyles = new Set(devStyleTexts(page).keys());
+  for (const id of servedStyles) {
+    everServedStyles.add(id);
+  }
   const list = page.getElementsByTagName('script');
   for (let i = 0; i < list.length; i++) {
     const script = list[i];
@@ -213,9 +223,60 @@ export function loadStyles(page: Document): void {
     loadedStyles.add(source);
     const element = document.createElement('script');
     element.type = 'module';
+    element.addEventListener('load', settleViteStyles, { once: true });
     element.src = source;
     document.head.appendChild(element);
   }
+}
+
+// One stylesheet, once, where the server renders it.
+//
+// The server inlines a component's CSS in <head>, in cascade order, and the patch puts it there. The module
+// loaded above for the same stylesheet then makes Vite add its own copy at the END of <head>: Vite adopts
+// inline styles only when its client starts, never one a patch brings. Twice at the end is a different cascade
+// from the finished page (a component's rules beat ones written to override them, until a reload), and the
+// second copy stayed after the component was removed. Vite's copy is the one it swaps on an edit, so that one
+// is kept, in the server's place. A script's load event fires in the task that ran the module, so no frame
+// shows the wrong order. A copy whose component left while its module loaded goes too.
+let servedStyles: ReadonlySet<string> = new Set();
+const everServedStyles = new Set<string>();
+export function settleViteStyles(): void {
+  const placed = new Map<string, Element>();
+  for (const style of Array.from(document.querySelectorAll('style[data-vite-dev-id]'))) {
+    const id = style.getAttribute('data-vite-dev-id') ?? '';
+    if (!everServedStyles.has(id)) {
+      continue; // The server never inlines it: Vite's copy is the only one, and stays.
+    }
+    const first = placed.get(id);
+    if (first !== undefined) {
+      first.replaceWith(style);
+      placed.set(id, style);
+      viteStyles.set(id, style);
+    } else if (servedStyles.has(id)) {
+      placed.set(id, style);
+    } else {
+      viteStyles.set(id, style);
+      style.remove();
+    }
+  }
+}
+
+// The element Vite holds for each stylesheet, by id: what its hot swap writes into, on the page or not. A module
+// runs once, so when a component is removed and added again Vite never makes another: the patch brings the server's
+// copy, and an edit went on into the detached one. The canvas then kept the old look of every sheet only the hot
+// swap brings (CSS reached through an `@import`, see refreshDevStyles). So Vite's own element goes back in the
+// place of the copy.
+const viteStyles = new Map<string, Element>();
+function restoreViteStyles(): ReadonlySet<Element> {
+  const restored = new Set<Element>();
+  for (const style of Array.from(document.querySelectorAll('style[data-vite-dev-id]'))) {
+    const held = viteStyles.get(style.getAttribute('data-vite-dev-id') ?? '');
+    if (held !== undefined && !held.isConnected) {
+      style.replaceWith(held);
+      restored.add(held);
+    }
+  }
+  return restored;
 }
 
 // Vite swaps a dev stylesheet itself only when the browser imported its
@@ -235,6 +296,7 @@ export function loadStyles(page: Document): void {
 export function refreshDevStyles(previous: Document, next: Document): void {
   const before = devStyleTexts(previous);
   const fresh = devStyleTexts(next);
+  const restored = restoreViteStyles();
   const live = document.querySelectorAll('style[data-vite-dev-id]');
   for (let i = 0; i < live.length; i++) {
     const style = live[i];
@@ -243,12 +305,23 @@ export function refreshDevStyles(previous: Document, next: Document): void {
     if (style === undefined || text === undefined) {
       continue; // Not in this rendering: Vite's own, or a component that left.
     }
-    if (before.get(id) === text) {
+    // One put back compares with what the server last gave it: Vite's element was swapped meanwhile.
+    const served = restored.has(style) ? lastServedTexts.get(id) : before.get(id);
+    if (served === text) {
       continue; // The server did not change it: the live text is Vite's to keep.
     }
     if (style.textContent !== text) {
       style.textContent = text;
     }
+  }
+  noteServedTexts(fresh);
+}
+
+// The newest text the server gave each stylesheet, kept while its component is off the page.
+const lastServedTexts = new Map<string, string>();
+function noteServedTexts(texts: ReadonlyMap<string, string>): void {
+  for (const [id, text] of texts) {
+    lastServedTexts.set(id, text);
   }
 }
 

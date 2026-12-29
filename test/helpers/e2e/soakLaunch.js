@@ -55,8 +55,14 @@ function soakUnavailableReason() {
   return undefined;
 }
 
-function copySite(target) {
+// `siteDirectory` is a site of the caller's own (its src/, config and package.json) in place of the soak site;
+// the installed packages are the soak site's either way.
+function copySite(target, siteDirectory) {
   fs.mkdirSync(target, { recursive: true });
+  if (siteDirectory !== undefined) {
+    fs.cpSync(siteDirectory, target, { recursive: true });
+    return;
+  }
   for (const entry of fs.readdirSync(SITE_SOURCE)) {
     if (SITE_COPY_SKIP.has(entry)) {
       continue;
@@ -173,9 +179,10 @@ async function startRendererServer(root, runDirectory, { preTransformRequests })
  * pids of any process of the run that would not stop (none, unless something is badly wrong).
  * However the run ends (an error, SIGINT, SIGTERM, an uncaught exception), its processes are
  * stopped and its directory removed (soakProcesses.js has the layers that cover a SIGKILL).
+ * `siteDirectory` opens a site other than the soak one (a starter project, say).
  * `scrollbars: 'classic'` draws classic scrollbars whatever the computer is set to (classicScrollbars.js).
  */
-async function runSoak({ scenarioModule, options, keepDirectory, scrollbars = 'as-set' }) {
+async function runSoak({ scenarioModule, options, keepDirectory, scrollbars = 'as-set', siteDirectory }) {
   const reaped = await reapStaleSoakServers();
   if (reaped.length > 0) {
     console.log(`# reaped ${reaped.length} soak process(es) left by earlier runs: ${reaped.join(', ')}`);
@@ -212,7 +219,7 @@ async function runSoak({ scenarioModule, options, keepDirectory, scrollbars = 'a
     const project = path.join(directory, 'project');
     const userData = path.join(directory, 'user-data');
     fs.mkdirSync(userData, { recursive: true });
-    copySite(project);
+    copySite(project, siteDirectory);
     cloneModules(project);
     const rendererRoot = options.rendererRevision ? exportRendererTree(options.rendererRevision, path.join(directory, 'renderer-tree')) : ROOT;
     renderer = await startRendererServer(rendererRoot, directory, { preTransformRequests: true });

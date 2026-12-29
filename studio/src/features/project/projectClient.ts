@@ -44,6 +44,8 @@ export interface Project {
   readonly pageMetadata?: readonly ScanPage[];
   readonly collections: string[];
   readonly assets: string[];
+  /** Whether the project's Astro turns an imported SVG file into a component; absent from an older server, and when it does not. */
+  readonly svgComponents?: true;
   readonly components: Component[];
   readonly classes: string[];
   /** What the style panel writes lengths in (the same scan Desktop runs). Absent → px. */
@@ -171,6 +173,7 @@ export function parseProject(input: unknown): Project {
     pageMetadata: parseScanPages(data['pageMetadata'] ?? []),
     collections: strings(data['collections']),
     assets: strings(data['assets']),
+    ...(data['svgComponents'] === true ? { svgComponents: true as const } : {}),
     classes: strings(data['classes']),
     components,
     ...(data['lengthUnit'] === undefined ? {} : { lengthUnit: parseLengthUnit(data['lengthUnit']) }),

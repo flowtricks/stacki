@@ -45,7 +45,7 @@ function fakeHost(options: FakeOptions = {}) {
   const userData = temporary('user');
   const bin = temporary('bin');
   for (const name of ['claude', 'codex']) {
-    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${name}.cmd` : name), '#!/bin/sh\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${name}.exe` : name), '#!/bin/sh\n', { mode: 0o755 });
   }
   const store = new ChatStore(path.join(userData, 'ai'));
   const pushes: ChatEvent[] = [];

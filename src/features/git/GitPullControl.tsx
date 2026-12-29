@@ -1,7 +1,7 @@
 import { translateReference } from '../../lib/i18n/translateErrorText';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
-import type { WireGitInfo } from '../../../shared/ipc/ipcResults';
+import type { WireGitInfo } from '../../../shared/ipc/ipcWire';
 import type { GitIncomingState } from './useGitIncoming';
 import { PullIcon } from '../../ui/PullIcon';
 import { GitHubIcon } from '../../ui/Icons';

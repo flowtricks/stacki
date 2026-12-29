@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} bestaat al.',
   'palette.create.hint': '{label} wordt {tag}, opgeslagen als {file}',
   'palette.create.name': 'Naam',
+  'palette.create.styles.all': 'Alles selecteren',
   'palette.create.styles.alsoUsed': 'Ook elders gebruikt',
   'palette.create.styles.checkAria': 'De stijlen van .{name} verplaatsen',
   'palette.create.styles.failed': 'De stijlen konden niet worden gelezen, dus er wordt niets verplaatst.',

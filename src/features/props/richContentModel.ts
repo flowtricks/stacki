@@ -1,6 +1,6 @@
 // Inline serialization preserves expression spelling and harmless markup while
 // bounding source/DOM traversal. DOM reads produce fresh nodes without source IDs.
-import { BIND_PATH_RE } from '../../editor/bindings';
+import { GUARDED_PATH_RE } from '../../editor/bindings';
 import type { Attr } from '../../../shared/page/pageNode';
 import { assert } from '../../../shared/core/assert';
 import { textValueCanonical } from '../../../shared/page/htmlText';
@@ -87,7 +87,7 @@ export function isChippable(inner: string | undefined) {
   if (/^(true|false|null|undefined)$/.test(text) || /^[-+]?(\d+\.?\d*|\.\d+)$/.test(text)) {
     return false;
   }
-  return BIND_PATH_RE.test(text);
+  return GUARDED_PATH_RE.test(text);
 }
 
 export function nodesToHtml(nodes: readonly InlineNode[] | undefined, chippable: (text: string) => boolean = isChippable): string {

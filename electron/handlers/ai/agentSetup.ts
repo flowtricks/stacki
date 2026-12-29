@@ -19,8 +19,9 @@
 //   can tell (the keychain holds it), so the session's own answer decides. Sign in: `agy acp --login`, which prints
 //   Google's page and asks for the code to be pasted back. Sign out: only from its own screen (`/logout`).
 // - OpenCode. Install: `npm install --global --prefix ~/.local @opencode/cli` (as Codex; its own installer puts it in
-//   ~/.opencode/bin, which lib/shellEnvironment.ts also searches). Status: `opencode auth list --format json`, the
-//   providers it holds a credential for (names and kinds, never a secret); none is signed out. Sign in: `opencode auth
+//   ~/.opencode/bin, which lib/shellEnvironment.ts also searches). Status: `opencode auth list --format json
+//   --standalone`, the providers it holds a credential for (names and kinds, never a secret); none is ready too, for its
+//   free models. Why `--standalone`: OPENCODE_STATUS_ARGS. Sign in: `opencode auth
 //   login` asks which provider and may ask for that provider's key, which only OpenCode's own prompt may take, so it
 //   runs in Stacki's visible terminal (agentIds.ts, `signInPlace`) and the card's "Check again" reads the status anew.
 //   Sign out: per provider, from its own prompt (`opencode auth logout`), so the account menu offers none.
@@ -57,7 +58,7 @@
 //
 // Bounds: one setup process per agent at a time; output kept to SETUP_LIMITS.outputCharsMax per
 // stream; install, sign-in and each status check end after their timeout; a failed check is retried
-// at most STATUS_RETRY_DELAYS_MS.length times.
+// at most STATUS_RETRY_DELAYS_MS.length times; a status that starts a server runs one at a time per agent.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -70,8 +71,17 @@ import { NO_KEY_SOURCE, SAVED_KEY_SOURCE, type ClaudeBillingSignal } from '../..
 import { AGENTS, AGENT_IDS, type AgentId } from '../../../shared/properties/ai/agentIds';
 import { findCli, type CliFileSystem } from './agentRegistry';
 import { CLAUDE_API_KEY_VARIABLE, claudeSettingsArguments, claudeSubscriptionEnvironment, type ClaudeBilling } from '../../lib/claudeSubscriptionOnly';
-import { describeAttempt, realFileSystem, resolveWindowsCommand, type CommandFileSystem, type CommandLine, type ResolvedCommand } from './windowsCommand';
+import {
+  describeAttempt,
+  realFileSystem,
+  resolveWindowsCommand,
+  runnableCli,
+  type CommandFileSystem,
+  type CommandLine,
+  type ResolvedCommand,
+} from './windowsCommand';
 import { described } from './aiMessages';
+import { stopProcessTree } from '../../lib/nodeTools';
 import { readSignInLink, SIGN_IN_LINK_LIMITS, type SignInLinkReading, type SignInPrinting } from './signInLink';
 import {
   acpSignInRequests,
@@ -131,6 +141,12 @@ export const SETUP_LIMITS = {
   signInLinkQuietMs: 3_000,
   statusMsMax: 20_000,
   /**
+   * The wait for a status that starts a server of its own (OpenCode). Why longer: the server is started from nothing
+   * at every check and ends with it, so a slow computer never finds it running on the next try. OpenCode itself gives
+   * its private server this long to be ready (services/standalone.ts, v2.6.7).
+   */
+  serverStatusMsMax: 60_000,
+  /**
    * The token check's own wait. Why longer than a status: for a token, Claude Code 2.1.332 calls Anthropic before it
    * answers, and with the network refusing every try it took 18 s (0.1 s when the service answers).
    */
@@ -153,8 +169,16 @@ export type SetupCommand = CommandLine;
 
 /** How an agent's sign-in is learned. */
 export type StatusSource =
-  /** A status command, and the reader of what it printed when it ran to its end. */
-  | { readonly kind: 'command'; readonly args: readonly string[]; readonly read: (printed: StatusOutput) => StatusReading }
+  /**
+   * A status command, and the reader of what it printed when it ran to its end. `starts`: a `server` of its own, which
+   * is slow and heavy, so one runs at a time, or `nothing` besides itself.
+   */
+  | {
+      readonly kind: 'command';
+      readonly args: readonly string[];
+      readonly starts: 'nothing' | 'server';
+      readonly read: (printed: StatusOutput) => StatusReading;
+    }
   /** No status command: the disk and the environment (localSignIn.ts), then what the agent's sessions said. */
   | { readonly kind: 'local'; readonly read: (place: SignInPlace) => LocalSignInReading };
 
@@ -205,13 +229,23 @@ export type StatusReading =
   | { readonly kind: 'token' }
   | { readonly kind: 'unreadable' };
 
+/**
+ * OpenCode's status, asked of a private server (`--standalone`) that ends with the command. Why: without it the command
+ * starts OpenCode's shared background service when none runs, which by design outlives its caller, so it and the
+ * person's MCP servers stayed after Stacki closed (issue 177). The chat's `opencode acp` has a private server too, so
+ * both read the same sign-ins. The flag stands after `list`: up to 2.1.4 it belonged to that command, and since 2.2.0 it
+ * is taken anywhere. Every OpenCode that knows `--format json` (2.0.0 on) knows it, so a refusal is never tried again
+ * without it: OpenCode 1 refuses both, starts no service, and reads as "couldn't check".
+ */
+const OPENCODE_STATUS_ARGS: readonly string[] = ['auth', 'list', '--format', 'json', '--standalone'];
+
 export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
   claude: {
     install: (_home, platform) =>
       platform === 'win32'
         ? { command: 'powershell.exe', args: ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://claude.ai/install.ps1 | iex'] }
         : { command: '/bin/bash', args: ['-c', 'curl -fsSL https://claude.ai/install.sh | bash'] },
-    status: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'status'], read: readClaudeStatus },
+    status: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'status'], starts: 'nothing', read: readClaudeStatus },
     signIn: { kind: 'terminal', args: [...claudeSettingsArguments(), 'auth', 'login', '--claudeai'] },
     signOut: { kind: 'command', args: [...claudeSettingsArguments(), 'auth', 'logout'] },
     update: [...claudeSettingsArguments({ disableAllHooks: true }), 'update'],
@@ -222,7 +256,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
       platform === 'win32'
         ? { command: 'npm.cmd', args: ['install', '--global', '@openai/codex'] }
         : { command: 'npm', args: ['install', '--global', '--prefix', path.join(home, '.local'), '@openai/codex'] },
-    status: { kind: 'command', args: ['login', 'status'], read: readCodexStatus },
+    status: { kind: 'command', args: ['login', 'status'], starts: 'nothing', read: readCodexStatus },
     signIn: { kind: 'terminal', args: ['login'] },
     signOut: { kind: 'command', args: ['logout'] },
     update: undefined,
@@ -256,7 +290,7 @@ export const AGENT_SETUP: Readonly<Record<AgentId, AgentSetupCommands>> = {
       platform === 'win32'
         ? { command: 'npm.cmd', args: ['install', '--global', '@opencode/cli'] }
         : { command: 'npm', args: ['install', '--global', '--prefix', path.join(home, '.local'), '@opencode/cli'] },
-    status: { kind: 'command', args: ['auth', 'list', '--format', 'json'], read: readOpenCodeStatus },
+    status: { kind: 'command', args: OPENCODE_STATUS_ARGS, starts: 'server', read: readOpenCodeStatus },
     signIn: { kind: 'own-terminal' },
     signOut: { kind: 'none' },
     update: undefined,
@@ -273,6 +307,12 @@ export interface SetupProcess {
   readonly write: (text: string) => void;
   readonly kill: () => void;
 }
+
+/**
+ * What stopping a piped command ends: the command alone, or everything it started. A sign-in that opens the browser
+ * itself must be `process`: on Windows that browser can be the command's own child, and it is the person's.
+ */
+export type StopReach = 'process' | 'tree';
 
 export interface SetupDeps {
   readonly environment: () => Readonly<Record<string, string | undefined>>;
@@ -312,7 +352,7 @@ export interface SetupDeps {
   readonly publish: (state: SetupState) => void;
   /** One line for the main-process log; the text is already redacted. */
   readonly log?: (line: string) => void;
-  readonly spawnPipe?: (command: SetupCommand, environment: Readonly<Record<string, string | undefined>>) => SetupProcess;
+  readonly spawnPipe?: (command: SetupCommand, environment: Readonly<Record<string, string | undefined>>, reach: StopReach) => SetupProcess;
   readonly spawnTerminal?: (command: SetupCommand, environment: Readonly<Record<string, string | undefined>>) => Promise<SetupProcess>;
   readonly home?: string;
   readonly platform?: NodeJS.Platform;
@@ -363,6 +403,8 @@ export class AgentSetup {
   private readonly extraUsage = new Map<AgentId, { readonly resetsAtSeconds: number | undefined }>();
   /** The update running for an agent, at most one each. */
   private readonly updates = new Map<AgentId, Promise<SetupState>>();
+  /** The status command under way that has a server of its own, at most one per agent, and the process to stop on quit. */
+  private readonly serverRuns = new Map<AgentId, { readonly run: Promise<CollectedRun>; readonly process: SetupProcess | undefined }>();
   /** The check a permit is waiting for, so sessions starting together share one status process. */
   private readonly permits = new Map<AgentId, Promise<SessionPermit>>();
 
@@ -371,7 +413,7 @@ export class AgentSetup {
   async act(agent: AgentId, action: SetupAction): Promise<SetupState> {
     switch (action.kind) {
       case 'detect':
-        return this.running.has(agent) ? this.state(agent) : this.detect(agent);
+        return this.running.has(agent) ? this.state(agent) : (this.serverCheck(agent) ?? this.detect(agent));
       case 'install':
         return this.install(agent);
       case 'signIn':
@@ -509,6 +551,10 @@ export class AgentSetup {
       this.stop(agent);
     }
     assert(this.running.size === 0, 'AgentSetup.stopAll: nothing is left running');
+    // Its answer is out of date already. Its record goes when the process has ended, so a new check waits for that.
+    for (const { process } of this.serverRuns.values()) {
+      process?.kill();
+    }
   }
 
   private state(agent: AgentId): SetupState {
@@ -536,7 +582,19 @@ export class AgentSetup {
       environment: this.deps.environment(),
       platform: this.deps.cliPlatform ?? this.deps.platform ?? process.platform,
       ...this.cliFileSystem(),
+      ...(this.deps.fileSystem === undefined ? {} : { commandFileSystem: this.deps.fileSystem }),
     });
+  }
+
+  /** Whether Windows has a program to start behind the CLI's shim (windowsCommand.ts); always true elsewhere. */
+  private startable(cli: string): boolean {
+    const runnable = runnableCli(cli, {
+      platform: this.deps.cliPlatform ?? this.deps.platform ?? process.platform,
+      environment: this.deps.environment(),
+      home: this.deps.home ?? os.homedir(),
+      fileSystem: this.deps.fileSystem ?? realFileSystem(fs),
+    });
+    return runnable !== undefined;
   }
 
   /** Forgets any pending retry, and makes every check already under way out of date. */
@@ -559,10 +617,26 @@ export class AgentSetup {
     return result;
   }
 
+  /** The check under way when its command has a server of its own: opening chats in a row shares it instead of starting more. */
+  private serverCheck(agent: AgentId): Promise<SetupState> | undefined {
+    const latest = this.checks.get(agent);
+    return this.serverRuns.has(agent) && latest?.revision === this.revisions.get(agent) ? latest?.result : undefined;
+  }
+
   private async check(agent: AgentId, revision: number, retried: number): Promise<SetupState> {
     const cli = this.cli(agent);
     if (cli === undefined) {
       return this.set({ agent, step: 'missing' });
+    }
+    if (!this.startable(cli)) {
+      // Asked anything, it would only fail to start, which reads as "the sign-in could not be checked" and mends nothing.
+      return this.set({
+        agent,
+        step: 'failed',
+        during: 'start',
+        ...described('ai.error.cliIncomplete', { agent: AGENTS[agent].label }),
+        details: this.attemptDetails(cli, ''),
+      });
     }
     if (agent === 'claude' && this.billing() === 'api-key') {
       // The person's key is the sign-in: there is no account to ask the CLI about, and no process to start for it.
@@ -576,8 +650,14 @@ export class AgentSetup {
       }
       return this.set(this.localState(agent, source.read(this.signInPlace(environment))));
     }
-    const timeoutMs = this.deps.statusTimeoutMs ?? SETUP_LIMITS.statusMsMax;
-    const run = await this.collect(agent, { command: cli, args: source.args }, { timeoutMs, environment });
+    if (source.starts === 'server') {
+      // One server at a time: an overtaken check ends first, and of those waiting only the newest goes on.
+      await this.serverRuns.get(agent)?.run;
+      if (this.revisions.get(agent) !== revision) {
+        return this.newerAnswer(agent, revision); // Overtaken, or the app is quitting: no server is started.
+      }
+    }
+    const run = await this.runStatus(agent, { command: cli, args: source.args }, source.starts, environment);
     if (this.revisions.get(agent) !== revision) {
       return this.newerAnswer(agent, revision);
     }
@@ -608,6 +688,25 @@ export class AgentSetup {
         return exhaustive;
       }
     }
+  }
+
+  private runStatus(
+    agent: AgentId,
+    command: SetupCommand,
+    starts: 'nothing' | 'server',
+    environment: Readonly<Record<string, string | undefined>>,
+  ): Promise<CollectedRun> {
+    if (starts === 'nothing') {
+      return this.collect(agent, command, { timeoutMs: this.deps.statusTimeoutMs ?? SETUP_LIMITS.statusMsMax, environment });
+    }
+    assert(!this.serverRuns.has(agent), 'runStatus: one status server at a time');
+    const timeoutMs = this.deps.statusTimeoutMs ?? SETUP_LIMITS.serverStatusMsMax;
+    let process: SetupProcess | undefined;
+    const run = this.collect(agent, command, { timeoutMs, environment }, (started) => {
+      process = started;
+    }).finally(() => this.serverRuns.delete(agent));
+    this.serverRuns.set(agent, { run, process });
+    return run;
   }
 
   /**
@@ -646,11 +745,11 @@ export class AgentSetup {
     if (!resolved.ok) {
       return Promise.resolve({ kind: 'unreadable' });
     }
-    const spawnPipe = this.deps.spawnPipe ?? spawnPipeProcess;
+    const start = this.deps.spawnPipe ?? spawnPipe;
     return new Promise((resolve) => {
       let child: SetupProcess;
       try {
-        child = spawnPipe(resolved.value.command, { ...environment, ...resolved.value.environment });
+        child = start(resolved.value.command, { ...environment, ...resolved.value.environment }, 'tree');
       } catch {
         resolve({ kind: 'unreadable' });
         return;
@@ -751,16 +850,17 @@ export class AgentSetup {
     if (cli === undefined) {
       return this.set({ agent, step: 'missing' });
     }
+    const route = AGENT_SETUP[agent].signIn;
+    if (route.kind === 'own-terminal') {
+      // The person signs in in the terminal; pressing "Check again" asks the CLI where it stands now.
+      // Before any wait, so that a quit in between has a check to call off.
+      assert(AGENTS[agent].signInPlace === 'terminal', 'signIn: an own-terminal sign-in is the terminal one the card offers');
+      return this.running.has(agent) ? this.state(agent) : this.detect(agent);
+    }
     const environment = await this.agentEnvironment(agent);
     // Checked after the wait, so two presses cannot start two sign-ins.
     if (this.running.has(agent)) {
       return this.state(agent);
-    }
-    const route = AGENT_SETUP[agent].signIn;
-    if (route.kind === 'own-terminal') {
-      // The person signs in in the terminal; pressing "Check again" asks the CLI where it stands now.
-      assert(AGENTS[agent].signInPlace === 'terminal', 'signIn: an own-terminal sign-in is the terminal one the card offers');
-      return this.detect(agent);
     }
     if (route.kind === 'acp') {
       return this.signInThroughAcp(agent, cli, route, environment);
@@ -1001,7 +1101,7 @@ export class AgentSetup {
     }
     let process: SetupProcess;
     try {
-      process = (this.deps.spawnPipe ?? spawnPipeProcess)(resolved.value.command, { ...environment, ...resolved.value.environment });
+      process = (this.deps.spawnPipe ?? spawnPipe)(resolved.value.command, { ...environment, ...resolved.value.environment }, 'process');
     } catch (error: unknown) {
       return this.set({
         agent,
@@ -1126,13 +1226,14 @@ export class AgentSetup {
     assert(!this.running.has(agent), 'AgentSetup.stop: the process is let go');
   }
 
-  /** Runs a command to its end through a pipe, its output bounded; never rejects. */
+  /** Runs a command to its end through a pipe, its output bounded; never rejects. `started` gets the process at once. */
   private collect(
     agent: AgentId,
     command: SetupCommand,
     options: { readonly timeoutMs: number; readonly environment: Readonly<Record<string, string | undefined>> },
+    started: (process: SetupProcess) => void = () => undefined,
   ): Promise<CollectedRun> {
-    const spawnPipe = this.deps.spawnPipe ?? spawnPipeProcess;
+    const start = this.deps.spawnPipe ?? spawnPipe;
     return new Promise((resolve) => {
       let output = '';
       let stdout = '';
@@ -1146,11 +1247,12 @@ export class AgentSetup {
       }
       const attempt = resolved.value.description;
       try {
-        process = spawnPipe(resolved.value.command, { ...options.environment, ...resolved.value.environment });
+        process = start(resolved.value.command, { ...options.environment, ...resolved.value.environment }, 'tree');
       } catch (error: unknown) {
         resolve({ output: String(error), stdout: '', stderr: '', exitCode: -1, end: 'not-started', attempt });
         return;
       }
+      started(process);
       const timer = setTimeout(() => {
         process.kill();
         const stopped = `${output}\n(stopped after ${Math.round(options.timeoutMs / 1000)} s)`;
@@ -1478,13 +1580,24 @@ function installFailureText(agent: AgentId, command: SetupCommand, output: strin
   return described('ai.setupError.installFailed', { agent: label });
 }
 
-/** `cwd` is the folder the command runs in; the app's own by default. */
-export function spawnPipeProcess(command: SetupCommand, environment: Readonly<Record<string, string | undefined>>, cwd?: string): SetupProcess {
+function spawnPipe(command: SetupCommand, environment: Readonly<Record<string, string | undefined>>, reach: StopReach): SetupProcess {
+  return spawnPipeProcess(command, environment, undefined, reach);
+}
+
+/** `cwd` is the folder the command runs in, the app's own by default; `reach` is what `kill` ends. */
+export function spawnPipeProcess(
+  command: SetupCommand,
+  environment: Readonly<Record<string, string | undefined>>,
+  cwd?: string,
+  reach: StopReach = 'process',
+): SetupProcess {
   const child = spawn(command.command, [...command.args], {
     env: { ...environment },
     ...(cwd === undefined ? {} : { cwd }),
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true,
+    // A process group of its own is what `stopProcessTree` ends outside Windows, where it walks the tree instead.
+    detached: reach === 'tree' && process.platform !== 'win32',
     // A cmd.exe command line (windowsCommand.ts) is already quoted: Node must not quote it again.
     windowsVerbatimArguments: command.argumentStyle === 'verbatim',
   });
@@ -1503,7 +1616,13 @@ export function spawnPipeProcess(command: SetupCommand, environment: Readonly<Re
       child.on('close', (code) => listener(code ?? -1));
     },
     write: (text) => child.stdin.write(text),
-    kill: () => child.kill(),
+    kill: () => {
+      if (reach === 'tree') {
+        stopProcessTree(child);
+      } else {
+        child.kill();
+      }
+    },
   };
 }
 

@@ -19,6 +19,7 @@ import {
   ComponentCanvasContext,
   frameSettingsShown,
   useComponentCanvas,
+  usePageHeight,
   type ComponentCanvasControl,
 } from '../../features/preview/componentCanvas/componentCanvasSession';
 import { ComponentCanvasFramePopup } from '../../features/preview/componentCanvas/ComponentCanvasFramePopup';
@@ -299,7 +300,8 @@ function CanvasSwatches({ children }: { readonly children: ReactNode }) {
 function PreviewModeView({ app, source }: { readonly app: ShellView; readonly source: string }) {
   const translate = useTranslate();
   const { resolved: breakpoints, desktopFramePx } = useProjectBreakpoints(app.project.path);
-  const sizing = usePreviewSizing(app.device, app.previewDimensions, breakpoints, { deviceShortcuts: false, desktopFramePx }, app.setDevice);
+  const pageHeight = usePageHeight();
+  const sizing = usePreviewSizing(app.device, app.previewDimensions, breakpoints, { deviceShortcuts: false, desktopFramePx, pageHeight }, app.setDevice);
   // A new document after the preview was recovered (previewSupervisor.ts); the old one stays on show until it loads.
   const { reloads } = useSupervision();
   return (
@@ -709,9 +711,8 @@ function LeftPanelBody({ app, tab }: { readonly app: ShellView; readonly tab: Le
   return (
     <>
       {tab === 'properties' && <PropertiesTab app={app} />}
-      {tab === 'elements' && <ElementsTab app={app} />}
+      {(tab === 'elements' || tab === 'navigator') && <ElementsOrNavigatorTab app={app} tab={tab} />}
       {tab === 'pages' && <PagesTab app={app} />}
-      {tab === 'navigator' && <NavigatorTab app={app} />}
       {tab === 'components' && <PaletteTab app={app} />}
       {tab === 'cms' && <CmsTab app={app} />}
       {tab === 'variables' && <VariablesPanel project={app.project} place={variablePlace(app)} selected={app.varsGroup} onSelect={app.setVarsGroup} />}
@@ -920,7 +921,8 @@ function sameIds(held: ReadonlySet<string>, next: ReadonlySet<string>): boolean 
   return true;
 }
 
-export function NavigatorTab({ app }: { readonly app: ShellView }) {
+// `onTileInserted` is told when a tile dropped here from the Add elements panel was really inserted.
+export function NavigatorTab({ app, onTileInserted }: { readonly app: ShellView; readonly onTileInserted: () => void }) {
   const translate = useTranslate();
   const intelligence = useCodeIntel(app.project.path, app.openRel);
   const componentCanvas = useComponentCanvas();
@@ -989,7 +991,13 @@ export function NavigatorTab({ app }: { readonly app: ShellView }) {
         onOpenCode={(id) => (templateCodeOwnerOf(id) === undefined ? app.openCodeWindowById(id) : app.setLeftTab('code'))}
         templateCodeRows={canvasView === undefined}
         onChangeLayout={app.onChangeLayout}
-        {...(canvasView === undefined ? { onDropInsert: app.insertItemAt, onDropComponent: app.onDropComponent, onMoveNode: app.moveNode } : CANVAS_READ_ONLY)}
+        {...(canvasView === undefined
+          ? {
+              onDropInsert: (choice, target) => app.insertItemAt(choice, target, onTileInserted),
+              onDropComponent: app.onDropComponent,
+              onMoveNode: app.moveNode,
+            }
+          : CANVAS_READ_ONLY)}
         onCodeChange={app.onCodeChange}
         onOpenCodePanel={() => app.setLeftTab('code')}
         devLog={app.devLog}
@@ -1019,23 +1027,31 @@ function withoutBoxes(
   };
 }
 
-// The Add elements panel. A click inserts at the selection through the palette's insert; a tile dragged out shows
-// the Navigator over the panel until the drag ends (elementDragNavigator.ts), so it is a drop target without the
-// left panel changing under the drag.
-export function ElementsTab({ app }: { readonly app: ShellView }) {
+// The Add elements panel and the Navigator. A click on a tile inserts at the selection through the palette's insert; a
+// tile dragged out shows the Navigator over the panel (elementDragNavigator.ts), so it is a drop target without the
+// left panel changing under the drag, and a tile dropped in it leaves the Navigator as the left panel. One component
+// draws both tabs so that Navigator is the same one before and after the switch: its scroll position and its open and
+// closed rows stay as they were, where a new one would start over.
+export function ElementsOrNavigatorTab({ app, tab }: { readonly app: ShellView; readonly tab: 'elements' | 'navigator' }) {
   const role = useCurrentRole();
-  const drag = useElementDragNavigator(canPanel(role, 'navigator') ? 'allowed' : 'denied');
+  const { setLeftTab } = app;
+  const drag = useElementDragNavigator(canPanel(role, 'navigator') ? 'allowed' : 'denied', () => {
+    // An insert can finish after the person has opened another panel, which is then theirs to keep.
+    setLeftTab((open) => (open === 'elements' ? 'navigator' : open));
+  });
   return (
     <div className="elements-tab">
-      <AddElementsPanel
-        allowSlot={app.currentPage?.kind === 'component'}
-        onInsert={app.insertItem}
-        onPickComponent={() => app.setLeftTab('components')}
-        onDragPhase={drag.onDragPhase}
-      />
-      {navigatorShown(drag.state) && (
-        <div className="elements-drag-navigator">
-          <NavigatorTab app={app} />
+      {tab === 'elements' && (
+        <AddElementsPanel
+          allowSlot={app.currentPage?.kind === 'component'}
+          onInsert={app.insertItem}
+          onPickComponent={() => app.setLeftTab('components')}
+          onDragPhase={drag.onDragPhase}
+        />
+      )}
+      {(tab === 'navigator' || navigatorShown(drag.state)) && (
+        <div className={tab === 'navigator' ? 'elements-navigator' : 'elements-navigator over-panel'}>
+          <NavigatorTab app={app} onTileInserted={drag.onInserted} />
         </div>
       )}
     </div>
@@ -1215,11 +1231,12 @@ function projectFileOf(relative: string | undefined): ExplorerPath | undefined {
 
 // The code a refusal pointed at, while it still applies: its element is the one
 // selected and the source still holds that code there. Anything else shows the element.
+// The reveal itself, not a copy: the Code panel scrolls once for each one it is given.
 function revealedCode(reveal: CodeReveal | undefined, selectedId: string | undefined, source: string): SourceRange | undefined {
   if (reveal === undefined || reveal.nodeId !== selectedId) {
     return undefined;
   }
-  return source.slice(reveal.from, reveal.to) === reveal.code ? { from: reveal.from, to: reveal.to } : undefined;
+  return source.slice(reveal.from, reveal.to) === reveal.code ? reveal : undefined;
 }
 
 export function HistoryTab({ app }: { readonly app: ShellView }) {

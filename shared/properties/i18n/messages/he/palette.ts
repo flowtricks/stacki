@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} כבר קיים.',
   'palette.create.hint': '{label} הופך ל־{tag}, ונשמר כ־{file}',
   'palette.create.name': 'שם',
+  'palette.create.styles.all': 'בחירת הכול',
   'palette.create.styles.alsoUsed': 'בשימוש גם במקום אחר',
   'palette.create.styles.checkAria': 'העברת הסגנונות של .{name}',
   'palette.create.styles.failed': 'לא ניתן היה לקרוא את הסגנונות, ולכן אף אחד לא יועבר.',

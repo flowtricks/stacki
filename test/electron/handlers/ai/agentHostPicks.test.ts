@@ -32,7 +32,7 @@ function setupHost(context: TestContext, environment: Record<string, string> = {
   assert.ok(root !== undefined);
   assert.ok(bin !== undefined);
   assert.ok(userData !== undefined);
-  fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'claude.cmd' : 'claude'), '#!/bin/sh\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'claude.exe' : 'claude'), '#!/bin/sh\n', { mode: 0o755 });
   const outsideFile = path.join(folder, 'outside.txt');
   const trace = path.join(folder, 'methods.txt');
   const store = new ChatStore(path.join(userData, 'ai'));

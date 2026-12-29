@@ -25,6 +25,7 @@ import { rememberScrollAcrossRecovery } from './frameScrollMemory';
 import { reportErrorOverlay } from './frameErrorOverlay';
 import { reportSectionFailures } from './frameSectionFailures';
 import { installPageScrollReport } from './frameScrollbar';
+import { installPageBackdropReport } from './framePageBackdrop';
 import { isDesignFrameDocument, listenForDesignSnapshots } from './designMode/designSnapshotFrame'; // Design mode (experimental)
 
 // A Stacki app's frame (stacki-app:) is the app's own sandboxed document: it
@@ -69,6 +70,8 @@ if (location.protocol === 'stacki-app:') {
   listenForAppChannel();
   // Before any page script can listen, so none can keep a click from the canvas (frameTargets.ts).
   installCanvasPointer();
+  // Before the page is announced (startWhenReady), so a page is swapped in with its backdrop already known.
+  installPageBackdropReport(post);
   startWhenReady();
   // The canvas draws the page's scrollbar beside the frame from these reports (frameScrollbar.ts). Last, so the
   // canvas's own listeners are in place whatever happens here.

@@ -295,6 +295,7 @@ export const messages = {
   'ai.error.chatsFull': {
     other: '1つのプロジェクトに保持できるチャットは最大 {count} 件です。新しく開始するには、いくつか削除してください。',
   },
+  'ai.error.cliIncomplete': '{agent} はインストールされていますが、一部が見つかりません。{agent} をもう一度インストールしてから、もう一度お試しください。',
   'ai.error.compacting': '会話を圧縮中です。完了してからメッセージを送信してください。',
   'ai.error.diffGone': 'この変更は確認用に保持されなくなったため、差分を表示できません。',
   'ai.error.dropOtherSection': 'ドロップ先の手前にあるチャットは別のセクションにあります。',
@@ -700,6 +701,7 @@ export const messages = {
   'ai.setup.failed.install': '{agent} はインストールされませんでした',
   'ai.setup.failed.signIn': 'サインインが完了しませんでした',
   'ai.setup.failed.signOut': 'サインアウトが完了しませんでした',
+  'ai.setup.failed.start': '{agent} を起動できません',
   'ai.setup.install.action': '{agent} をインストール',
   'ai.setup.install.text': '{agent} はまだこのコンピューターにありません。Stacki がインストールします。1分ほどかかります。',
   'ai.setup.install.title': '{agent} をインストール',

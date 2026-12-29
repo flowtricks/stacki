@@ -1,8 +1,8 @@
 import { parseConversionResult, type ImageFormat } from '../../../shared/ipc/assetConversion';
 import type { Parser } from '../../../shared/core/boundary';
 import type { Result } from '../../../shared/core/result';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
-import { boolean, count, list, pathText, record, text } from '../../../shared/core/boundary';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
+import { boolean, count, list, optional, pathText, record, text } from '../../../shared/core/boundary';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { toProjectPath } from '../../../shared/core/brand';
 import { cleanError } from '../../lib/cleanError';
@@ -16,6 +16,8 @@ export type AssetPanelEntry = WireAssetEntry & { readonly root: AssetRoot };
 export interface AssetListing {
   readonly entries: readonly AssetPanelEntry[];
   readonly missing: boolean;
+  /** The installed Astro's version; absent when no Astro can be read. */
+  readonly astroVersion?: string;
 }
 
 export function parseAssetListing(input: unknown): AssetListing {
@@ -33,7 +35,8 @@ export function parseAssetListing(input: unknown): AssetListing {
   if (missing === hasPublicRoot) {
     throw new Error('Asset listing: missing state contradicts public root');
   }
-  return { entries, missing };
+  const astroVersion = optional(text)(value['astroVersion']);
+  return { entries, missing, ...(astroVersion === undefined ? {} : { astroVersion }) };
 }
 
 export function readAssetListing(projectPath: string) {

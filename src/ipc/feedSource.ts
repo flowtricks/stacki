@@ -2,7 +2,7 @@
 // step's preview of a pasted link, adding the source and replacing its link as their reviewed plans said, and
 // Refresh. They ride the content collections' calls like every other source change (remoteSource.ts), so Desktop's
 // handlers and Studio's server answer them the same way; only Desktop can fetch.
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import type { RemoteResult } from '../../shared/properties/cmsRemote';
 import { parseSourceStep, type SourceStep } from '../../shared/properties/cmsSources/csvSourceContract';

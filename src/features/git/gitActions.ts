@@ -1,4 +1,4 @@
-import type { WireMergeOutcome } from '../../../shared/ipc/ipcResults';
+import type { WireMergeOutcome } from '../../../shared/ipc/ipcWire';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { cleanErrorKeepingReference } from '../../lib/cleanError';

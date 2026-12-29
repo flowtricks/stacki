@@ -10,6 +10,11 @@
 //   unlisted:  no listed rule explains the browser's winner: the used value gets a row of its own
 //              ("source not listed") and no listed rule is crowned, because a badge on a rule that
 //              does not produce the used value is a lie.
+// Two things say a listed rule is the browser's winner. Its value: both spelled by one parser
+// (declaredValue.ts), because the browser never answers with the text the file holds. Or its place:
+// the only listed rule and the only page rule with that selector in that file are the same rule,
+// whatever each says. A preprocessor (`$brand`), a rewritten address or an edit still on its way to the
+// page changes the value and not which rule wins, and "overridden" is a claim that ANOTHER rule wins.
 // Only the resting state of the element in the base context is checked: the browser answers for
 // the element as it renders now, not for a hover state or a ::before box.
 
@@ -18,14 +23,19 @@ import type { CascadeOrigin, CascadeProperty } from '../../../../shared/properti
 import { compareCascade } from './cascade';
 import { explainLoss } from './cascadeResolve';
 import type { Contributor, ResolvedProp, ResolvedStyle } from './resolved';
+import { createDeclaredValues, type DeclaredValues } from './declaredValue';
 import { selectorListMembers } from './selectors';
 
 /** How one property was settled against the browser. */
 export type TruthVerdict = 'confirmed' | 'corrected' | 'unlisted';
 
+// The scope Astro adds to a compiled selector, which no source writes: `[data-astro-cid-x]` or `:where(.astro-x)`.
+const ASTRO_SCOPE = /\[data-astro-cid-[a-z0-9]+(?:=(?:""|''))?\]|:where\(\.astro-[a-z0-9]+\)/gi;
+
 // A selector spelled one way: the browser serializes `[a=b]` as `[a="b"]` and puts one space around combinators.
 export function normalizeSelectorText(text: string): string {
   return text
+    .replace(ASTRO_SCOPE, '')
     .replace(/['"]/g, '')
     .replace(/\s*([>+~])\s*/g, ' $1 ')
     .replace(/\s+/g, ' ')
@@ -39,48 +49,108 @@ export function sameSelector(listed: string, browser: string): boolean {
   return selectorListMembers(browser).some((member) => normalizeSelectorText(member.text) === wanted) || normalizeSelectorText(browser) === wanted;
 }
 
-const ZERO_LENGTH = /^[+-]?0*\.?0+(?:px|rem|em|%|vw|vh|ch|ex|pt)?$/;
-
-/** Whether two declared values say the same: whitespace, case, `!important` and a unit on zero do not count. */
-export function sameDeclaredValue(left: string, right: string): boolean {
-  const clean = (value: string) =>
-    value
-      .replace(/!important/gi, '')
-      .replace(/;\s*$/, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase()
-      .replace(/(^|\s)0(?:\.0+)?(?:px|rem|em|%)(?=\s|$)/g, '$10');
-  const first = clean(left);
-  const second = clean(right);
-  if (first === second) {
+// Whether a listed declaration says what the browser's rule says, alone or read with its whole block.
+function saysSame(prop: string, contributor: Contributor, origin: CascadeOrigin, values: DeclaredValues): boolean {
+  if (origin.value !== '' && values.same(prop, contributor.value, origin.value)) {
     return true;
   }
-  return ZERO_LENGTH.test(first) && ZERO_LENGTH.test(second);
+  const held = contributor.block === undefined ? undefined : values.heldBy(contributor.block, prop);
+  if (held === undefined) {
+    return false;
+  }
+  // Both '' is a longhand each side sets through a shorthand holding a `var()`.
+  return held === origin.value || (held !== '' && values.same(prop, held, origin.value));
 }
 
-function explains(contributor: Contributor, origin: CascadeOrigin): boolean {
+function explains(prop: string, contributor: Contributor, origin: CascadeOrigin, values: DeclaredValues): boolean {
   if (contributor.important !== origin.important) {
     return false;
   }
-  if (!sameDeclaredValue(contributor.value, origin.value)) {
+  if (origin.selector === 'style') {
+    return contributor.origin === 'inline' && saysSame(prop, contributor, origin, values);
+  }
+  if (contributor.origin !== 'embed' || !sameSelector(contributor.selectorText, origin.selector)) {
     return false;
   }
-  if (origin.selector === 'style') {
-    return contributor.origin === 'inline';
+  return saysSame(prop, contributor, origin, values) || values.sameServed(prop, contributor.value, origin.value);
+}
+
+// The file an embed's key names (webflow.ts styleSources): `file:<path>`, `astro:<path>` or `node:<path>:<node>`.
+function fileOfKey(embedKey: string): string | undefined {
+  const match = /^(?:file|astro):(.+)$/s.exec(embedKey) ?? /^node:(.+):[^:]*$/s.exec(embedKey);
+  return match?.[1]?.replace(/\\/g, '/');
+}
+
+// A sheet's file as the browser names it, without the query of an Astro style block and its percent-encoding.
+function sheetFile(file: string): string {
+  const path = file.replace(/[?#].*$/, '').replace(/\\/g, '/');
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path; // A plain path holding a `%` of its own.
   }
-  return contributor.origin === 'embed' && sameSelector(contributor.selectorText, origin.selector);
+}
+
+// Whether the browser's sheet is the listed file: the same path, or the one path ending in the other from
+// the root the dev server serves (`/src/a.css`, or `public/a.css` as `/a.css`; a project-relative listing).
+function sameFile(embedKey: string | undefined, file: string | undefined): boolean {
+  const listed = embedKey === undefined ? undefined : fileOfKey(embedKey);
+  if (listed === undefined || file === undefined) {
+    return false;
+  }
+  const served = sheetFile(file);
+  if (served === listed || served === `/${listed}`) {
+    return true;
+  }
+  if (listed.endsWith(`/public${served}`)) {
+    return true;
+  }
+  if (served.startsWith('/src/')) {
+    return listed.endsWith(served);
+  }
+  return !listed.startsWith('/') && listed.startsWith('src/') && served.endsWith(`/${listed}`);
+}
+
+// The listed rule that is the browser's winner by its place alone. Proven only when there is nothing to
+// confuse it with: one listed and one page rule with the selector, the file and the importance. A winner
+// inside a condition is another rule than any listed here, because only the base context is checked, and
+// the `style` attribute has no place of its own: a script may have written it.
+function soleRule(contributors: readonly Contributor[], truth: CascadeProperty): Contributor | undefined {
+  const winner = truth.winner;
+  if (winner === undefined || winner.selector === 'style' || winner.conditions.length > 0) {
+    return undefined;
+  }
+  const listed = contributors.filter(
+    (contributor) =>
+      contributor.origin === 'embed' &&
+      contributor.important === winner.important &&
+      sameSelector(contributor.selectorText, winner.selector) &&
+      sameFile(contributor.embedKey, winner.file),
+  );
+  const onPage = truth.candidates.filter(
+    (candidate) =>
+      candidate.conditions.length === 0 &&
+      candidate.important === winner.important &&
+      candidate.file === winner.file &&
+      normalizeSelectorText(candidate.selector) === normalizeSelectorText(winner.selector),
+  );
+  return listed.length === 1 && onPage.length === 1 ? listed[0] : undefined;
 }
 
 // The listed contributor for each browser candidate, each used once, in the browser's document order.
-function mapCandidates(contributors: readonly Contributor[], candidates: readonly CascadeOrigin[]): Map<CascadeOrigin, Contributor> {
+function mapCandidates(
+  prop: string,
+  contributors: readonly Contributor[],
+  candidates: readonly CascadeOrigin[],
+  values: DeclaredValues,
+): Map<CascadeOrigin, Contributor> {
   const taken = new Set<Contributor>();
   const mapped = new Map<CascadeOrigin, Contributor>();
   for (const candidate of candidates) {
     // Equal text pairs up in order: the browser's n-th such declaration is the n-th listed one.
     const match = [...contributors]
       .sort((left, right) => left.order - right.order)
-      .find((contributor) => !taken.has(contributor) && explains(contributor, candidate));
+      .find((contributor) => !taken.has(contributor) && explains(prop, contributor, candidate, values));
     if (match !== undefined) {
       taken.add(match);
       mapped.set(candidate, match);
@@ -113,16 +183,24 @@ function usedValueContributor(prop: string, truth: CascadeProperty): Contributor
   };
 }
 
-function settle(prop: string, resolved: ResolvedProp, truth: CascadeProperty): { readonly next: ResolvedProp; readonly verdict: TruthVerdict } {
+function settle(
+  prop: string,
+  resolved: ResolvedProp,
+  truth: CascadeProperty,
+  values: DeclaredValues,
+): { readonly next: ResolvedProp; readonly verdict: TruthVerdict } {
   const browserWinner = truth.winner;
   if (browserWinner === undefined) {
     return { next: resolved, verdict: 'confirmed' };
   }
-  const mapped = mapCandidates(resolved.contributors, truth.candidates);
-  const crowned = mapped.get(browserWinner) ?? resolved.contributors.find((contributor) => explains(contributor, browserWinner));
+  const mapped = mapCandidates(prop, resolved.contributors, truth.candidates, values);
+  // The winner arrives as a copy of its candidate, so it is found by its place in the document.
+  const placed = [...mapped].find(([candidate]) => candidate.order === browserWinner.order && candidate.selector === browserWinner.selector)?.[1];
+  const crowned =
+    placed ?? resolved.contributors.find((contributor) => explains(prop, contributor, browserWinner, values)) ?? soleRule(resolved.contributors, truth);
   if (crowned === undefined) {
     // The listed winner may still say the browser's value (a rule the matcher could not tie to the browser's text).
-    if (sameDeclaredValue(resolved.winner.value, browserWinner.value) && resolved.winner.important === browserWinner.important) {
+    if (browserWinner.value !== '' && resolved.winner.important === browserWinner.important && saysSame(prop, resolved.winner, browserWinner, values)) {
       return { next: resolved, verdict: 'confirmed' };
     }
     const used = usedValueContributor(prop, truth);
@@ -160,11 +238,12 @@ export function applyCascadeTruth(resolved: ResolvedStyle, truth: ReadonlyMap<st
     return resolved;
   }
   const props = new Map(resolved.props);
+  const values = createDeclaredValues();
   let changed = false;
   for (const [prop, answer] of truth) {
     const current = props.get(prop);
     if (current !== undefined) {
-      const { next } = settle(prop, current, answer);
+      const { next } = settle(prop, current, answer, values);
       if (next !== current) {
         props.set(prop, next);
         changed = true;

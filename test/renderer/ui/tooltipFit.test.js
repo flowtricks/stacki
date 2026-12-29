@@ -36,7 +36,7 @@ const { fitTooltip, TOOLTIP_EDGE_MARGIN_PX } = require(bundle);
 
 const viewport = { width: 600, height: 800 };
 const tip = { width: 280, height: 90 };
-const anchorAt = (left, top = 100, width = 24, height = 24) => ({ left, width, top, bottom: top + height });
+const anchorAt = (left, top = 100, width = 24, height = 24) => ({ controlLeft: left, controlWidth: width, controlTop: top, controlBottom: top + height });
 const fit = (anchor, preferred, size = tip, window = viewport) => fitTooltip({ anchor, tip: size, viewport: window, preferred });
 const inside = (result, size = tip, window = viewport) => {
   assert.ok(result.left >= TOOLTIP_EDGE_MARGIN_PX, 'clears the left edge');
@@ -159,7 +159,13 @@ test('rendered rail tip: a bottom icon of a 800px-high window gets a tip that st
   const container = document.getElementById('root');
   mounted = createRoot(container);
   await act(async () => {
-    mounted.render(React.createElement(FittedTooltip, { anchor: { left: 12, width: 40, top: 780, bottom: 804 }, preferred: 'right' }, 'Settings'));
+    mounted.render(
+      React.createElement(
+        FittedTooltip,
+        { anchor: { controlLeft: 12, controlWidth: 40, controlTop: 780, controlBottom: 804 }, preferred: 'right' },
+        'Settings',
+      ),
+    );
   });
   const element = container.querySelector('.rail-tooltip');
   assert.ok(element, 'the tip is drawn');

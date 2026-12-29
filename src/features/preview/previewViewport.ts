@@ -31,9 +31,6 @@ function parsePreviewSide(input: string, limits: { readonly minimum: number; rea
 const FRAMED_GUTTER_PX = { side: 24, vertical: 32 } as const;
 export const FLUID_GUTTER_PX = { side: 18 } as const;
 
-/** A fluid frame's CSS width, and its overlay layer's: both centred, so the outlines and guides sit exactly on the page. */
-export const FLUID_FRAME_WIDTH = `calc(100% - ${FLUID_GUTTER_PX.side}px)`;
-
 /** The widths a filling frame may draw the page at (Desktop's range). The all-breakpoints canvas has none. */
 export interface FillBounds {
   /** Never narrower, while the pane itself is this wide: the gutters give way first, so the page stays in range. */
@@ -49,11 +46,12 @@ export const FILL_UNBOUNDED: FillBounds = { widthPxMin: 0, widthPxMax: undefined
 export function fluidFrameStyle(bounds: FillBounds, scale = 1): { readonly width: string; readonly minWidth?: string; readonly maxWidth?: string } {
   assert(bounds.widthPxMax === undefined || bounds.widthPxMax >= bounds.widthPxMin, 'fluidFrameStyle: the bounds are ordered');
   assert(scale > 0, 'fluidFrameStyle: the scale is positive');
-  const scaled = (length: string): string => (scale === 1 ? length : `calc(${length} * ${scale})`);
+  // Percentages and lengths scale one by one, so the CSS stays flat at every scale.
+  const pane = `${100 * scale}%`;
   return {
-    width: scaled(FLUID_FRAME_WIDTH),
-    ...(bounds.widthPxMin > 0 ? { minWidth: scaled(`min(100%, ${bounds.widthPxMin}px)`) } : {}),
-    ...(bounds.widthPxMax === undefined ? {} : { maxWidth: scaled(`${bounds.widthPxMax}px`) }),
+    width: `calc(${pane} - ${FLUID_GUTTER_PX.side * scale}px)`,
+    ...(bounds.widthPxMin > 0 ? { minWidth: `min(${pane}, ${bounds.widthPxMin * scale}px)` } : {}),
+    ...(bounds.widthPxMax === undefined ? {} : { maxWidth: `${bounds.widthPxMax * scale}px` }),
   };
 }
 
@@ -68,6 +66,12 @@ export function fluidFrameWidthPx(paneWidthPx: number, bounds: FillBounds): numb
   return widthPx;
 }
 
+/** The height of the pane a frame may take, in screen pixels: a fixed-width frame keeps its gutter, a filling one has none. */
+export function frameRoomHeightPx(width: number | undefined, paneHeightPx: number): number {
+  assert(Number.isFinite(paneHeightPx), 'frameRoomHeightPx: the pane height is finite');
+  return Math.max(1, paneHeightPx - (width === undefined ? 0 : FRAMED_GUTTER_PX.vertical));
+}
+
 export function previewViewport(
   width: number | undefined,
   available: { readonly width: number; readonly height: number },
@@ -79,7 +83,7 @@ export function previewViewport(
   const fixed = width !== undefined;
   const viewportWidth = fixed ? width : Math.max(1, fluidFrameWidthPx(available.width, bounds));
   assert(viewportWidth > 0, 'Preview width must be positive');
-  const roomHeight = Math.max(1, available.height - (fixed ? FRAMED_GUTTER_PX.vertical : 0));
+  const roomHeight = frameRoomHeightPx(width, available.height);
   const widthScale = fixed ? Math.min(1, Math.max(1, available.width - FRAMED_GUTTER_PX.side) / viewportWidth) : 1;
   // A chosen height taller than the pane scales the whole frame down, as a wide width does, so its end is never cut off.
   // An unmeasured pane has no height to fit in yet.

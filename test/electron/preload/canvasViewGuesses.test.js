@@ -52,7 +52,7 @@ function close(dom) {
 
 function typed(value) {
   const node = document.querySelector('p').firstChild;
-  text.showTypedWords([node], () => {
+  text.showTypedWords([node], { session: 'one', key: '0' }, () => {
     node.data = value;
   });
 }

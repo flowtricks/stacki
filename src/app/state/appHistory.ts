@@ -19,13 +19,13 @@ import { createCoalescedRun } from '../../lib/coalescedRun';
 import { editStepPlacement, recordCommand } from '../model/editSteps';
 import { type AppliedEdit, type EditGesture, type EditsRecord } from '../../editor/pageEdits';
 import { sequence } from '../../editor/editGestures';
-import { saveStateAccepted, saveStateBase, saveStateEdited, saveStateNeedsWrite, saveStateRefused } from '../../editor/saveState';
+import { sameSavedPage, saveStateAccepted, saveStateBase, saveStateEdited, saveStateNeedsWrite, saveStateRefused } from '../../editor/saveState';
 import type { Digest } from '../../../shared/core/brand';
 import { cleanError } from '../../lib/cleanError';
 import { noteToastEvent } from '../../ui/toastRelevance';
 import type { ToastOptions } from '../../ui/errorNotices';
 import { TOAST_KEYS } from '../model/toastKeys';
-import { sourceNodeAtOffset } from '../../features/code/codePanelModel';
+import { selectionAtOffset } from '../../features/code/codePanelModel';
 import { type EditsEntry, type HistoryEntry, type StepFiles, type UndoCommand } from '../appTypes';
 import { stepWithFiles, type PageStep } from '../model/componentCreation';
 import { findEditorNodeById as findNodeById, toEditorPageState, carriedParse, type EditorPageState } from '../../editor/pageState';
@@ -163,7 +163,7 @@ export function useTypedParse(coreState: ReturnType<typeof useCoreState>, lifecy
   // text orders parses, so no counter does — a parse of text typed over since
   // is dropped, and the parse of the newest text is on its way.
   const parseTypedCode = useCallback(
-    async (pagePath: string, source: string, position: number): Promise<void> => {
+    async (pagePath: string, source: string, position: number | undefined): Promise<void> => {
       let parsed: Awaited<ReturnType<typeof parseSourcePage>>;
       try {
         parsed = await parseSourcePage(pagePath, source);
@@ -200,10 +200,12 @@ export function useTypedParse(coreState: ReturnType<typeof useCoreState>, lifecy
         const model: EditorModel = carried.model;
         return { editable: true, model, source, parsedFrom: source, save: current.save, origin };
       };
+      if (position === undefined) {
+        setPageState((current) => (current && current.source === source ? installed(current) : current));
+        return;
+      }
       if (carried.editable) {
-        const inFrontmatter = carried.model.bodyStart !== undefined && position < carried.model.bodyStart;
-        const selected = sourceNodeAtOffset(carried.model.nodes, position);
-        setSelectedId(inFrontmatter ? 'frontmatter' : (selected?.id ?? undefined));
+        setSelectedId(selectionAtOffset(carried.model, position));
       } else {
         setSelectedId(undefined);
       }
@@ -288,9 +290,11 @@ export function useStepEdits(lifecycle: ReturnType<typeof useLifecycle>, coreSta
         const reply = written;
         const shown =
           origin === undefined ? toEditorPageState(carriedParse(state, reply)) : toEditorPageState({ ...reply, editable: true, model: origin.model });
-        // Installed only over the state the undo started from: a newer edit
+        // Installed only over the page the undo started from: a newer edit
         // made meanwhile keeps its model, and main rebases it past the revert.
-        setPageState((current) => (current === state ? shown : current));
+        if (pageStateRef.current.currentPage?.path === path) {
+          setPageState((current) => (current !== undefined && sameSavedPage(state.save, current.save) ? shown : current));
+        }
         if (shown.editable && state.editable) {
           // The step's result is on the canvas in this frame, not after the render.
           showModelChangeOnCanvas(state.model, shown.model, { structure: 'show' }, (id) => canvasPathForRef.current(id));
@@ -698,9 +702,10 @@ export function useCodeSource(
   // installed over a newer keystroke. The model follows when main has parsed
   // the text; until then a gesture would edit a model the text has left, so
   // gestures wait (typedCodeUnparsed) — a window of one IPC round trip.
+  // `position` is where the edit is: its node is selected once the model has followed. Undefined keeps the selection.
   // Returns the parse, for a caller that needs the model to have followed.
   const changeCodeSource = useCallback(
-    (source: string, position: number): Promise<void> => {
+    (source: string, position: number | undefined): Promise<void> => {
       // No property-save guard, as before: the editor already shows the text,
       // so refusing it here would leave typing on screen that never saves.
       const { currentPage: open, pageState: shown } = pageStateRef.current;

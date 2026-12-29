@@ -9,7 +9,7 @@ import {
   type CanvasRichEditName,
 } from '../../shared/properties/canvasText';
 import { parseCanvasTextClose, parseCanvasTextFocus } from '../../shared/properties/canvasTextOverlay';
-import { canvasTextSourceMatches, pathsOf } from './frameRegions';
+import { canvasTextSourceMatches, canvasTextSourceMoved, pathsOf } from './frameRegions';
 import { matchCanvasText, textRunsAround, type TextMatch, type TextRun } from './frameTextMatch';
 import { openNativeText, showTypedWords, type NativeTextResult } from './frameTextNative';
 import { holdsInlineWords, openRichText, type RichTextKept, type RichTextPlace } from './frameRichText';
@@ -35,9 +35,10 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
   let focusCopy: number | undefined;
   let openedAtMs = -Infinity;
   let rich: ReturnType<typeof openCanvasRich>;
-  const finish = (action: 'apply' | 'cancel') => {
-    rich?.finish(action);
-    active?.editor.finish(action);
+  // However an edit ends, its words are saved, or the person is told they were not.
+  const finish = () => {
+    rich?.finish();
+    active?.editor.finish('apply');
   };
   return {
     catalog: () => catalog,
@@ -46,7 +47,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
     editing: () => (active ? typing?.key : undefined),
     editingElement: () => (active ? typing?.element : undefined),
     contains: (event: MouseEvent) => (rich ? rich.contains(event) : (active?.editor.contains(event) ?? false)),
-    dismiss: () => finish('apply'),
+    dismiss: finish,
     // A scroll or resize ends the plain text edit, unless it is the open's own settling. The block editor stays: its
     // own typing moves the page (Enter near the bottom scrolls to the caret, a new block grows the frame), so only its
     // `+` is placed again.
@@ -57,12 +58,12 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
         return;
       }
       if (performance.now() - openedAtMs >= OPEN_SETTLE_MS) {
-        finish('apply');
+        finish();
       }
     },
     reconcile: () => {
       if (active && stale(active)) {
-        finish('cancel');
+        finish();
       }
     },
     receive: (input: unknown) => {
@@ -100,7 +101,8 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
       }
       if (request.kind === 'close') {
         if (active?.catalog.session === request.value.session) {
-          finish(request.value.action);
+          // `cancel` only when the host has the words and saves them itself (a format press, a link).
+          active.editor.finish(request.value.action);
         }
         return;
       }
@@ -108,7 +110,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
       // are saved whole, by the instance, under whatever session is current when it finishes.
       const richGoesOn = rich !== undefined && catalog?.file === request.value.file;
       if (catalog?.session !== request.value.session && !richGoesOn) {
-        finish('cancel');
+        finish();
       }
       const renewed = richGoesOn && catalog?.session !== request.value.session;
       catalog = request.value;
@@ -117,7 +119,7 @@ export function createCanvasTextSession(post: (message: unknown) => void) {
       }
     },
     open: (target: CanvasTextTarget, match: TextMatch, event: MouseEvent) => {
-      finish('apply');
+      finish();
       const current = catalog;
       if (!current) {
         return;
@@ -291,12 +293,13 @@ function canvasEditingPlace(target: CanvasTextTarget, match: TextMatch): RichTex
   return container !== undefined && holdsInlineWords(container) ? { kind: 'line', container } : undefined;
 }
 
-// An open editor whose text the page replaced, or whose source moved on.
+// An open editor whose text the page replaced, or whose source moved on. A patch that leaves both alone (another
+// component's rendering) leaves the editor open: its stamps are not read yet when the page says it was patched.
 function stale(active: ActiveText): boolean {
   if (!active.editor.intact()) {
     return true;
   }
-  return !canvasTextSourceMatches(active.catalog.file, active.catalog.checksum);
+  return canvasTextSourceMoved(active.catalog.file, active.catalog.checksum);
 }
 
 // The selected words, as offsets into the text that holds them and a box,
@@ -453,6 +456,7 @@ function commitCanvasText(
   if (!edits.some(({ run, value }) => run.target.breaks !== undefined && value.includes('\n'))) {
     showTypedWords(
       entry.runs.flatMap((run) => run.match.nodes),
+      { session: entry.catalog.session, key: first.run.target.key },
       result.keep,
     );
   }

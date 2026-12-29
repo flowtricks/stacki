@@ -433,6 +433,7 @@ function MapListSettings({ props, children }: { readonly props: MapEditorProps; 
     () => ({
       tree,
       samples: context?.collectionSamples ?? {},
+      projectCollections: context?.projectCollections ?? context?.collections,
       onNeedSample: context?.onNeedSample,
       onStepItem: context?.onStepItem,
       frontmatter,

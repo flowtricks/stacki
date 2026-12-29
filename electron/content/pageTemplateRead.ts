@@ -6,8 +6,7 @@
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { described } from '../../shared/properties/i18n/messageRef';
-import type { ContentSlug, RouteParts } from '../../shared/properties/pageTemplate';
-import type { TemplateReading } from '../../shared/properties/pageTemplateReading';
+import type { ContentSlug, RouteParts, TemplateReading } from '../../shared/properties/pageTemplate';
 
 export type { TemplateReading };
 import { contentTemplatePieces } from './pageTemplateSource';

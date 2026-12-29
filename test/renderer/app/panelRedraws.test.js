@@ -34,6 +34,21 @@ function renderedClassesOf(node) {
   return attribute?.type === 'string' ? attribute.value.split(/\s+/).filter((name) => name.length > 0) : [];
 }
 
+// An element the canvas never reports is taken to have no classes after 600 ms (RENDERED_CLASSES_WAIT_MS in AppPanes.tsx,
+// and the same wait in appPageOps.ts), which renders the Style panel once more. That render is the clock's, not the edit's:
+// on a busy machine a duplicate and its save outlast the wait, and it was counted against the edit. The canvas here always
+// reports, through `settle`, so the wait never has to run out: its timer is put past the end of the test, and the app clears it.
+const RENDERED_CLASSES_WAIT_MS = 600;
+const PAST_THE_TEST_MS = 3_600_000;
+
+function holdRenderedClassesWait(context) {
+  const setTimeoutReal = global.setTimeout;
+  global.setTimeout = (run, delayMs, ...values) => setTimeoutReal(run, delayMs === RENDERED_CLASSES_WAIT_MS ? PAST_THE_TEST_MS : delayMs, ...values);
+  context.after(() => {
+    global.setTimeout = setTimeoutReal;
+  });
+}
+
 async function settle(app) {
   await app.act(async () => {
     __panels.PreviewPane.onSelectedClasses(renderedClassesOf(__panels.StylePanel.node));
@@ -98,6 +113,7 @@ test('a page edit re-renders only the panels that show it', async (context) => {
   fs.writeFileSync(file, PAGE);
   const read = () => fs.readFileSync(file, 'utf8');
   const scan = { pages: [{ name: 'index.astro', path: file, route: '/' }], components: [], layouts: [], pageFolders: [] };
+  holdRenderedClassesWait(context);
   const app = await mountApp(root, { scan }, 'panel-redraws', { keptTabs: 'held' });
   context.after(app.unmount);
   await select(app, [0, 1]);

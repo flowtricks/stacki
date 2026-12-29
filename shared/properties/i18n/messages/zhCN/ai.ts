@@ -289,6 +289,7 @@ export const messages = {
   'ai.error.chatsFull': {
     other: '一个项目最多保留 {count} 个聊天。请删除一些后再开始新聊天。',
   },
+  'ai.error.cliIncomplete': '{agent} 已安装，但缺少一部分。请重新安装 {agent}，然后重试。',
   'ai.error.compacting': '正在压缩对话。完成后再发送你的消息。',
   'ai.error.diffGone': '此更改已不再保留以供检查，因此其差异不可用。',
   'ai.error.dropOtherSection': '要放在其前面的聊天位于另一个分组中。',
@@ -694,6 +695,7 @@ export const messages = {
   'ai.setup.failed.install': '{agent} 未能安装',
   'ai.setup.failed.signIn': '登录未完成',
   'ai.setup.failed.signOut': '退出登录未完成',
+  'ai.setup.failed.start': '{agent} 无法启动',
   'ai.setup.install.action': '安装 {agent}',
   'ai.setup.install.text': '这台电脑上还没有 {agent}。Stacki 会为你安装，大约需要一分钟。',
   'ai.setup.install.title': '安装 {agent}',

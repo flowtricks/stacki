@@ -10,7 +10,7 @@
 import { useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { assert } from '../../shared/core/assert';
-import { tooltipAnchor, tooltipHost, TOOLTIP_DELAY_MS, type TooltipAnchor } from './delayedTooltip';
+import { controlAnchor, tooltipHost, TOOLTIP_DELAY_MS, type TooltipAnchor } from './delayedTooltip';
 import FittedTooltip from './FittedTooltip';
 import { onLayersChange, openLayerBoxes } from './menuLayer';
 import './infoHint.css';
@@ -98,7 +98,7 @@ function listenForTips(root: Document, show: (tip: ShownTip | undefined) => void
   };
   const open = (control: HTMLElement, text: string): void => {
     assert(control.isConnected, 'GlobalTooltip: the control is in the document');
-    show({ control, text, anchor: tooltipAnchor(control.getBoundingClientRect()) });
+    show({ control, text, anchor: controlAnchor(control) });
   };
   const start = (found: { readonly control: HTMLElement; readonly text: string }, delayMs: number): void => {
     hide();

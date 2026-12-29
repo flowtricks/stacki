@@ -1,15 +1,15 @@
 import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { IpcChannel, IpcPayloads } from '../../../vendor/stacki/shared/ipc/ipcPayloads';
+import type { IpcPayloads } from '../../../vendor/stacki/shared/ipc/ipcPayloads';
 import { parseIpcPayload } from '../../../vendor/stacki/shared/ipc/ipcPayloads';
-import type { IpcResults } from '../../../vendor/stacki/shared/ipc/ipcResults';
+import type { ContentResults } from '../../../vendor/stacki/shared/ipc/contentResults';
 import { registerCmsHandlers } from '../../../vendor/stacki/electron/handlers/cmsHandlers';
 import { registerContentHandlers } from '../../../vendor/stacki/electron/handlers/contentHandlers';
 import { savedSource } from '../../shared/dataFileRefusal';
 
 export interface MainHost {
   readonly ipcMain: {
-    readonly handle: <K extends IpcChannel>(channel: K, handler: (event: unknown, payload: IpcPayloads[K]) => Promise<IpcResults[K]>) => void;
+    readonly handle: <K extends keyof ContentResults>(channel: K, handler: (event: unknown, payload: IpcPayloads[K]) => Promise<ContentResults[K]>) => void;
   };
   readonly send: (channel: string, payload?: unknown) => void;
   readonly noteAppWrite: () => void;

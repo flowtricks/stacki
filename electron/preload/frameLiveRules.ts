@@ -14,6 +14,8 @@
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
 import { elementsWithPath } from './frameRegions';
+import { createRule, groupingPrelude, isCreatedRule, isStyleRule, removeCreatedRule, type CreatedRule } from './frameCreatedRules';
+import type { LiveRuleCreation } from '../../shared/properties/liveRuleCreation';
 import {
   HOVER_STYLE_LIMITS,
   LIVE_RULE_LIMITS,
@@ -22,7 +24,9 @@ import {
   normalizeAtRule,
   parseHoverStyleMessage,
   parseLiveRuleMessage,
+  scopeTextOf,
   selectorKeyOf,
+  sheetBlockOf,
   sheetPathIsAstroStyle,
   sheetPathIsSource,
   sheetScopeOf,
@@ -42,6 +46,8 @@ interface Patch {
 interface Override {
   readonly rule: LiveRuleTarget;
   readonly edit: LiveRuleEdit;
+  /** Where the rule goes while the page has none (liveRuleCreation.ts); undefined for an edit of a rule it has. */
+  readonly create: LiveRuleCreation | undefined;
   /** Set once the save landed: the edit the page's own sheet must hold before this goes. */
   readonly until: LiveRuleEdit | undefined;
   readonly framesWaited: number;
@@ -57,6 +63,8 @@ const overrides = new Map<string, Override>();
 // The rules each preview changed, by the preview's key. Owned by this module alone, which
 // is the one place that writes the CSSOM; patches of sheets the page has replaced are pruned.
 const patchesByKey = new Map<string, readonly Patch[]>();
+// The rules this module put on the page itself, for previews whose rule the save has yet to create.
+const createdByKey = new Map<string, CreatedRule>();
 let settleScheduled = false;
 
 /** Applies an app message if it is one (a rule preview or a hover preview); false when it was something else. */
@@ -75,8 +83,10 @@ export function receiveLiveRules(input: unknown): boolean {
         makeRoom();
       }
       overrides.delete(key); // Re-inserted last, so the map stays in edit order.
-      overrides.set(key, { rule: message.rule, edit: message.edit, until: undefined, framesWaited: 0 });
-      patch(key, message.rule, message.edit);
+      const override: Override = { rule: message.rule, edit: message.edit, create: message.create, until: undefined, framesWaited: 0 };
+      overrides.set(key, override);
+      show(key, override);
+      watchSheets();
       break;
     }
     case 'drop': {
@@ -100,6 +110,7 @@ export function receiveLiveRules(input: unknown): boolean {
   }
   assert(overrides.size <= LIVE_RULE_LIMITS.entriesMax, 'receiveLiveRules: previews stay bounded');
   assert(patchesByKey.size <= overrides.size, 'receiveLiveRules: patches belong to held previews');
+  assert(createdByKey.size <= overrides.size, 'receiveLiveRules: created rules belong to held previews');
   return true;
 }
 
@@ -143,6 +154,9 @@ function receiveHoverStyle(input: unknown): boolean {
       break;
     case 'settle':
       settleHoverStyle();
+      break;
+    case 'keep':
+      hover = undefined; // The declarations are the element's own now; there is nothing to put back.
       break;
     case 'show':
       clearHoverStyle();
@@ -314,6 +328,100 @@ function makeRoom(): void {
   overrides.delete(oldestKey);
 }
 
+// Shows a preview: on the rules the page has, or, where it has none, on one put where the save will put it.
+function show(key: string, { rule, edit, create }: Override): void {
+  if (create === undefined) {
+    patch(key, rule, edit);
+    return;
+  }
+  // A rule split out of a group is a new rule even when the page has another of the same selector.
+  if (create.after === undefined) {
+    const found = matchingRules(document, rule);
+    if (found.ok && reached(found.value, create)) {
+      dropCreated(key);
+      patch(key, rule, edit);
+      return;
+    }
+  }
+  const shown = createdByKey.get(key);
+  if (shown !== undefined) {
+    if (attached(shown.rule)) {
+      write(shown.rule, rule.property, edit);
+      return;
+    }
+    dropCreated(key); // It went with a sheet the page replaced.
+  }
+  const created = createRule(rule, create, creationPlace(rule, create));
+  if (created === undefined) {
+    return; // A selector the browser refuses: the save shows it, if it shows at all.
+  }
+  write(created.rule, rule.property, edit);
+  createdByKey.set(key, created);
+}
+
+function dropCreated(key: string): void {
+  const created = createdByKey.get(key);
+  if (created !== undefined) {
+    removeCreatedRule(created);
+    createdByKey.delete(key);
+  }
+}
+
+// Where on the page a rule of `create` goes: its block's sheet when the page has it, the grouped rule it is
+// split from, and the scope the block compiles with.
+function creationPlace(target: LiveRuleTarget, create: LiveRuleCreation): Parameters<typeof createRule>[2] {
+  const sheets = sheetsOf(document, (sheetPath) => sheetPathIsSource(sheetPath, target.source));
+  const block = sheets.find(({ sheetPath }) => sheetBlockOf(sheetPath) === create.block);
+  let after: CSSStyleRule | undefined = undefined;
+  if (create.after !== undefined) {
+    const group = matchingRules(document, { ...target, selector: create.after });
+    after = group.ok ? group.value.at(-1) : undefined;
+  }
+  return {
+    sheet: block?.sheet,
+    after,
+    scope: create.compiled === 'scoped' ? scopeOnPage([...(block === undefined ? [] : [block]), ...sheets], create.path) : undefined,
+  };
+}
+
+// The file's scope as the page spells it: from any of its scoped sheets, else off the selected element when it
+// carries exactly one. Undefined when nothing on the page is scoped to the file yet.
+function scopeOnPage(sheets: readonly { readonly sheet: CSSStyleSheet; readonly sheetPath: string }[], path: string): string | undefined {
+  for (const { sheet, sheetPath } of sheets) {
+    const index = sheetIndex(sheet, sheetPath);
+    if (index?.kind === 'indexed' && index.scopeText !== undefined) {
+      return index.scopeText;
+    }
+  }
+  const [element] = elementsWithPath(path);
+  const scopes = element?.getAttributeNames().filter((name) => name.startsWith('data-astro-cid-')) ?? [];
+  return scopes.length === 1 ? `[${scopes[0]}]` : undefined;
+}
+
+// A held preview outlives the sheet it was set on: the page swaps a sheet mid-drag when an earlier save renders,
+// and a patch of the page can take a rule of ours out of <head>. Told of the swap by the DOM, before the frame
+// paints, each preview is shown again; the observer goes with the last preview.
+let sheetWatch: MutationObserver | undefined = undefined;
+
+function watchSheets(): void {
+  if (sheetWatch !== undefined) {
+    return;
+  }
+  sheetWatch = new MutationObserver(() => {
+    if (overrides.size === 0) {
+      sheetWatch?.disconnect();
+      sheetWatch = undefined;
+      return;
+    }
+    for (const [key, override] of overrides) {
+      if (override.until === undefined) {
+        show(key, override); // A released preview is the settle loop's, which knows what the save wrote.
+      }
+    }
+  });
+  sheetWatch.observe(document.head, { childList: true, subtree: true, characterData: true });
+}
+
 // Sets `edit` on every matching rule, recording each rule's own value the first time it is touched.
 function patch(key: string, target: LiveRuleTarget, edit: LiveRuleEdit): void {
   const patches = [...livePatches(key)];
@@ -336,8 +444,9 @@ function patch(key: string, target: LiveRuleTarget, edit: LiveRuleEdit): void {
   setPatches(key, patches);
 }
 
-// Puts back what each still-attached rule held, newest first, and forgets the patches.
+// Puts back what each still-attached rule held, newest first, takes a rule of ours away, and forgets both.
 function restore(key: string, property: string): void {
+  dropCreated(key);
   const patches = livePatches(key);
   for (let index = patches.length - 1; index >= 0; index -= 1) {
     const entry = patches[index];
@@ -424,7 +533,8 @@ function settle(): void {
     const found = matchingRules(document, override.rule);
     const rules = found.ok ? found.value : [];
     if (patches.length === 0) {
-      if (rules.every((rule) => holds(rule, override.rule.property, until))) {
+      if (settled(rules, { ...override, until })) {
+        dropCreated(key);
         overrides.delete(key); // Settled, or the rule is gone: nothing of ours is left on the page.
         continue;
       }
@@ -434,12 +544,36 @@ function settle(): void {
       overrides.delete(key);
       continue;
     }
-    overrides.set(key, { ...override, framesWaited: override.framesWaited + 1 });
-    patch(key, override.rule, until);
+    const waiting = { ...override, edit: until, framesWaited: override.framesWaited + 1 };
+    overrides.set(key, waiting);
+    show(key, waiting);
   }
   if ([...overrides.values()].some((override) => override.until !== undefined)) {
     scheduleSettle();
   }
+}
+
+// Whether the page's own rules show the save. A rule the save created has to be there first, and to reach the
+// element: its stylesheet and the class it needs arrive as two changes, and letting go between them would show
+// the element without the style for a frame.
+function settled(rules: readonly CSSStyleRule[], override: Override & { readonly until: LiveRuleEdit }): boolean {
+  const holding = rules.filter((rule) => holds(rule, override.rule.property, override.until));
+  if (override.create === undefined) {
+    return holding.length === rules.length;
+  }
+  return reached(holding, override.create);
+}
+
+// Whether `rules` are on the page and style the element a creation is for. A rule whose class the save adds
+// reaches it only once that class is there.
+function reached(rules: readonly CSSStyleRule[], create: LiveRuleCreation): boolean {
+  if (rules.length === 0) {
+    return false;
+  }
+  if (create.subject === 'selector') {
+    return true;
+  }
+  return elementsWithPath(create.path).every((element) => rules.some((rule) => element.matches(rule.selectorText)));
 }
 
 // Whether a rule the page itself wrote already holds `edit`, compared in the browser's own
@@ -592,7 +726,8 @@ function sheetPathOf(sheet: CSSStyleSheet): string | undefined {
 // sheet. Rules added later through the CSSOM (insertRule) are not seen until the sheet is
 // replaced; the save then shows them at the old speed.
 type SheetIndex =
-  { readonly kind: 'indexed'; readonly scoped: boolean; readonly rules: ReadonlyMap<string, readonly CSSStyleRule[]> } | { readonly kind: 'over-cap' };
+  | { readonly kind: 'indexed'; readonly scoped: boolean; readonly scopeText: string | undefined; readonly rules: ReadonlyMap<string, readonly CSSStyleRule[]> }
+  | { readonly kind: 'over-cap' };
 
 const indexes = new WeakMap<CSSStyleSheet, SheetIndex>();
 
@@ -649,6 +784,9 @@ function collectStyleRules(list: CSSRuleList): readonly Collected[] | undefined 
       if (visited > LIVE_RULE_LIMITS.sheetRulesMax) {
         return undefined;
       }
+      if (isCreatedRule(rule)) {
+        continue; // A preview of ours, not a rule the page wrote.
+      }
       if (isStyleRule(rule)) {
         collected.push({ rule, context: entry.chain.join('\n') });
         continue;
@@ -683,26 +821,6 @@ function buildIndex(collected: readonly Collected[], ownScope: string | undefine
     }
   }
   assert(rules.size <= collected.length, 'buildIndex: one key per rule at most');
-  return { kind: 'indexed', scoped: ownScope !== undefined, rules };
-}
-
-// Rule kinds by their standard type names, so the frame's own window decides and a test
-// window (jsdom) that lacks a class has no such rules either.
-function isStyleRule(rule: CSSRule): rule is CSSStyleRule {
-  return rule.constructor.name === 'CSSStyleRule' && 'selectorText' in rule && 'style' in rule;
-}
-
-function groupingPrelude(rule: CSSRule): string | undefined {
-  switch (rule.constructor.name) {
-    case 'CSSMediaRule':
-      return 'media' in rule && rule.media instanceof Object && 'mediaText' in rule.media ? `@media ${String(rule.media.mediaText)}` : undefined;
-    case 'CSSSupportsRule':
-      return 'conditionText' in rule ? `@supports ${String(rule.conditionText)}` : undefined;
-    case 'CSSContainerRule':
-      return 'conditionText' in rule ? `@container ${String(rule.conditionText)}` : undefined;
-    case 'CSSLayerBlockRule':
-      return 'name' in rule ? `@layer ${String(rule.name)}` : undefined;
-    default:
-      return undefined;
-  }
+  const scopeText = ownScope === undefined ? undefined : collected.map((entry) => scopeTextOf(entry.rule.selectorText)).find((text) => text !== undefined);
+  return { kind: 'indexed', scoped: ownScope !== undefined, scopeText, rules };
 }

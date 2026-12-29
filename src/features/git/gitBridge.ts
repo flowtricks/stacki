@@ -5,7 +5,7 @@ import { gitTransport } from '../../ipc/gitTransport';
 import { boolean, count, BOUNDARY_LIMITS, pathText, list, object, optional, record, text } from '../../../shared/core/boundary';
 import { parseOptionalMessageRef, type MessageRef } from '../../../shared/core/i18n/messageReference';
 import type { IpcPayloads } from '../../../shared/ipc/ipcPayloads';
-import type { WireMergeOutcome, WireDeleteOutcome, WireConflictPart } from '../../../shared/ipc/ipcResults';
+import type { WireMergeOutcome, WireDeleteOutcome, WireConflictPart } from '../../../shared/ipc/ipcWire';
 
 const mergeFile = object({ path: pathText });
 const commonPart = object({ text });

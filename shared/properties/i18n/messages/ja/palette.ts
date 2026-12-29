@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} はすでに存在します。',
   'palette.create.hint': '{label} は {tag} になり、{file} として保存されます',
   'palette.create.name': '名前',
+  'palette.create.styles.all': 'すべて選択',
   'palette.create.styles.alsoUsed': 'ほかでも使用',
   'palette.create.styles.checkAria': '.{name} のスタイルを移動',
   'palette.create.styles.failed': 'スタイルを読み込めなかったため、何も移動しません。',

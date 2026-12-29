@@ -11,7 +11,7 @@ import useListReorder from '../../ui/useListReorder';
 import { CheckIcon, DragIcon, ElementImageIcon, SearchIcon, TrashIcon } from '../../ui/Icons';
 import AssetThumb from '../../ui/AssetThumb';
 import { useAssetEntries } from '../../ui/AssetField';
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { assert } from '../../../shared/core/assert';
 import type { LoopQuery } from '../../editor/loopQuery';
 import type { LoopCatalog } from './loopCatalog';

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { STYLE_FILES_CHANGED } from '../settings/styleTransport';
 import { astroChangeMessages, parseAstroFileChanges } from '../../../vendor/stacki/shared/properties/astroFileChanges';
 
 export function useAstroFileNotifications(report: (message: unknown) => void, refresh: () => void, reconcile: () => void, active = true) {
@@ -9,7 +10,13 @@ export function useAstroFileNotifications(report: (message: unknown) => void, re
     }
     const events = new EventSource('/studio/api/astro-events');
     // Opening or reconnecting the stream catches changes made while disconnected.
-    events.onopen = reconcile;
+    events.onopen = () => {
+      reconcile();
+      window.dispatchEvent(new Event(STYLE_FILES_CHANGED));
+    };
+    events.addEventListener('style-files-changed', () => {
+      window.dispatchEvent(new Event(STYLE_FILES_CHANGED));
+    });
     events.addEventListener('project-changed', () => {
       refresh();
       window.dispatchEvent(new Event('studio:source-updated'));

@@ -18,6 +18,7 @@
 // test/electron/handlers/ai/agentRegistry.test.ts pins the lockfile digests.
 // i18n-ignore-file: the fallback option names stand in for the names the agent's adapter reports (data, shown as the adapter sent them), and model names are not translated.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
@@ -26,7 +27,7 @@ import type { ChatOption } from '../../../shared/properties/ai/chatModel';
 import { pathEnvironmentValue } from '../../lib/platform';
 import { resourcePath } from '../../lib/runtimePaths';
 import { claudeInstalledVersion, isOlderVersion } from './cliVersion';
-import { pathExtensions } from './windowsCommand';
+import { pathExtensions, realFileSystem, runnableCli, type CommandFileSystem } from './windowsCommand';
 
 /** The agents Stacki reaches through an ACP adapter. */
 export type AdapterAgentId = Extract<AgentId, 'claude' | 'codex'>;
@@ -64,7 +65,7 @@ export const ADAPTERS: Readonly<Record<AdapterAgentId, AdapterSpec>> = {
     packageName: '@agentclientprotocol/claude-agent-acp',
     version: '0.105.0',
     lockResource: 'agents/claude-agent-acp.lock.json',
-    lockSha256: '18711117babecc42223037f813c8ccb6ac64342f41e9aba86794eca4078b7613',
+    lockSha256: 'ce6bae2f26622dbc1c55e1afe4362055828e7253dc5d06a08b78cb55badd2113',
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
     entrySha256: 'f766071bfb432f79036ca90c67efc5306373be6b5129a240820d03146d2f4cb9',
     installMegabytes: 75,
@@ -77,7 +78,7 @@ export const ADAPTERS: Readonly<Record<AdapterAgentId, AdapterSpec>> = {
     packageName: '@agentclientprotocol/codex-acp',
     version: '2.6.0',
     lockResource: 'agents/codex-acp.lock.json',
-    lockSha256: 'a09ec17a87ded93b8b0836799a5361ed851c4a1e03632a7e84578f2ab75b9b2f',
+    lockSha256: '007e39d2caa2e00f0ddb51fe059754396b9aa9051abeb7b277834ee943a419cb',
     entry: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
     entrySha256: '733b7521c2a437a34ed016d45a6f46bebff2bac123a172467574ee827db98b99',
     installMegabytes: 21,
@@ -213,6 +214,8 @@ export interface FindCliOptions {
   readonly environment: Readonly<Record<string, string | undefined>>;
   readonly platform?: NodeJS.Platform;
   readonly fileSystem?: CliFileSystem;
+  /** Where Windows shims are read; the disk by default. */
+  readonly commandFileSystem?: CommandFileSystem;
 }
 
 /** Far above a real package.json; a larger file is not read for a version. */
@@ -257,6 +260,10 @@ export function installedCliVersion(agent: AgentId, file: string, fileSystem: Cl
  * (lib/shellEnvironment.ts), not the order the person's terminal uses, so a copy left behind by an earlier way of
  * installing Claude Code (npm, ~/.claude/local) could win over the up to date one, and the panel then showed that
  * copy's old models. A first one whose version cannot be read (a wrapper of the person's own) is kept.
+ *
+ * On Windows a shim with nothing behind it that can start (`runnableCli`) is passed over while the PATH holds another
+ * CLI. Why: it would win over the working copy the person installs to repair it. With no other, it is the answer, so
+ * the panel can say what is wrong with it.
  */
 export function findCli(agent: AgentId, options: FindCliOptions): string | undefined {
   const platform = options.platform ?? process.platform;
@@ -270,11 +277,18 @@ export function findCli(agent: AgentId, options: FindCliOptions): string | undef
     .filter((directory) => directory.length > 0);
   assert(directories.length <= 4_096, 'findCli: a PATH is bounded');
   assert(names.length > 0, 'findCli: at least one file name is tried');
+  const home = os.homedir();
+  const shims = options.commandFileSystem ?? realFileSystem(fs);
+  let broken: string | undefined;
   let best: { readonly file: string; readonly version: string } | undefined;
   for (const directory of directories) {
     for (const name of names) {
       const found = fileSystem.resolveFile(api.join(directory, name));
       if (found === undefined) {
+        continue;
+      }
+      if (runnableCli(found, { platform, environment: options.environment, home, fileSystem: shims }) === undefined) {
+        broken ??= found;
         continue;
       }
       const version = installedCliVersion(agent, found, fileSystem);
@@ -288,7 +302,7 @@ export function findCli(agent: AgentId, options: FindCliOptions): string | undef
       }
     }
   }
-  return best?.file;
+  return best?.file ?? broken;
 }
 
 export function adapterSpecs(): readonly AdapterSpec[] {

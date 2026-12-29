@@ -497,12 +497,13 @@ const RESERVED_WORDS: ReadonlySet<string> = new Set([
 
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
-/** Whether `path` names a value in scope as the model writes one: `theme`, `post.data.title`. */
+/** Whether `path` names a value in scope as the model writes one: `theme`, `post.data.title`, `post.data.seo?.title`. */
 export function isReferencePath(path: string): boolean {
   if (path.length === 0 || path.length > CONDITIONAL_LIMITS.referenceCharsMax) {
     return false;
   }
-  const segments = path.split('.');
+  // `?.` names the same value, reached past one that may be missing.
+  const segments = path.split(/\??\./);
   const [first] = segments;
   if (first === undefined || RESERVED_WORDS.has(first)) {
     return false;
@@ -1572,21 +1573,25 @@ function computed(source: CodeSource, from: number, to: number): ValueResult | u
   return isCodeText(code) ? { kind: 'computed', code } : undefined;
 }
 
-// `name(.name)*`, a name in scope; a call, an index or a keyword is not one.
+// `name(.name | ?.name)*`, a name in scope; a call, an index or a keyword is not one.
 function readPath(reader: TokenReader): string | undefined {
   const first = reader.next();
   if (first?.kind !== 'name') {
     return undefined;
   }
   let path = first.text;
-  for (let round = 0; round < CONDITIONAL_LIMITS.referenceCharsMax && reader.isPunctuator('.'); round += 1) {
+  for (let round = 0; round < CONDITIONAL_LIMITS.referenceCharsMax; round += 1) {
+    const step = reader.isPunctuator('.') ? '.' : reader.isPunctuator('?.') ? '?.' : undefined;
+    if (step === undefined) {
+      break;
+    }
     const segment = reader.peek(1);
     if (segment?.kind !== 'name' || reader.isPunctuator('(', 2)) {
       break;
     }
     reader.next();
     reader.next();
-    path += `.${segment.text}`;
+    path += `${step}${segment.text}`;
   }
   return isReferencePath(path) ? path : undefined;
 }

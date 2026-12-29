@@ -328,7 +328,8 @@ async function writeSource(commit: Commit): Promise<ToastTicket> {
       throw new Error(words.sourceChanged);
     }
     const ticket = toastTicket();
-    await document.apply(next, site.start);
+    // The words sit in the frontmatter; the selection stays on the element that prints them, where the person typed.
+    await document.apply(next, undefined);
     return ticket;
   }
   const write = host.writeModule;

@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} уже существует.',
   'palette.create.hint': '{label} станет {tag} и сохранится как {file}',
   'palette.create.name': 'Имя',
+  'palette.create.styles.all': 'Выбрать все',
   'palette.create.styles.alsoUsed': 'Используется и в других местах',
   'palette.create.styles.checkAria': 'Перенести стили .{name}',
   'palette.create.styles.failed': 'Не удалось прочитать стили, поэтому они не будут перенесены.',

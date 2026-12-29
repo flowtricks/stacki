@@ -6,7 +6,13 @@ import { readContentEntries, validateContentEntry, writeContentEntry, type Conte
 import type { CanvasTextEdit } from '../../features/preview/canvasTextSource';
 import type { BoundCollectionHost } from './canvasCollectionText';
 
-export async function canvasContentEdits(document: CanvasTextDocument, label: string): Promise<CanvasTextEdit[]> {
+/** `record` puts each write on the app's history, so Undo reaches it as it reaches any other canvas edit. */
+export async function canvasContentEdits(
+  document: CanvasTextDocument,
+  label: string,
+  record: (command: ContentHistoryCommand) => void,
+): Promise<CanvasTextEdit[]> {
+  const { writeField } = contentCollectionHost(document.projectPath, record);
   const edits: CanvasTextEdit[] = [];
   const candidates = canvasTextNodes(document.nodes)
     .filter((entry) => !entry.scoped)
@@ -32,20 +38,12 @@ export async function canvasContentEdits(document: CanvasTextDocument, label: st
       }
       const target = canvasTextTarget(node, parent, value, label, document.pathFor);
       if (target) {
-        edits.push({ target, apply: (next) => saveContentText(document, entry, binding, next) });
+        const write = { collection: name, id: entry.id, file: entry.file, fields: binding.fields, before: value };
+        edits.push({ target, apply: (next) => writeField({ ...write, after: next }) });
       }
     }
   }
   return edits;
-}
-
-async function saveContentText(
-  document: CanvasTextDocument,
-  entry: ContentEntry,
-  binding: { readonly collection: string; readonly fields: readonly string[] },
-  value: string,
-) {
-  await saveContentField(document.projectPath, entry, binding, value);
 }
 
 // One string field of one entry, validated against the collection's schema and written through the content write channel,

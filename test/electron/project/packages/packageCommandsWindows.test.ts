@@ -13,7 +13,8 @@ import * as path from 'node:path';
 import { test } from 'node:test';
 import { resolveWindowsCommand, type CommandFileSystem } from '#dist/electron/handlers/ai/windowsCommand.js';
 import { commandNeedsShell } from '#dist/electron/lib/platform.js';
-import { managerCommand, type ManagerAction } from '#dist/electron/project/packages/packageCommands.js';
+import { managerCommand, PNPM_AGREEMENT_CHECK, type ManagerAction } from '#dist/electron/project/packages/packageCommands.js';
+import { PLAIN_PNPM_PROJECT, type PnpmProject } from '#dist/electron/project/packages/pnpmProject.js';
 import { PACKAGE_MANAGERS } from '#dist/shared/properties/packageManager.js';
 import { programOnPath, standInLaunchers } from '../../../helpers/packagesStandIn.ts';
 
@@ -27,6 +28,14 @@ const ACTIONS: readonly ManagerAction[] = [
   { kind: 'add', targets: ['tiny-lib@8.0.0-beta.2'], section: 'devDependencies', exact: true },
   { kind: 'remove', names: ['tiny-lib', '@scope/x.y_z~w'] },
   { kind: 'install' },
+];
+
+/** pnpm alone has an update of its own, and settings of the project that change its options. */
+const PNPM_ACTIONS: readonly ManagerAction[] = [...ACTIONS, { kind: 'update', targets: ['tiny-lib@1.1.0', '@astrojs/mdx@4.3.0'] }];
+const PNPM_PROJECTS: readonly PnpmProject[] = [
+  PLAIN_PNPM_PROJECT,
+  { workspaceFile: true, catalogMode: true, workspaceBuildList: true, ownBuildList: false },
+  { workspaceFile: true, catalogMode: false, workspaceBuildList: false, ownBuildList: true },
 ];
 
 test('no manager argument holds anything cmd.exe would read as syntax, so Windows runs what the review shows', () => {
@@ -47,6 +56,52 @@ test('no manager argument holds anything cmd.exe would read as syntax, so Window
     }
   }
   assert.ok(checked > 100, 'every combination was checked');
+});
+
+test('every pnpm command passes cmd.exe unchanged, whatever the project’s own pnpm settings', () => {
+  for (const action of PNPM_ACTIONS) {
+    for (const pnpm of PNPM_PROJECTS) {
+      for (const scripts of ['blocked', 'allowed'] as const) {
+        const command = managerCommand('pnpm', action, { scripts, modernYarn: false, pnpm });
+        assert.equal(command.program, 'pnpm');
+        assert.deepEqual(command.env, {}, 'nothing hides in a variable the review does not show');
+        for (const argument of command.args) {
+          assert.doesNotMatch(argument, CMD_SYNTAX, `${action.kind}: ${argument}`);
+        }
+        const blocks = command.args.includes('--ignore-scripts') || command.args.includes('--config.ignore-scripts=true');
+        assert.equal(blocks, scripts === 'blocked', `${action.kind} ${scripts}`);
+      }
+    }
+  }
+  assert.ok(PNPM_AGREEMENT_CHECK.args.every((argument) => !CMD_SYNTAX.test(argument)));
+});
+
+test('pnpm updates with its own command, and removes without the flag it refuses', () => {
+  const options = { scripts: 'blocked', modernYarn: false } as const;
+  assert.deepEqual(managerCommand('pnpm', { kind: 'update', targets: ['astro@7.4.14'] }, options).args, [
+    'update',
+    'astro@7.4.14',
+    '--config.strict-dep-builds=false',
+    '--ignore-scripts',
+  ]);
+  assert.deepEqual(managerCommand('pnpm', { kind: 'remove', names: ['astro'] }, options).args, [
+    'remove',
+    'astro',
+    '--config.strict-dep-builds=false',
+    '--config.ignore-scripts=true',
+  ]);
+  assert.throws(() => managerCommand('npm', { kind: 'update', targets: ['astro@7.4.14'] }, options), /Only pnpm updates with a command of its own/);
+});
+
+test('Windows finds pnpm however it was installed: npm’s pnpm.cmd, or the standalone pnpm.exe', () => {
+  for (const file of ['C:\\Users\\person\\AppData\\Roaming\\npm\\pnpm.cmd', 'C:\\Users\\person\\AppData\\Local\\pnpm\\pnpm.exe']) {
+    const found = programOnPath('pnpm', {
+      platform: 'win32',
+      environment: { Path: `C:\\Program Files\\nodejs;${win.dirname(file)}`, PATHEXT: '.COM;.EXE;.BAT;.CMD' },
+      fileExists: (candidate) => candidate.toLowerCase() === file.toLowerCase(),
+    });
+    assert.equal(found?.toLowerCase(), file.toLowerCase());
+  }
 });
 
 test('npm is asked for a ^ range through its variable, never on the command line', () => {
@@ -79,7 +134,13 @@ test('an argument cmd.exe would rewrite is a programmer error and crashes', () =
 
 function fakeFileSystem(files: readonly string[]): CommandFileSystem {
   const lower = new Set(files.map((file) => file.toLowerCase()));
-  return { fileExists: (file) => lower.has(file.toLowerCase()), readText: () => undefined, listDirectory: () => [] };
+  return {
+    fileExists: (file) => lower.has(file.toLowerCase()),
+    readText: () => undefined,
+    listDirectory: () => [],
+    isProgram: () => false,
+    realPath: () => undefined,
+  };
 }
 
 function resolveNpm(files: readonly string[]): string {

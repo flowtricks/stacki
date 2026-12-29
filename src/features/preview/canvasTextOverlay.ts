@@ -12,11 +12,15 @@ export function createCanvasTextOverlay(options: {
     indicator = undefined;
     active = undefined;
   };
-  const close = () => {
+  // Whether there was an edit to end: the frame answers with its save, if it has one, and `avb:text-inactive`.
+  const close = (): boolean => {
+    const ending = active !== undefined;
     if (active) {
-      options.post({ type: 'avb:text-close', session: active.session, action: 'cancel' });
+      // What was typed is still posted: saved when it still can be, and otherwise the person is told it was not.
+      options.post({ type: 'avb:text-close', session: active.session, action: 'apply' });
     }
     clear();
+    return ending;
   };
   return {
     close,

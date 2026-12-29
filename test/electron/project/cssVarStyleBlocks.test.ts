@@ -340,11 +340,11 @@ test('A variable write names the Astro files it touched, so the open page reload
     sent.push([channel, payload]);
   };
   announceVariableWrite(send, ['/site/src/styles/tokens.css']);
-  assert.deepEqual(sent, [['css:changed', {}]]);
+  assert.deepEqual(sent, [['css:changed', { contentOnly: true }]]);
   sent.length = 0;
   announceVariableWrite(send, ['/site/src/styles/tokens.css', '/site/src/pages/index.astro']);
   assert.deepEqual(sent, [
-    ['css:changed', {}],
+    ['css:changed', { contentOnly: true }],
     ['fs:changed', { files: ['/site/src/pages/index.astro'] }],
   ]);
 });

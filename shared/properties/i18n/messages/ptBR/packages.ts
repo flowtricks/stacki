@@ -63,15 +63,15 @@ export const messages = {
   'packages.block.manifestUnreadableHelp': 'O package.json tem um erro ou é grande demais. Corrija-o primeiro como código.',
   'packages.block.noLockfile': 'Sem lockfile',
   'packages.block.noLockfileHelp':
-    'As alterações precisam de um lockfile, para que todo computador instale as mesmas versões. Execute npm install uma vez para criar um.',
+    'As alterações precisam de um lockfile, para que todo computador instale as mesmas versões. Execute {manager} install uma vez para criar um.',
   'packages.block.noManifest': 'Sem package.json',
   'packages.block.noManifestHelp': 'Esta pasta não tem package.json, então não há pacotes para mostrar.',
   'packages.block.notInstalled': 'Pacotes não instalados',
   'packages.block.notInstalledHelp': 'Instale primeiro os pacotes do projeto. Até lá, esta tela só pode mostrar.',
-  'packages.block.notNpm': 'Somente visualização para este gerenciador de pacotes',
-  'packages.block.notNpmHelp':
-    'Por enquanto, o Stacki altera pacotes com o npm. Este projeto usa outro gerenciador de pacotes, então faça as alterações com ele.',
-  'packages.block.toolMissing': 'npm não encontrado',
+  'packages.block.otherManager': 'Somente visualização para este gerenciador de pacotes',
+  'packages.block.otherManagerHelp':
+    'Por enquanto, o Stacki altera pacotes com o npm e o pnpm. Este projeto usa outro gerenciador de pacotes, então faça as alterações com ele.',
+  'packages.block.toolMissing': '{manager} não encontrado',
   'packages.block.toolMissingHelp': 'O Stacki não encontra o npm neste computador. Ele vem com o Node.js.',
   'packages.block.workspace': 'Parte de um workspace',
   'packages.block.workspaceHelp':
@@ -142,7 +142,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'Você tem a versão mais recente.',
   'packages.done.brokenBefore': 'Seu site também não compilava antes desta alteração.',
   'packages.done.kept': '{subject}: concluído. Seu site ainda compila.',
-  'packages.done.recovery': '{subject} foi interrompido, e estes arquivos não puderam ser restaurados: {files}. Execute npm install na pasta do projeto.',
+  'packages.done.recovery': '{subject} foi interrompido, e estes arquivos não puderam ser restaurados: {files}. Execute {manager} install na pasta do projeto.',
   'packages.done.restored': '{subject} não funcionou ({reason}), então tudo foi restaurado.',
   'packages.done.reverted': '{subject}: concluído.',
   'packages.done.undo': 'Desfazer',
@@ -222,7 +222,7 @@ export const messages = {
   'packages.health.notInstalled': 'Os pacotes ainda não estão instalados',
   'packages.health.notInstalledHelp': 'Execute {manager} install na pasta do projeto.',
   'packages.health.otherManager': 'Este projeto usa {manager}',
-  'packages.health.otherManagerHelp': 'O Stacki mostra seus pacotes, mas por enquanto só os altera com o npm.',
+  'packages.health.otherManagerHelp': 'O Stacki mostra seus pacotes, mas por enquanto só os altera com o npm e o pnpm.',
   'packages.health.securityHelp': 'Do serviço de segurança do npm. Um aviso nem sempre afeta a forma como seu site usa um pacote.',
   'packages.health.securityUnchecked': 'A verificação de segurança está desativada',
   'packages.health.show': 'Mostrar',

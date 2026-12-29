@@ -1,7 +1,7 @@
 // The CMS panel's calls for a "Google Sheet or CSV link" source, through the content collections' calls both hosts
 // answer (remoteSource.ts): a pasted link's preview, a source's status, adding it, replacing its link, and Refresh.
 // Every answer is parsed here (cmsSources/sheet/sheetSourceContract.ts) before anything is drawn.
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import type { RemoteResult } from '../../shared/properties/cmsRemote';
 import { parseSourceStep, type SourceStep } from '../../shared/properties/cmsSources/csvSourceContract';

@@ -74,6 +74,8 @@ export interface StaticField {
   readonly key: string;
   /** How the key is written: a bare name, or quoted. */
   readonly keyQuote: '"' | "'" | undefined;
+  /** The field as written, from its key to the end of its value. */
+  readonly span: Span;
   readonly value: StaticValue;
 }
 

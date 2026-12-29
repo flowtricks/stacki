@@ -2953,8 +2953,9 @@ html[data-platform='win32'] .titlebar {
   white-space: nowrap;
   pointer-events: none;
 }
-/* Mirrored, the tip opens to the rail's left: LeftRail anchors it at the rail's left edge and it is drawn leftwards from there. */
-:root[dir='rtl'] .rail-tooltip:not(.below) {
+/* Mirrored, the tip opens to the rail's left: LeftRail anchors it at the rail's left edge and it is drawn leftwards from there.
+   Never a fitted tip: script already placed it at its exact left and top, and this shift threw it off its control. */
+:root[dir='rtl'] .rail-tooltip:not(.below):not([data-fitted]) {
   transform: translate(-100%, -50%);
 }
 .rail-tooltip::before {
@@ -5596,9 +5597,14 @@ body > .embed-editor_provenance {
   inset: 0;
   overflow: hidden;
   border-radius: inherit;
-  /* The canvas color, not white: the clip shows only where the page has not painted yet (a load, a fast resize), and a white
-     flash there reads as a gap at the frame's edges. */
+  /* The canvas color, not white: it shows where the page has not painted yet (a load, a fast resize), and a white flash
+     there reads as a gap at the frame's edges. */
   background: var(--bg);
+}
+/* A page that sets no background is transparent in a frame for its whole life: white behind it, as in a browser window
+   (usePageBackdrop.ts). Never on a page that covers its own canvas, where white would flash at the edges. */
+.frame-clip iframe[data-page-backdrop='white'] {
+  background: #fff;
 }
 .frame-sized iframe {
   position: absolute;
@@ -5686,6 +5692,8 @@ body > .embed-editor_provenance {
 }
 
 /* Canvas resize handles */
+/* The handles and the readout are drawn inside the frame, which scales to fit: its scale (SizedFrame.tsx) is divided out, so
+   they keep one size on screen and stay easy to grab on a page scaled far down. */
 .rz-handle {
   position: absolute;
   z-index: 5;
@@ -5709,42 +5717,43 @@ body > .embed-editor_provenance {
   left: -12px; /* physical: canvas frame in preview coordinates */
   top: 50%;
   transform: translateY(-50%);
-  width: 5px;
-  height: 56px;
+  width: calc(5px / var(--frame-scale, 1));
+  height: calc(56px / var(--frame-scale, 1));
   cursor: col-resize;
 }
 .rz-e {
   right: -12px; /* physical: canvas frame in preview coordinates */
   top: 50%;
   transform: translateY(-50%);
-  width: 5px;
-  height: 56px;
+  width: calc(5px / var(--frame-scale, 1));
+  height: calc(56px / var(--frame-scale, 1));
   cursor: col-resize;
 }
 .rz-s {
-  bottom: -12px;
+  bottom: calc(-12px / var(--frame-scale, 1));
   left: 50%; /* physical: centred with translateX(-50%) */
   transform: translateX(-50%);
-  height: 5px;
-  width: 56px;
+  height: calc(5px / var(--frame-scale, 1));
+  width: calc(56px / var(--frame-scale, 1));
   cursor: row-resize;
 }
 /* In Fill mode the frame touches the canvas edges, so keep the handles inside. */
 .frame-sized.full .rz-w {
-  left: 5px; /* physical: canvas frame in preview coordinates */
+  left: calc(5px / var(--frame-scale, 1)); /* physical: canvas frame in preview coordinates */
 }
 .frame-sized.full .rz-e {
-  right: 5px; /* physical: canvas frame in preview coordinates */
+  right: calc(5px / var(--frame-scale, 1)); /* physical: canvas frame in preview coordinates */
 }
 .frame-sized.full .rz-s {
-  bottom: 5px;
+  bottom: calc(5px / var(--frame-scale, 1));
 }
 
 .rz-readout {
   position: absolute;
-  bottom: 10px;
+  bottom: calc(10px / var(--frame-scale, 1));
   left: 50%; /* physical: centred with translateX(-50%) */
-  transform: translateX(-50%);
+  transform: translateX(-50%) scale(calc(1 / var(--frame-scale, 1)));
+  transform-origin: bottom center;
   z-index: 6;
   background: #232323;
   border: 1px solid var(--border-strong);
@@ -5823,109 +5832,6 @@ body > .embed-editor_provenance {
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.08);
 }
-/* The values the new component reads: a header (summary and the bulk control), one filled list
-   of compact rows, and a counts line. The dialog is a column capped to the window, so the footer
-   and its Create button never leave view; only the list scrolls, with soft shadows on the edges
-   that still have rows past them (the cover layers scroll with the content, the shadow layers
-   stay put) and padding at the end so the last row is never cut by the scroll edge. Fills, not borders. */
-.modal.create-component {
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 48px);
-}
-.modal.create-component .modal-body {
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-}
-.extract-values {
-  --extract-list-fill: #252525;
-  margin-top: 4px;
-}
-.extract-values-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.extract-values-head label {
-  margin-bottom: 0;
-}
-.extract-value-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 212px;
-  padding: 4px 4px 12px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  scroll-snap-type: y proximity;
-  scroll-padding: 4px 0 12px;
-  border-radius: 8px;
-  background:
-    linear-gradient(var(--extract-list-fill) 30%, transparent) top / 100% 24px no-repeat local,
-    linear-gradient(transparent, var(--extract-list-fill) 70%) bottom / 100% 24px no-repeat local,
-    linear-gradient(rgba(0, 0, 0, 0.35), transparent) top / 100% 12px no-repeat scroll,
-    linear-gradient(transparent, rgba(0, 0, 0, 0.35)) bottom / 100% 12px no-repeat scroll,
-    var(--extract-list-fill);
-}
-.extract-value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding-block: 0;
-  padding-inline: 8px 4px;
-  border-radius: 6px;
-  scroll-snap-align: start;
-}
-.extract-value:hover {
-  background: var(--bg-hover);
-}
-.extract-value-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.extract-value-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex: 0 0 auto;
-  padding-block: 1px;
-  padding-inline: 6px 4px;
-  border-radius: 4px;
-  background: var(--bg-input);
-  color: var(--text-dim);
-  font-size: 10.5px;
-  line-height: 16px;
-  white-space: nowrap;
-}
-.extract-value-choice {
-  flex: 0 0 168px;
-  margin-inline-start: auto;
-}
-.ui-tabs.extract-bulk {
-  flex: 0 0 auto;
-}
-.extract-value-fixed {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  margin-inline-start: auto;
-  font-size: 11.5px;
-  color: var(--text-dim);
-}
-.hint-text.extract-values-foot {
-  margin-top: 6px;
-  color: var(--text-dim);
-}
-
 /* Files that would ride along on a branch switch. */
 .dirty-files {
   margin: 0;
@@ -6007,6 +5913,12 @@ body > .embed-editor_provenance {
   justify-content: flex-end;
   gap: 8px;
   border-top: 1px solid var(--border);
+}
+/* A footer set apart by a fill, not a line: Page settings and Create component. A class of its own, so the dialogs that style
+   the plain footer themselves keep their look. */
+.modal-footer.modal-footer-filled {
+  border-top: 0;
+  background: rgba(255, 255, 255, 0.03);
 }
 
 .dropdown {

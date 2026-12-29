@@ -141,7 +141,7 @@ app.whenReady().then(async () => {
       const trigger = document.querySelector('.page-rendering-mode');
       if (trigger === null) { return undefined; }
       return { label: trigger.textContent, title: trigger.getAttribute('data-tooltip'), selects: document.querySelectorAll('select').length,
-        heading: [...document.querySelectorAll('.page-settings-section h3')].map((h) => h.textContent) };
+        heading: trigger.closest('.props-field')?.querySelector('label')?.textContent };
     \`));
     await shot('settings');
     await win.webContents.executeJavaScript(click('.page-rendering-mode'));
@@ -220,7 +220,7 @@ function check(output) {
   expect(output.field.label.includes('Build once (SSG)'), `the field shows the page's mode: ${output.field.label}`);
   expect(output.field.title?.startsWith('Made once when the site is published') === true, `the field's tooltip explains the mode: ${output.field.title}`);
   expect(output.field.selects === 0, 'no native select is drawn');
-  expect(output.field.heading.includes('Rendering'), `the dialog has a Rendering section: ${output.field.heading.join(', ')}`);
+  expect(output.field.heading === 'Rendering', `the field is labelled Rendering: ${output.field.heading}`);
   expect(
     JSON.stringify(output.options.map((option) => option.label)) === JSON.stringify(['Build once (SSG)', 'Build on each visit (SSR)']),
     `options: ${JSON.stringify(output.options)}`,

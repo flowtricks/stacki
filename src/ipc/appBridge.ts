@@ -1,16 +1,18 @@
 import { parseDevRestartNotice, type DevRestartNotice } from '../../shared/ipc/devRestart';
+import { parseDevContentChange, type DevContentChange } from '../../shared/ipc/devContentChange';
 import { sendPageEditWithRetry } from './saveRetry';
 import { parseAstroFileChanges, type AstroFileChange } from '../../shared/properties/astroFileChanges';
 import { parsePreviewFailure } from '../../shared/ipc/previewFailure';
 import { parsePreviewHealth } from '../../shared/ipc/previewHealth';
 import type { Data } from '../../shared/core/boundary';
-import type { IpcResults, WireDataRecord, WireInjectedRoute, WireRouteParams, WireUsageFile } from '../../shared/ipc/ipcResults';
+import type { IpcResults } from '../../shared/ipc/ipcResults';
+import type { WireDataRecord, WireInjectedRoute, WireRouteParams, WireUsageFile } from '../../shared/ipc/ipcWire';
 import { boolean, count, data, dictionary, digest, list, optional, pathText, record, text } from '../../shared/core/boundary';
 import type { Digest } from '../../shared/core/brand';
 import { COMPONENT_ACCESS_LIMITS } from '../../shared/properties/componentAccess';
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
 import { parseScopeSamples } from '../../shared/page/previewScope';
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { parseClassUsageReply, type ClassUsageReply } from '../../shared/properties/classUsage';
 import {
   parsePendingStyleMove,
@@ -24,6 +26,7 @@ import type { EditBatchRequest, EditRequest } from '../../shared/engine/editRequ
 import { parsePageEditResult, type PageEditError, type PageEdited } from '../../shared/ipc/pageSave';
 import { parsePreviewVerdict, type PreviewRender, type PreviewVerdict } from '../../shared/page/previewToken';
 import type { Result } from '../../shared/core/result';
+import type { SampleAnswer } from '../lib/collectionSampler';
 import { editTrace } from '../lib/editTrace';
 
 export interface PageChangeEvent {
@@ -43,6 +46,10 @@ export interface ImportPaths {
 export interface AppCollection {
   readonly name: string;
   readonly count?: number;
+  /** How its entries are loaded: `glob`, `file`, or a loader of the project's own. */
+  readonly loaderKind?: string;
+  /** Its JSON Schema, for the CMS panel's schema reader to parse. */
+  readonly schema?: Data;
 }
 
 interface CreateComponentImport {
@@ -221,18 +228,38 @@ export function readDynamicPaths(projectPath: string, pagePath: string, devUrl: 
 
 export function readContentCollections(projectPath: string): Promise<readonly AppCollection[]> {
   const payload = parseIpcPayload('content:collections', projectPath);
-  return window.avb.contentCollections(payload).then((input) => list(parseAppCollection)(record(input)['collections']));
+  return window.avb.contentCollections(payload).then((input) => {
+    const answer = record(input);
+    // A config that does not load says nothing about which collections there are; "none" would empty the picker.
+    const error = optional(text)(answer['error']);
+    if (error !== undefined) {
+      throw new Error(error);
+    }
+    return list(parseAppCollection)(answer['collections']);
+  });
 }
 
-// One entry of a collection: the one `id` names, the one at `index` in the
-// collection's own order, or (neither) the first one a list would show.
-export function readSampleEntry(devUrl: string, name: string, id?: string, index?: number): Promise<Data> {
-  const raw = id === undefined ? (index === undefined ? { devUrl, name } : { devUrl, name, index }) : { devUrl, name, id };
-  const payload = parseIpcPayload('content:sampleEntry', raw);
+/** Which entry is asked for: the one `id` names, the one at `index` in the collection's own order, or (neither) the first a list would show. */
+export interface SampleEntryRequest {
+  readonly devUrl: string;
+  readonly name: string;
+  readonly id?: string | undefined;
+  readonly index?: number | undefined;
+  /** The change the dev server may load its content again for, once, when it has no such entry; without one it only answers. */
+  readonly changedAtMs?: number | undefined;
+}
+
+export function readSampleEntry(request: SampleEntryRequest): Promise<SampleAnswer> {
+  const payload = parseIpcPayload('content:sampleEntry', { ...request });
   return window.avb.sampleEntry(payload).then((input) => {
-    const entry = record(input)['entry'];
+    const answer = record(input);
+    const error = optional(text)(answer['error']);
+    if (error !== undefined) {
+      return { kind: 'failed' };
+    }
+    const entry = answer['entry'];
     // A stored `null` entry reads as absent, like a missing one.
-    return entry === null ? undefined : data(entry);
+    return entry === null || entry === undefined ? { kind: 'empty' } : { kind: 'entry', entry: data(entry) };
   });
 }
 
@@ -440,6 +467,14 @@ export function onDevRestart(callback: (notice: DevRestartNotice) => void): () =
   return window.avb.onDevRestart((input) => callback(parseDevRestartNotice(input)));
 }
 
+/** Main hears when the dev server's content is new; a host without a dev server never says it. */
+export function onDevContentChange(callback: (change: DevContentChange) => void): () => void {
+  if (typeof window.avb.onDevContentChange !== 'function') {
+    return () => {};
+  }
+  return window.avb.onDevContentChange((input) => callback(parseDevContentChange(input)));
+}
+
 export function onDevExit(callback: (log: string) => void): () => void {
   return window.avb.onDevExit((input) => callback(text(record(input)['log'])));
 }
@@ -564,5 +599,12 @@ function parseDynamicProps(input: unknown): undefined | string | number | true |
 function parseAppCollection(input: unknown): AppCollection {
   const value = record(input);
   const collectionCount = optional(count)(value['count']);
-  return collectionCount === undefined ? { name: text(value['name']) } : { name: text(value['name']), count: collectionCount };
+  const loaderKind = value['loader'] === undefined ? undefined : text(record(value['loader'])['kind']);
+  const schema = optional(data)(value['schema']);
+  return {
+    name: text(value['name']),
+    ...(collectionCount === undefined ? {} : { count: collectionCount }),
+    ...(loaderKind === undefined ? {} : { loaderKind }),
+    ...(schema === undefined ? {} : { schema }),
+  };
 }

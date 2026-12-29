@@ -9,6 +9,7 @@ import {
   FILL_UNBOUNDED,
   fluidFrameStyle,
   fluidFrameWidthPx,
+  frameRoomHeightPx,
   PREVIEW_HEIGHT_LIMITS,
   PREVIEW_WIDTH_LIMITS,
   previewViewport,
@@ -53,21 +54,33 @@ export function paneResized(held: PaneSize | undefined, pane: PaneSize): boolean
  */
 export type DesktopPick = 'none' | 'asked' | 'narrow' | 'wide';
 
-export function usePreviewDimensions() {
+/** A height dragged on the canvas: undefined for one dragged out to the pane's end, which fills it. */
+interface DraggedHeight {
+  readonly projectKey: string | undefined;
+  readonly heightPx: number | undefined;
+}
+
+export function usePreviewDimensions(projectKey?: string) {
   const [customWidth, setCustomWidth] = useState<number | undefined>(undefined);
-  // The height is the person's own (canvasHeightPreference.ts): it holds on every device and across restarts, until it is
-  // cleared or the canvas is reset with Fit.
-  const [customHeight, setHeight] = useState<number | undefined>(readCanvasHeight);
+  // A typed height is the person's own (canvasHeightPreference.ts): it holds on every device, in every project and across
+  // restarts, until it is cleared or the canvas is reset with Fit. A dragged one is a look at this page: it covers the
+  // typed one in this project until the window closes and is never stored, so a stray drag cannot change every project.
+  const [typedHeight, setTypedHeight] = useState<number | undefined>(readCanvasHeight);
+  const [dragged, setDragged] = useState<DraggedHeight | undefined>(undefined);
+  const looking = dragged !== undefined && dragged.projectKey === projectKey ? dragged : undefined;
+  const customHeight = looking === undefined ? typedHeight : looking.heightPx;
   const setCustomHeight = useCallback((heightPx: number | undefined): void => {
     storeCanvasHeight(heightPx);
-    setHeight(heightPx);
+    setTypedHeight(heightPx);
+    setDragged(undefined);
   }, []);
+  const dragHeight = useCallback((heightPx: number | undefined): void => setDragged({ projectKey, heightPx }), [projectKey]);
   const [desktopPick, setDesktopPick] = useState<DesktopPick>('none');
   // The pane a held pick is being looked at in, once the pick has settled; absent while it settles.
   const [pickPane, setPickPane] = useState<PaneSize | undefined>(undefined);
   // The page and rendering the pick was made on: another one opens on the ordinary canvas.
   const pickViewRef = useRef<string | undefined>(undefined);
-  return { customWidth, setCustomWidth, customHeight, setCustomHeight, desktopPick, setDesktopPick, pickPane, setPickPane, pickViewRef };
+  return { customWidth, setCustomWidth, customHeight, setCustomHeight, dragHeight, desktopPick, setDesktopPick, pickPane, setPickPane, pickViewRef };
 }
 export type PreviewDimensions = ReturnType<typeof usePreviewDimensions>;
 export type PreviewSizing = ReturnType<typeof usePreviewSizing>;
@@ -82,6 +95,28 @@ export interface PreviewSizingOptions {
   /** What the canvas shows (project, page, reload count): a change drops a held Desktop pick. Only the frame that
    *  listens for the device keys owns the pick; a second frame (the preview mode) leaves this out and only reads it. */
   readonly viewKey?: string;
+  /** `pane` ignores the chosen height and offers none: the component canvas is a board to pan and zoom, not a page with a
+   *  viewport, so a shorter one only takes room from it. `chosen`, the default, is every page. */
+  readonly pageHeight?: 'chosen' | 'pane';
+}
+
+/**
+ * The scale a drag of the bottom handle left a frame at. The drag holds the frame's scale, so the handle stays under the
+ * pointer; fitting the shorter page to the pane at release would throw the frame out from under it. It lasts while the
+ * pane and the size do, and any size or device chosen after it fits the frame again.
+ */
+interface HeldScale {
+  readonly scale: number;
+  readonly pane: PaneSize;
+  readonly width: number | undefined;
+  readonly heightPx: number;
+}
+
+function heldScaleNow(held: HeldScale | undefined, pane: PaneSize, width: number | undefined, heightPx: number | undefined): number | undefined {
+  if (held === undefined || held.heightPx !== heightPx || held.width !== width) {
+    return undefined;
+  }
+  return held.pane.width === pane.width && held.pane.height === pane.height ? held.scale : undefined;
 }
 
 export function usePreviewSizing(
@@ -95,7 +130,10 @@ export function usePreviewSizing(
   const wrapRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState({ width: 0, height: 0 });
-  const { customWidth, setCustomWidth, customHeight, setCustomHeight } = dimensions;
+  const { customWidth, setCustomWidth, setCustomHeight, dragHeight } = dimensions;
+  const heightOffered = options.pageHeight !== 'pane';
+  const customHeight = heightOffered ? dimensions.customHeight : undefined;
+  const [held, setHeld] = useState<HeldScale | undefined>(undefined);
   const [resizing, setResizing] = useState(false);
   // The frame that owns the pick reads a resized pane as the pick's end in the same render, so no frame is drawn
   // rescaled in between. A second frame has a pane of its own and only reads what the owner decided.
@@ -107,6 +145,7 @@ export function usePreviewSizing(
   useMeasuredSize(wrapRef, { fluid: width === undefined }, setAvailable);
   // Every explicit choice of a device goes through here: the buttons, their keys and Fit.
   const pickDevice = (next: PreviewDevice): void => {
+    setHeld(undefined);
     if (next === 'desktop') {
       dimensions.setPickPane(undefined);
       dimensions.setDesktopPick('asked');
@@ -122,16 +161,25 @@ export function usePreviewSizing(
   }, [device, setCustomWidth]);
   const panelSettling = usePanelSettling(usePanelDragPhase());
   const fill = previewFillBounds(device, breakpoints, room);
-  const viewport = previewViewport(width, available, customHeight, fill);
+  const fitted = previewViewport(width, available, customHeight, fill);
+  const heldScale = heldScaleNow(held, available, width, customHeight);
+  const viewport = heldScale === undefined ? fitted : { ...fitted, scale: Math.min(fitted.scale, heldScale) };
   // A filling Desktop frame has no width of its own: the pane's less its gutters (0 before the first measure, which keeps Desktop pressed) is the one it draws at.
   const activeDevice = activeDeviceFor(device, width ?? fluidFrameWidthPx(available.width, fill), breakpoints);
   const setWidth = (next: number): void => {
+    setHeld(undefined);
     setCustomWidth(next);
     onDevice('custom');
   };
-  // Fit undoes every size the person chose, the height included.
+  const setHeight = (next: number | undefined): void => {
+    setHeld(undefined);
+    setCustomHeight(next);
+  };
+  // Fit undoes every size the person chose, the height included where one is on show.
   const fit = (): void => {
-    setCustomHeight(undefined);
+    if (heightOffered) {
+      setCustomHeight(undefined);
+    }
     pickDevice('desktop');
   };
   const startResize = useResizeHandler({
@@ -140,10 +188,14 @@ export function usePreviewSizing(
     startDrag,
     onDevice,
     setCustomWidth,
-    setCustomHeight,
+    dragHeight,
+    setHeld,
     setResizing,
     scale: viewport.scale,
+    heldScale,
     available,
+    width,
+    fill,
     customHeight,
     device,
   });
@@ -160,11 +212,18 @@ export function usePreviewSizing(
     viewport,
     fillStyle,
     fillOverlayStyle,
-    setWidth,
-    setHeight: setCustomHeight,
-    fit,
+    // What the preview bar's size controls show and change (PreviewSizeControls.tsx), the same for every host.
+    controls: {
+      width: viewport.width,
+      height: viewport.height,
+      chosenHeight: customHeight,
+      scale: viewport.scale,
+      onWidth: setWidth,
+      onHeight: heightOffered ? setHeight : undefined,
+      onFit: fit,
+    },
+    heightOffered,
     pickDevice,
-    customHeight,
     resizing,
     // True from a side-panel drag's start until the frame after release: the frame skips its size transition.
     panelSettling,
@@ -413,12 +472,21 @@ interface ResizeContext {
   readonly startDrag: ReturnType<typeof usePointerDrag>;
   readonly onDevice: (device: PreviewDevice) => void;
   readonly setCustomWidth: React.Dispatch<React.SetStateAction<number | undefined>>;
-  readonly setCustomHeight: (heightPx: number | undefined) => void;
+  readonly dragHeight: (heightPx: number | undefined) => void;
+  readonly setHeld: (held: HeldScale | undefined) => void;
+  /** The scale an earlier height drag left the frame at, if it still holds. */
+  readonly heldScale: number | undefined;
   readonly setResizing: React.Dispatch<React.SetStateAction<boolean>>;
-  readonly available: { readonly width: number; readonly height: number };
+  readonly available: PaneSize;
+  /** The frame's fixed width; undefined for a filling frame. */
+  readonly width: number | undefined;
+  readonly fill: FillBounds;
   readonly customHeight: number | undefined;
   readonly device: PreviewDevice;
 }
+
+/** The frame's scale, for the chrome drawn inside it (handles, readout) to stay the same size on screen (styles.css). */
+export const FRAME_SCALE_PROPERTY = '--frame-scale';
 
 type ResizeEdge = 'w' | 'e' | 's';
 
@@ -514,10 +582,12 @@ function drawFrame(context: ResizeContext, live: LiveResize): void {
     }
     return;
   }
-  const viewport = previewViewport(live.widthPx, context.available, live.heightPx ?? context.customHeight);
+  const fitted = previewViewport(live.widthPx, context.available, context.customHeight);
+  const viewport = { ...fitted, scale: Math.min(fitted.scale, context.heldScale ?? 1) };
   frame.style.width = `${viewport.width}px`;
   frame.style.height = `${viewport.height}px`;
   frame.style.transform = `translateX(-50%) scale(${viewport.scale})`;
+  frame.style.setProperty(FRAME_SCALE_PROPERTY, String(viewport.scale));
   if (readout) {
     readout.textContent = `${Math.round(viewport.width)} × ${Math.round(viewport.height)}`;
   }
@@ -525,12 +595,41 @@ function drawFrame(context: ResizeContext, live: LiveResize): void {
 
 function commitResize(context: ResizeContext, live: LiveResize): void {
   if (live.heightPx !== undefined) {
-    context.setCustomHeight(live.heightPx);
+    commitHeight(context, live.heightPx);
   }
   if (live.widthPx !== undefined) {
-    context.setCustomWidth(live.widthPx);
-    context.onDevice('custom');
+    commitWidth(context, live.widthPx);
   }
+}
+
+function commitWidth(context: ResizeContext, widthPx: number): void {
+  // A held scale holds through a width drag too, or the frame would jump as this one began.
+  const { heldScale, customHeight } = context;
+  const holds = heldScale !== undefined && customHeight !== undefined;
+  context.setHeld(holds ? { scale: heldScale, pane: context.available, width: widthPx, heightPx: customHeight } : undefined);
+  context.setCustomWidth(widthPx);
+  context.onDevice('custom');
+}
+
+function commitHeight(context: ResizeContext, heightPx: number): void {
+  const filling = previewViewport(context.width, context.available, undefined, context.fill);
+  const reachesEnd = heightPx >= Math.floor(filling.height);
+  // Dragged back out to the pane's end, at the scale a filling frame has: the frame fills again, and goes on filling when
+  // the window grows. Every other height is the page's own.
+  if (reachesEnd && context.scale === filling.scale) {
+    const frame = context.frameRef.current;
+    if (frame) {
+      // React may see no change (it filled before the drag too), so the drag's own height is taken back by hand.
+      frame.style.height = context.width === undefined ? '100%' : `${filling.height}px`;
+    }
+    context.setHeld(undefined);
+    context.dragHeight(undefined);
+    return;
+  }
+  const fitted = previewViewport(context.width, context.available, heightPx, context.fill);
+  const grows = fitted.scale > context.scale;
+  context.setHeld(grows ? { scale: context.scale, pane: context.available, width: context.width, heightPx } : undefined);
+  context.dragHeight(heightPx);
 }
 
 function resizeFrame(
@@ -548,20 +647,23 @@ function resizeFrame(
 ): void {
   if (edge === 's') {
     const height = Math.round(start.height + (event.clientY - start.y) / context.scale);
-    const maximum = Math.max(PREVIEW_HEIGHT_LIMITS.minimum, (wrap.clientHeight - 32) / context.scale);
-    live.setHeight(clamp(height, PREVIEW_HEIGHT_LIMITS.minimum, maximum));
+    // The room the frame was fitted to, in whole page pixels; a frame already that tall keeps its rounded height.
+    const room = Math.max(start.height, Math.floor(frameRoomHeightPx(context.width, wrap.clientHeight) / context.scale));
+    live.setHeight(clamp(height, PREVIEW_HEIGHT_LIMITS.minimum, Math.max(PREVIEW_HEIGHT_LIMITS.minimum, Math.min(room, PREVIEW_HEIGHT_LIMITS.maximum))));
     drawFrame(context, live);
     return;
   }
   const direction = edge === 'e' ? 2 : -2;
-  const width = Math.round(start.width + (direction * (event.clientX - start.x)) / context.scale);
+  // Leaving Desktop frames the page, and the frame's gutter shrinks a height-bound page a little: the pointer is followed
+  // at the scale the drag is drawn at, not the one it began at.
+  const heightScale = context.customHeight === undefined ? 1 : frameRoomHeightPx(start.width, context.available.height) / context.customHeight;
+  const width = Math.round(start.width + (direction * (event.clientX - start.x)) / Math.min(context.scale, heightScale));
   live.setWidth(clamp(width, PREVIEW_WIDTH_LIMITS.minimum, PREVIEW_WIDTH_LIMITS.maximum));
   drawFrame(context, live);
   // Desktop is drawn flush and every other width framed, so leaving Desktop is the one change React must draw mid-drag. Every
   // other pixel stays in the frame; the toolbar, the style panel's followed query and the overlays catch up at release.
   if (context.device === 'desktop' && live.takeLeftDesktop()) {
-    context.setCustomWidth(live.widthPx ?? width);
-    context.onDevice('custom');
+    commitWidth(context, live.widthPx ?? width);
   }
 }
 

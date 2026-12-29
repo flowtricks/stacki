@@ -4,7 +4,7 @@ import type { GitIncomingState } from './useGitIncoming';
 import { commitReminderDotLabel, commitReminderHint, commitReminderText, type CommitReminder, type GitHost } from './useGitSession';
 import React from 'react';
 import { gitBranchColors, gitBranchColor } from '../../lib/gitBranchColors';
-import type { WireGitInfo } from '../../../shared/ipc/ipcResults';
+import type { WireGitInfo } from '../../../shared/ipc/ipcWire';
 import BranchCreate from './BranchCreate';
 import BranchActions from './BranchActions';
 import type FileBrowser from './FileBrowser';

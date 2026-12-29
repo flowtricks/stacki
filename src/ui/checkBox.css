@@ -35,11 +35,17 @@ button.ui-check:disabled {
 button.ui-check:hover:not(:disabled) .ui-check-box {
   background: rgba(255, 255, 255, 0.22);
 }
-.ui-check[aria-checked='true'] .ui-check-box,
-button.ui-check[aria-checked='true']:hover:not(:disabled) .ui-check-box {
+.ui-check:is([aria-checked='true'], [aria-checked='mixed']) .ui-check-box,
+button.ui-check:is([aria-checked='true'], [aria-checked='mixed']):hover:not(:disabled) .ui-check-box {
   background: var(--accent);
 }
-.ui-check[aria-checked='true']:disabled .ui-check-box {
+.ui-check-dash {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.ui-check:is([aria-checked='true'], [aria-checked='mixed']):disabled .ui-check-box {
   opacity: 0.5;
 }
 .ui-check:focus-visible {

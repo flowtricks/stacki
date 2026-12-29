@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { AssetPickPresentationContext } from './assetPickPresentation';
 import { ElementImageIcon } from './Icons';
 import { listAssetEntries, onAssetEntriesChanged } from '../ipc/assetBridge';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import type { AssetAltPick, AssetPickTarget, AssetRequest } from './assetPick';
 import type { AssetDimensions } from './AssetThumb';
 import AssetThumb from './AssetThumb';

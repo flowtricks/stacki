@@ -2,6 +2,8 @@
 // a name that is free, the tree the assets panel lists, and an image's pixel
 // size read from its header.
 
+import { installedAstro } from '../lib/installedAstro';
+import type { AssetResults } from '../../shared/ipc/assetResults';
 import { MAIN_LIMITS, directoryBudget } from '../lib/mainLimits';
 import { isPathWithin } from '../lib/platform';
 import { assert } from '../../shared/core/assert';
@@ -94,6 +96,25 @@ export function assetWriteRefusal(rel: string): Described | undefined {
 export interface AssetListing {
   readonly entries: AssetEntry[];
   readonly hasPublic: boolean;
+}
+
+/** The listing the renderer gets, with the version of the Astro that will import the files. */
+export async function listProjectAssets(projectPath: string): Promise<AssetResults['assets:list']> {
+  const { entries, hasPublic } = await listAssetEntries(projectPath);
+  const astroVersion = astroVersionFor(projectPath);
+  return { entries, missing: !hasPublic, ...(astroVersion === undefined ? {} : { astroVersion }) };
+}
+
+// The project's own Astro, or the one a workspace installed above it, as Node finds it: nearest folder first. Each step
+// is one folder up, so the walk ends at the disk's root.
+function astroVersionFor(projectPath: string): string | undefined {
+  let folder = path.resolve(projectPath);
+  let version = installedAstro(folder);
+  while (version === undefined && path.dirname(folder) !== folder) {
+    folder = path.dirname(folder);
+    version = installedAstro(folder);
+  }
+  return version;
 }
 
 export async function listAssetEntries(projectPath: string): Promise<AssetListing> {

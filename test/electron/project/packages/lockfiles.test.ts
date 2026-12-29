@@ -48,6 +48,22 @@ test('npm 3: direct versions, every package, and which came from the public regi
   assert.equal(lock.complete, true);
 });
 
+test('pnpm 11 and 12: with a pinned pnpm the file starts with pnpm’s own document, and the project’s is read', () => {
+  const own =
+    "---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    packageManagerDependencies:\n      pnpm:\n        specifier: 12.31.0\n        version: 12.31.0\n";
+  const project =
+    "---\nlockfileVersion: '9.0'\n\nimporters:\n\n  .:\n    dependencies:\n      astro:\n        specifier: ^7.4.0\n        version: 7.4.13\n\npackages:\n\n  astro@7.4.13:\n    resolution: {integrity: sha512-x}\n";
+  const lock = read('pnpm-lock.yaml', `${own}\n${project}`);
+  assert.deepEqual(Object.fromEntries(lock.direct), { astro: '7.4.13' });
+  assert.deepEqual(
+    lock.all.map((each) => each.name),
+    ['astro'],
+    'pnpm itself is not one of the project’s packages',
+  );
+  assert.equal(readLockfile('pnpm-lock.yaml', `${own}\n---\na: [unclosed`, CONTEXT).kind, 'unreadable');
+  assert.equal(readLockfile('pnpm-lock.yaml', `${own}\n---\nbase: &a [1]\nother: *a\n`, CONTEXT).kind, 'unreadable', 'YAML aliases are refused');
+});
+
 test('npm 1: nested dependencies are walked', () => {
   const lock = read(
     'package-lock.json',

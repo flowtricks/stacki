@@ -28,6 +28,7 @@
 
 import { assert } from '../../../shared/core/assert';
 import { LIMITS } from '../../../shared/core/limits';
+import { unescaped } from '../../../shared/engine/frontmatterManager/staticValue';
 
 export interface ScalarItem {
   readonly text: string;
@@ -95,7 +96,7 @@ function objectFrom(source: string, nesting: number): { fields: ItemField[] } | 
     }
     // A yes/no field is a switch in the item's popup (listItemShape.ts), so
     // `{ title: "Fast", featured: true }` is still a row and not code.
-    const raw = part.slice(colon + 1).trim();
+    const raw = withoutOuterComments(part.slice(colon + 1));
     if (raw === 'true' || raw === 'false') {
       fields.push({ key, keyQuote, text: raw, quote: undefined });
       continue;
@@ -225,7 +226,9 @@ function itemFrom(source: string, nesting: number): ItemDraft | undefined {
         return undefined;
       }
     }
-    return { text: body.replace(/\\(['"`\\])/g, '$1').replace(/\\n/g, '\n'), quote };
+    // An escape this cannot read (`\1`) stays code: written back as words it would change.
+    const words = unescaped(body);
+    return words === undefined ? undefined : { text: words, quote };
   }
   if (NUMBER_TEXT.test(text)) {
     return { text, quote: undefined };
@@ -233,13 +236,46 @@ function itemFrom(source: string, nesting: number): ItemDraft | undefined {
   return undefined;
 }
 
-/** Where the top-level commas are, or undefined if the source is unbalanced. */
+const COMMENT = /\/\/[^\n]*|\/\*[\s\S]*?\*\//y;
+
+// The length of the comment that starts at `at`, or 0 when none does.
+function commentLength(source: string, at: number): number {
+  COMMENT.lastIndex = at;
+  return COMMENT.exec(source)?.[0].length ?? 0;
+}
+
+/**
+ * What stands between the top-level commas, or undefined if the source is unbalanced. The spaces and comments around a
+ * part are left out of it: an item read as `logs // last` would be written back with its comma inside the comment. The
+ * value is merged into the one in the file (mergedValueText), which keeps the comments where they are.
+ */
 function splitTop(body: string): string[] | undefined {
   const out: string[] = [];
   let depth = 0;
-  let last = 0;
+  // The part being read, from its first character that is no space or comment to past its last.
+  let from: number | undefined;
+  let to = 0;
   for (let i = 0; i < body.length; i++) {
     const character = body.charAt(i);
+    const comment = character === '/' ? commentLength(body, i) : 0;
+    if (comment > 0) {
+      i += comment - 1;
+      continue;
+    }
+    if (character === ',' && depth === 0) {
+      out.push(from === undefined ? '' : body.slice(from, to));
+      from = undefined;
+      continue;
+    }
+    if (character.trim() !== '') {
+      from ??= i;
+      to = i + 1;
+    }
+    if (character === '\\') {
+      i++; // An escape in a regular expression: `/\/\//` holds no comment.
+      to = i + 1;
+      continue;
+    }
     if (character === '"' || character === "'" || character === '`') {
       const quote = character;
       i++;
@@ -249,6 +285,7 @@ function splitTop(body: string): string[] | undefined {
       if (i >= body.length) {
         return undefined; // ran off the end inside a string
       }
+      to = i + 1;
       continue;
     }
     if (character === '[' || character === '(' || character === '{') {
@@ -258,16 +295,18 @@ function splitTop(body: string): string[] | undefined {
       if (depth < 0) {
         return undefined;
       }
-    } else if (character === ',' && depth === 0) {
-      out.push(body.slice(last, i));
-      last = i + 1;
     }
   }
   if (depth !== 0) {
     return undefined;
   }
-  out.push(body.slice(last));
+  out.push(from === undefined ? '' : body.slice(from, to));
   return out;
+}
+
+// One value without the spaces and comments around it.
+function withoutOuterComments(value: string): string {
+  return splitTop(value)?.[0] ?? value.trim();
 }
 
 /**
@@ -287,8 +326,7 @@ export function arrayItems(source: unknown, nesting = 0, mode: ItemMode = 'liter
     return undefined;
   }
   const items: Item[] = [];
-  for (const [i, written] of parts.entries()) {
-    const part = withoutLeadingComments(written);
+  for (const [i, part] of parts.entries()) {
     // A trailing comma leaves one empty part at the end, which is punctuation
     // rather than an item. An empty part anywhere else is a hole — `[a, , b]` —
     // and that is not a list of things.
@@ -305,29 +343,6 @@ export function arrayItems(source: unknown, nesting = 0, mode: ItemMode = 'liter
     items.push(item);
   }
   return items;
-}
-
-// An item's text without the comments written before it: `{ a: 1 }, // Second.` puts `// Second.` at the start of the
-// next item's part, and the item is still the object after it. The list is written back through the planner, which
-// changes only the items that changed, so the comment stays in the file where it was.
-function withoutLeadingComments(part: string): string {
-  let rest = part.trimStart();
-  // Each pass removes one comment, so a part holds at most as many passes as it has characters.
-  for (let pass = 0; pass <= part.length; pass++) {
-    if (rest.startsWith('//')) {
-      const end = rest.indexOf('\n');
-      rest = end < 0 ? '' : rest.slice(end + 1).trimStart();
-    } else if (rest.startsWith('/*')) {
-      const end = rest.indexOf('*/');
-      if (end < 0) {
-        return part;
-      }
-      rest = rest.slice(end + 2).trimStart();
-    } else {
-      return rest;
-    }
-  }
-  return rest;
 }
 
 /**
@@ -358,8 +373,9 @@ export function itemHoldsCode(item: Item): boolean {
 /** How a string is written back, in the quote it was written with. */
 function quoted(item: { readonly text: string; readonly quote: string | undefined | undefined }, fallback: string): string {
   const quote = item.quote || fallback;
-  const body = String(item.text).replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`).replace(/\n/g, '\\n');
-  return `${quote}${body}${quote}`;
+  const body = String(item.text).replace(/\\/g, '\\\\').replace(new RegExp(quote, 'g'), `\\${quote}`).replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+  // In backticks, `${` typed as words would be code.
+  return `${quote}${quote === '`' ? body.replace(/\$\{/g, '\\${') : body}${quote}`;
 }
 
 /**
@@ -444,7 +460,7 @@ export function objectFields(source: unknown): ObjectRow[] | undefined {
     } else if (key.includes('\\')) {
       return undefined;
     }
-    const raw = part.slice(colon + 1).trim();
+    const raw = withoutOuterComments(part.slice(colon + 1));
     if (raw.startsWith('[')) {
       const items = arrayItems(raw);
       if (!items) {

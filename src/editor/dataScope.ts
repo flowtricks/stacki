@@ -1,6 +1,7 @@
 // What is in scope in a page's frontmatter: marked queries, the names a
 // binding can use, and the chips a code field draws (dataSuggest.ts).
 
+import type { PickerCollection } from './entryFields';
 import type { TemplateCodeName } from '../../shared/page/templateCodeTypes';
 import { parseDeclarations, type ImportLike, parseDestructures, looksCallable, collectionCallIn } from './dataSource';
 import type { ImportedValue } from './importedValues';
@@ -110,7 +111,12 @@ export interface DataContext {
   readonly propsInstance?: { readonly passed: readonly string[] };
   readonly propsSchema?: readonly SchemaField[];
   readonly collectionSamples?: Record<string, unknown>;
-  readonly collections?: readonly { readonly name: string; readonly count?: number }[];
+  readonly collections?: readonly PickerCollection[];
+  /**
+   * Every collection of the project, those left out of `collections` too: what the entries the file already reads
+   * declare. Absent, `collections` stands for it.
+   */
+  readonly projectCollections?: readonly PickerCollection[];
   readonly itemIndex?: Record<string, number>;
   /**
    * The copy of the selected node the canvas named. The loop items the picker
@@ -215,7 +221,7 @@ export function isTypeSyntaxIdentifier(source: string, from: number, root: strin
  * Strings are skipped: `"content"` is a word, not the prop of that name.
  */
 // One more step of a value: `.name`, `[0]`, or `["name"]`.
-const CHIP_STEP = /^(?:\.[A-Za-z_$][\w$]*|\[\d+\]|\["(?:[^"\\]|\\.)*"\])/;
+const CHIP_STEP = /^(?:\??\.[A-Za-z_$][\w$]*|(?:\?\.)?\[\d+\]|(?:\?\.)?\["(?:[^"\\]|\\.)*"\])/;
 
 export function scopeChips(text: unknown, names: Iterable<string> | Set<string> | undefined): ScopeChip[] {
   const source = String(text ?? '');

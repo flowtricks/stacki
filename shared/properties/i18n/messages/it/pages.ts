@@ -116,7 +116,6 @@ export const messages = {
   'pages.select.stop': 'Fine',
   'pages.select.stopTitle': 'Esci dalla modalità di selezione',
   'pages.select.undo': 'Elimina {what}',
-  'pages.settings.address': 'Si apre su {url}',
   'pages.settings.confirm.confirm': 'Conferma',
   'pages.settings.confirm.delete': 'Elimina pagina',
   'pages.settings.confirm.deleteErrorPage':
@@ -146,6 +145,7 @@ export const messages = {
   'pages.settings.done.rename': '{name} rinominata.',
   'pages.settings.done.template': 'Template di {name} aggiornato.',
   'pages.settings.duplicate': 'Duplica questa pagina',
+  'pages.settings.duplicate.short': 'Duplica',
   'pages.settings.error.noCopyName': 'Non c’è un nome libero per una copia di questa pagina.',
   'pages.settings.error.notText': '{file} non è testo UTF-8, quindi Stacki non lo riscriverà.',
   'pages.settings.error.templateChanged': 'Il template è cambiato da quando la finestra lo ha letto. Chiudi le impostazioni e riaprile.',
@@ -172,7 +172,7 @@ export const messages = {
   'pages.settings.home.refusal.twoHomes': 'Esistono sia index.astro sia index.md. Tieni un solo file di homepage, poi riprova.',
   'pages.settings.home.replaces': 'Sostituisce {name} come homepage',
   'pages.settings.homeBadge': 'Homepage', // same
-  'pages.settings.layout.add': 'Aggiungi una prop a {name}',
+  'pages.settings.layout.add': 'Aggiungi una prop',
   'pages.settings.layout.empty': '{name} non ha ancora prop.',
   'pages.settings.layout.none': 'Questa pagina non ha un componente di layout.',
   'pages.settings.move.confirm': 'Sposta pagina',
@@ -223,7 +223,7 @@ export const messages = {
   'pages.template.address.tooLong': 'Troppo lungo per l’indirizzo di una pagina',
   'pages.template.addressChoose': 'Scegli cosa lo rende univoco',
   'pages.template.addressPattern': 'Schema dell’indirizzo',
-  'pages.template.addressUses': 'L’indirizzo web di ogni pagina usa',
+  'pages.template.addressUses': 'Indirizzo web da',
   'pages.template.collection': 'Collezione',
   'pages.template.collection.choose': 'Scegli una collezione',
   'pages.template.collection.hint': 'Stacki la aggiunge alla configurazione dei contenuti con un campo titolo e una prima voce da visualizzare in anteprima.',

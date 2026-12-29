@@ -75,6 +75,14 @@ export function sourceNodeAtOffset(nodes: readonly EditorNode[], offset: number)
   return best;
 }
 
+/** What a place in the code selects: the frontmatter as a whole, or the innermost element around it. */
+export function selectionAtOffset(model: EditorModel, offset: number): string | undefined {
+  if (model.bodyStart !== undefined && offset < model.bodyStart) {
+    return 'frontmatter';
+  }
+  return sourceNodeAtOffset(model.nodes, offset)?.id;
+}
+
 function sourceSelectableNode(node: EditorNode, parent: EditorNode | undefined): EditorNode {
   if (node.kind !== 'text') {
     return node;

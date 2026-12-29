@@ -2,7 +2,7 @@
 // for each variable, and "Check secrets on start" (`env.validateSecrets`). The Secrets screen is their one home
 // (shared/properties/settingHomes.ts); Desktop reads and writes them through the Config service
 // (src/app/shell/desktopEnvSchema.ts). Absent where the host has no astro.config to read (Studio).
-import type { EnvSchema, ValidateSecrets } from '../../shared/properties/envSchema';
+import type { EnvSchema, ValidateSecrets } from '../../shared/properties/configOptions/configOptionsContract';
 
 export interface EnvSettings {
   readonly schema: EnvSchema;

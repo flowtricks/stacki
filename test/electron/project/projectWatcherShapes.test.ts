@@ -182,3 +182,25 @@ test('.stacki/audits.json edited outside Stacki is announced by name; the app\u2
   own.fire('', 'eslint.config.js');
   assert.deepEqual(await own.announced(), ['eslint.config.js'], 'only the outside edit is announced');
 });
+
+test('the content config and entries of any format, edited outside Stacki, tell the CMS; other modules do not', async (context) => {
+  const built = buildProject({ 'package.json': '{}', 'src/pages/index.astro': '' });
+  context.after(() => removeProject(built.root));
+  const heardFor = async (file: string): Promise<readonly string[]> => {
+    const { handle, fire, sent } = listening(built.root);
+    fire('src', file);
+    // A stylesheet changed after it is told after it, by the same delay: once that is in, whatever `file` had to say is too.
+    fire('src', 'styles/last.css');
+    await waitFor({ what: `the change after ${file}`, read: () => sent.some((entry) => entry.channel === 'css:changed'), until: (heard) => heard });
+    handle.close();
+    return sent.map((entry) => entry.channel).filter((channel) => channel !== 'css:changed');
+  };
+  for (const file of ['content.config.ts', 'content.config.mjs', 'content/config.ts', 'content\\config.js', 'content/team.yaml', 'data/list.json']) {
+    assert.deepEqual(await heardFor(file), ['cms:changed'], file);
+  }
+  // A Markdown file is a page too, whose own notice waits a little less.
+  assert.deepEqual([...(await heardFor('content/blog/first.md'))].sort(), ['cms:changed', 'fs:changed']);
+  for (const file of ['lib/content.config.ts', 'content.config.test.ts', 'content/blog/config.ts', 'lib/date.ts']) {
+    assert.deepEqual(await heardFor(file), [], file);
+  }
+});

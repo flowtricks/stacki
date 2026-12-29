@@ -29,7 +29,7 @@ import { planExtraction, type ExtractionRead } from '../../editor/extractFrontma
 import { type FrontmatterSubject } from '../../features/code/codeWindowTarget';
 import { findEditorNodeById as findNodeById } from '../../editor/pageState';
 import { type EditorNode } from '../../editor/pageView';
-import { createProjectPage, createProjectPageFolder, moveProjectPage, readSampleEntry, renameProjectPageFolder } from '../../ipc/appBridge';
+import { createProjectPage, createProjectPageFolder, moveProjectPage, renameProjectPageFolder } from '../../ipc/appBridge';
 import { withPrunedImports, schemaFor, withClassField } from '../model/pageGestures';
 import { markdownLayoutGesture, withImportsGesture, layoutWrapperGesture } from '../model/appKeys';
 import { selectedPseudo, structuralSelection } from '../model/selectionStructure';
@@ -46,11 +46,10 @@ import {
   useEscapeKeys,
   usePreviewKey,
   useRoutes,
-  useCollections,
-  useSampleEntries,
   useSampleValues,
   useQueryCleanup,
 } from './appShortcuts';
+import { useCollections, useSampleEntries } from './collectionSamples';
 import { useScopeSamples } from './scopeSamples';
 import { useDesktopProjectSources, useImportedValues } from './appImportedValues';
 import { useDesktopDynamicTags } from './appDynamicTags';
@@ -334,7 +333,7 @@ export function useSelectionModel(
 ) {
   const translate = useTranslate();
   const { model } = shortcuts;
-  const { devStatus, devUrl, sampleAskedRef, selectedId, setCollectionSamples } = coreState;
+  const { collectionSampler, selectedId } = coreState;
   const { holdForNextEdit } = history;
 
   // ----------------------------------------------------------------
@@ -348,37 +347,19 @@ export function useSelectionModel(
   // matching how the file is serialized).
   const frontmatterCode = useMemo(() => (model ? writeFrontmatter(model) : ''), [model]);
 
-  // One entry of a collection, asked for when someone opens it in the picker.
-  // The ref stops a row from asking again while its question is out; a read
-  // that found nothing is forgotten, so opening the row again asks again
-  // rather than leaving it reading forever.
+  // One entry of a collection, asked for when someone opens it in the picker
+  // (src/lib/collectionSampler.ts: once, and again when the content changes).
   //
   // With `index`, the entry at that position — the picker's entry pager asking
   // for `stats[2]` — filed under its own key (entrySampleKey) so it never
   // stands in for the collection's representative entry.
   const requestCollectionSample = (name: string, index?: number): void => {
-    if (!name || !devUrl || devStatus !== 'on') {
+    if (!name) {
       return;
     }
     assert(index === undefined || Number.isSafeInteger(index), 'requestCollectionSample: index is an integer');
     assert(index === undefined || index >= 0, 'requestCollectionSample: index is not negative');
-    const key = index === undefined ? name : entrySampleKey(name, index);
-    if (sampleAskedRef.current.has(key)) {
-      return;
-    }
-    sampleAskedRef.current.add(key);
-    const forget = (): void => {
-      sampleAskedRef.current.delete(key);
-    };
-    readSampleEntry(devUrl, name, undefined, index)
-      .then((entry) => {
-        if (entry === undefined) {
-          forget();
-          return;
-        }
-        setCollectionSamples((previous) => ({ ...previous, [key]: entry }));
-      })
-      .catch(forget);
+    collectionSampler.request({ key: index === undefined ? name : entrySampleKey(name, index), name, index });
   };
 
   // Binding to a collection this page doesn't read yet: the query that fetches

@@ -749,6 +749,11 @@ export function rememberTypedPath(paths: TypedPaths, selector: string, context: 
   assert(paths.size <= sizeBefore + 1, 'rememberTypedPath: one entry per typed selector');
 }
 
+/** Whether this selector was typed nested in this context, its rule not made yet. */
+export function hasTypedPath(paths: TypedPaths, selector: string, context: string): boolean {
+  return paths.has(typedPathKey(selector, context));
+}
+
 /** The typed path for this selector in this context, removed: its rule is being created. */
 export function takeTypedPath(paths: TypedPaths, selector: string, context: string): NestedInput['path'] | undefined {
   const key = typedPathKey(selector, context);

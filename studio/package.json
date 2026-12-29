@@ -1,6 +1,6 @@
 {
   "name": "@stacki/studio",
-  "version": "1.4.35",
+  "version": "1.4.37",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -47,7 +47,7 @@
     "jsonc-parser": "^3.3.1",
     "known-css-properties": "^0.37.0",
     "postcss": "^8.5.30",
-    "postcss-selector-parser": "^7.1.6",
+    "postcss-selector-parser": "^7.1.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "smol-toml": "^1.9.1",
@@ -113,6 +113,9 @@
   },
   "overrides": {
     "ws": "$ws",
-    "css-what": "^8.1.0"
+    "css-what": "^8.1.0",
+    "svgo": {
+      "css-select": "^7.0.0"
+    }
   }
 }

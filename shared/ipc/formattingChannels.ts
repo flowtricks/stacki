@@ -1,5 +1,5 @@
 // The formatting channels (docs/formatting.md): what each carries and answers, with no parser of a reply. ipcPayloads.ts
-// and ipcResults.ts read only this file, so Studio, which vendors those and never formats, carries no more of the
+// and ipcResults.ts read only this file, so Studio, which vendors the payloads and never formats, carries no more of the
 // formatting contract than this; the reply parsers and the run bounds are in formatting.ts, which re-exports this.
 
 import { object, pathText } from '../core/boundary';

@@ -377,6 +377,11 @@ function parsePageMarkDynamic(list: readonly ParserNode[], importsByName: Readon
       else if (imp.path === 'astro:assets') {
         node.astroAsset = true;
       }
+      // An imported .svg file renders through a component Astro makes for it, so it is Astro's own as well: there is
+      // no .astro file behind it to open, count or read props from.
+      else if (/\.svg$/i.test(imp.path)) {
+        node.astroAsset = true;
+      }
     }
     if (Array.isArray(node.children)) {
       parsePageMarkDynamic(node.children, importsByName, depth + 1);

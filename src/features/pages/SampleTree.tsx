@@ -237,11 +237,14 @@ export function DetailPopover({
   label,
   title,
   surface,
+  look,
   children,
 }: {
   readonly label: string;
   readonly title: string;
   readonly surface: DetailSurface;
+  /** How it stands in the form: a `field` is a labelled control, drawn as the Dropdown beside it; a `chip` is one of a row of extras. */
+  readonly look: 'field' | 'chip';
   readonly children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const [open, setOpen] = useState(false);
@@ -259,9 +262,19 @@ export function DetailPopover({
   };
   return (
     <>
-      <button ref={button} className="page-template-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => (open ? setOpen(false) : show())}>
-        {label}
-        <ChevronDownIcon size={11} />
+      <button
+        ref={button}
+        type="button"
+        className={look === 'field' ? 'page-template-trigger dd-trigger' : 'page-template-trigger is-chip'}
+        aria-label={look === 'field' ? `${title}: ${label}` : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => (open ? setOpen(false) : show())}
+      >
+        <span className="dd-label">{label}</span>
+        <span className="dd-chevron">
+          <ChevronDownIcon size={look === 'field' ? 12 : 11} />
+        </span>
       </button>
       {box !== undefined && (
         <Popup

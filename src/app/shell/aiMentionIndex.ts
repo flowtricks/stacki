@@ -9,7 +9,7 @@
 import { assetKindOf } from '../../../shared/properties/ai/mentions';
 import type { ScanPage } from '../../../shared/properties/projectScan';
 import type { SelectorReport } from '../../../shared/properties/selectorUsage';
-import type { AssetListing } from '../../features/assets/assetListingCache';
+import type { AssetListing } from '../../features/assets/assetPanelBridge';
 import { assetCache, prewarmAssetListing } from '../../features/assets/assetListingCache';
 import { thumbnailKey } from '../../features/assets/AssetItemParts';
 import { type MentionClass, type MentionIndex, type MentionIndexSource } from '../../features/ai/mentions/projectMentions';
