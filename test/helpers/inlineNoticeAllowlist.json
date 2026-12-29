@@ -11,6 +11,21 @@
       "reason": "Inside the tools menu's open popup: an option's own tool name, as the shared dropdown's option hint is."
     },
     {
+      "file": "src/features/packages/PlanNotices.tsx",
+      "pattern": "className=\"source-impact packages-notice\"",
+      "reason": "The Packages review dialog's own body: what the planned change brings with it, there from the first frame and read before confirming, as a confirm dialog states its consequences."
+    },
+    {
+      "file": "src/features/packages/PlanNotices.tsx",
+      "pattern": "className=\"packages-notice-words\"",
+      "reason": "The Packages review dialog's own body: what the planned change brings with it, there from the first frame and read before confirming, as a confirm dialog states its consequences."
+    },
+    {
+      "file": "src/features/packages/PlanNotices.tsx",
+      "pattern": "className=\"packages-notice-left\"",
+      "reason": "The Packages review dialog's own body: what the planned change brings with it, there from the first frame and read before confirming, as a confirm dialog states its consequences."
+    },
+    {
       "file": "src/features/fonts/PlanReview.tsx",
       "pattern": "className=\"fonts-note\"",
       "reason": "The Fonts review dialog's own body: what the planned change will do and what to watch for, read before confirming it, as a confirm dialog states its consequences."

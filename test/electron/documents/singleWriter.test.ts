@@ -205,9 +205,22 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
   },
   'electron/project/publishWorkerSetup.ts': {
     writeFile: {
-      count: 1,
-      reason: 'the Worker config Add Worker writes for a site that has none, created exclusive (wx) so an authored config is never overwritten',
+      count: 3,
+      reason:
+        'the Worker config Add Worker writes for a site that has none (wrangler.jsonc, or cloudflare.config.ts), created exclusive (wx) so an authored config is never overwritten; and the line for .cloudflare/ in .gitignore',
     },
+  },
+  'electron/project/cloudflare/buildOutput.ts': {
+    writeFile: { count: 2, reason: 'the chosen account and Worker written into what the build just made in .cloudflare/output of a publish snapshot' },
+  },
+  'electron/project/cloudflare/convertConfig.ts': {
+    writeFile: { count: 2, reason: 'a made-up project in a fresh OS temporary folder for `cf migrate`, created exclusive (wx); removed afterwards' },
+  },
+  'electron/project/cloudflare/olderVersion.ts': {
+    copyFileSync: { count: 1, reason: 'cloudflare.config.ts lent to an older-version preview checkout, exclusive (COPYFILE_EXCL); never the project itself' },
+  },
+  'electron/project/packages/bunInstall.ts': {
+    writeFileSync: { count: 1, reason: 'package.json put back to the text the person reviewed after `bun install` rewrote it; never page text' },
   },
   'electron/project/astroCopyWrite.ts': {
     writeFile: {
