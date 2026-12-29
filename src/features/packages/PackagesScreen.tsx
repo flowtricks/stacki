@@ -225,12 +225,18 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
     }
     setReview({ kind: 'add' });
   };
-  // Small updates run at once: planned, then started on the plan's digest, with Undo in the toast when it ends.
+  // Small updates run at once: planned, then started on the plan's digest, with Undo in the toast when it ends. One that
+  // has something to say first, or changes more than package.json, opens its review instead: the answer is then false,
+  // because nothing was started and the review has taken the window's place.
   const runNow = async (change: PackageChange): Promise<boolean> => {
     const planned = await host.plan({ revision: state.revision, change, scripts: 'blocked' });
     if (!planned.ok) {
       reportErrorToast(translate(PACKAGES_ERROR_KEYS[planned.error.code]));
       screen.reload();
+      return false;
+    }
+    if (planned.value.notices.length > 0 || planned.value.files.length > 1) {
+      openReview(change, 'blocked');
       return false;
     }
     return screen.start({ kind: 'change', request: { revision: state.revision, change, scripts: 'blocked' }, plan: planned.value.digest });

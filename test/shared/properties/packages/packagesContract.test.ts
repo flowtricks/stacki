@@ -116,6 +116,7 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
     files: [{ file: 'package.json', line: 3, removed: ['"astro": "^7.4.13"'], added: ['"astro": "^7.5.0"'], more: 0, created: false }],
     major: false,
     integration: 'none',
+    notices: [{ kind: 'untested-version', name: '@astrojs/cloudflare', version: '16.0.0', tested: '15' }],
     savePoint: 'clean',
     uses: ['astro'],
     useFiles: ['astro.config.mjs'],
@@ -125,6 +126,9 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
   // A plan names every target, however many (AGENTS.md rule 11).
   assert.equal(parsePackagesPlan({ ...plan, targets: Array.from({ length: 5_000 }, () => 'a') }).targets.length, 5_000);
   assert.throws(() => parsePackagesPlan({ ...plan, integration: 'maybe' }));
+  assert.deepEqual(parsePackagesPlan(plan).notices, plan.notices);
+  assert.throws(() => parsePackagesPlan({ ...plan, notices: undefined }), 'a plan always says whether there is something to know first');
+  assert.throws(() => parsePackagesPlan({ ...plan, notices: [{ ...plan.notices[0], kind: 'other' }] }));
   const status = parseJobStatus({
     job: {
       id: 'j1',

@@ -37,6 +37,7 @@ import {
   type PackagesResult,
   type PackagesState,
   type PackageWarning,
+  type PlanNotice,
   type SearchHit,
   type UseFile,
   type UseSpot,
@@ -312,6 +313,16 @@ function webAddress(input: unknown): string {
   return value;
 }
 
+function parsePlanNotice(input: unknown): PlanNotice {
+  const value = record(input);
+  return {
+    kind: oneOf(['untested-version'] as const, value['kind']),
+    name: packageName(value['name']),
+    version: exactVersion(value['version']),
+    tested: shortText(PACKAGES_LIMITS.specCharsMax)(value['tested']),
+  };
+}
+
 export function parsePackagesPlan(input: unknown): PackagesPlan {
   const value = record(input);
   return {
@@ -323,6 +334,7 @@ export function parsePackagesPlan(input: unknown): PackagesPlan {
     major: boolean(value['major']),
     integration: oneOf(['none', 'added', 'code'] as const, value['integration']),
     snippet: optional(shortText(2000))(value['snippet']),
+    notices: bounded(value['notices'], PACKAGES_LIMITS.updateNamesMax, parsePlanNotice),
     savePoint: oneOf(['will-save', 'clean', 'no-history'] as const, value['savePoint']),
     uses: bounded(value['uses'], PACKAGE_USES.length, (use) => oneOf(PACKAGE_USES, use)),
     useFiles: bounded(value['useFiles'], PACKAGES_LIMITS.useFilesMax, projectFile),

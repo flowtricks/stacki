@@ -374,6 +374,16 @@ export interface PackageDetails {
   readonly readme: string | undefined;
 }
 
+/** Something to know before a change runs, said in its review. A change with a notice never runs without that review. */
+export type PlanNotice = {
+  /** The change goes to a major version Stacki has not been tested with. */
+  readonly kind: 'untested-version';
+  readonly name: string;
+  readonly version: string;
+  /** The newest major version it was tested with. */
+  readonly tested: string;
+};
+
 export interface PackagesPlan {
   /** Names the plan; a start must name the plan it was shown. */
   readonly digest: Digest;
@@ -388,6 +398,7 @@ export interface PackagesPlan {
   /** `added`: switched on in astro.config; `code`: astro.config cannot be safely extended, `snippet` shows how. */
   readonly integration: 'none' | 'added' | 'code';
   readonly snippet: string | undefined;
+  readonly notices: readonly PlanNotice[];
   /** Earlier unsaved work is saved first as one commit (`will-save`), or there is none (`clean`) or no history. */
   readonly savePoint: 'will-save' | 'clean' | 'no-history';
   /** Uses found, for a removal: removing a package something still uses breaks the build. */

@@ -3,7 +3,8 @@
 // 1. Save point: earlier unsaved work is saved as one commit first, through the app's own commit path, so the
 //    change is one step back in History. package.json and the lockfile must already be clean (decision 16).
 // 2. The package manager runs, install scripts blocked unless allowed (packageInstaller.ts).
-// 3. An integration is switched on in astro.config through the text port (the document actors on Desktop).
+// 3. The project's own files that go with it are written through the text port (the document actors on Desktop): an
+//    integration switched on in astro.config, and what a new version needs (companionEdits.ts).
 // 4. A test build: the change is kept only if the site still builds.
 // 5. On a failure, a cancel or a timeout, everything is put back — astro.config, package.json, the lockfile and
 //    node_modules — and, when the build failed, the site is built once more without the change, so the person
@@ -31,7 +32,7 @@ export interface UndoStep {
   readonly count: number;
   readonly before: Snapshot;
   readonly after: Snapshot;
-  readonly config: TextChange | undefined;
+  readonly edits: readonly TextChange[];
   readonly context: Omit<InstallerContext, 'onLog'>;
 }
 
@@ -97,25 +98,25 @@ async function builds(
   }
 }
 
-// Everything back as it was: astro.config first (it was written last), then the package files and node_modules.
+// Everything back as it was: the project's own files first (they were written last), then the package files and node_modules.
 async function putBack(
   installer: InstallerContext,
   snapshot: Snapshot,
-  config: TextChange | undefined,
+  edits: readonly TextChange[],
   deps: PackagesHostDeps,
   control: JobControl,
 ): Promise<{ readonly kind: 'restored' } | { readonly kind: 'recovery'; readonly files: readonly string[] }> {
   control.phase('restoring');
-  const configFiles: string[] = [];
-  if (config !== undefined) {
-    const reverted = revertTextStep(deps.textPort(installer.root), [config]);
+  const unreverted: string[] = [];
+  if (edits.length > 0) {
+    const reverted = revertTextStep(deps.textPort(installer.root), edits);
     if (!reverted.ok) {
-      configFiles.push(config.file);
+      unreverted.push(...edits.map((edit) => edit.file));
     }
   }
   const restored = await restoreProject(installer, snapshot);
-  if (restored.kind === 'recovery' || configFiles.length > 0) {
-    return { kind: 'recovery', files: [...configFiles, ...(restored.kind === 'recovery' ? restored.files : [])] };
+  if (restored.kind === 'recovery' || unreverted.length > 0) {
+    return { kind: 'recovery', files: [...unreverted, ...(restored.kind === 'recovery' ? restored.files : [])] };
   }
   return restored;
 }
@@ -124,11 +125,11 @@ async function failed(
   reason: FailureReason,
   installer: InstallerContext,
   snapshot: Snapshot,
-  config: TextChange | undefined,
+  edits: readonly TextChange[],
   deps: PackagesHostDeps,
   control: JobControl,
 ): Promise<JobOutcome> {
-  const back = await putBack(installer, snapshot, config, deps, control);
+  const back = await putBack(installer, snapshot, edits, deps, control);
   if (back.kind === 'recovery') {
     return { kind: 'recovery', reason, files: back.files };
   }
@@ -181,17 +182,17 @@ export async function runChange(
       : { kind: 'recovery', reason: installed.reason, files: installed.restore.files };
   }
   const snapshot = installed.snapshot;
-  if (planned.config !== undefined) {
+  if (planned.edits.length > 0) {
     control.phase('configuring');
-    const written = applyTextStep(deps.textPort(installer.root), [planned.config]);
+    const written = applyTextStep(deps.textPort(installer.root), planned.edits);
     if (!written.ok) {
-      return failed('config-failed', installer, snapshot, undefined, deps, control);
+      return failed('config-failed', installer, snapshot, [], deps, control);
     }
   }
   control.phase('building');
   const built = await builds(installer.root, deps, control, { site: 'changed', signal: control.signal });
   if (built !== 'passed') {
-    return failed(built, installer, snapshot, planned.config, deps, control);
+    return failed(built, installer, snapshot, planned.edits, deps, control);
   }
   const after = takeSnapshot(installer.root, installer.homePath);
   if (after === 'too-large' || after === 'unreadable') {
@@ -205,7 +206,7 @@ export async function runChange(
     count: names.length,
     before: snapshot,
     after,
-    config: planned.config,
+    edits: planned.edits,
     context: input.installer,
   });
   deps.restartPreview(installer.root);
@@ -222,11 +223,11 @@ export async function runRevert(step: UndoStep, direction: 'undo' | 'redo', deps
     control.log('\n> package.json or the lockfile changed since, so nothing was put back.\n');
     return { kind: 'recovery', reason: 'install-failed', files: changedSince(from) };
   }
-  if (step.config !== undefined) {
+  if (step.edits.length > 0) {
     const port = deps.textPort(step.root);
-    const moved = direction === 'undo' ? revertTextStep(port, [step.config]) : applyTextStep(port, [step.config]);
+    const moved = direction === 'undo' ? revertTextStep(port, step.edits) : applyTextStep(port, step.edits);
     if (!moved.ok) {
-      return { kind: 'recovery', reason: 'config-failed', files: [step.config.file] };
+      return { kind: 'recovery', reason: 'config-failed', files: step.edits.map((edit) => edit.file) };
     }
   }
   const restored = await restoreProject(installer, to);

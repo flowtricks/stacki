@@ -24,8 +24,9 @@ import { parseVersion, updateKindOf } from '../../../shared/properties/packages/
 import { previewOf, type ChangePreview } from '../../../shared/properties/siteSettings/changePreview';
 import { addIntegration, quoted, styleOf } from '../astroConfig/configEdit';
 import { readSiteConfig } from '../siteSettings/siteSettingsState';
-import type { TextChange } from '../changeSteps/textSteps';
+import { TEXT_STEP_LIMITS, type TextChange } from '../changeSteps/textSteps';
 import { bunUpdateStyle, bunWritesExact } from './bunProject';
+import { companionOf } from './companionEdits';
 import { predictedManifest, type ManifestWriter, type VersionPrefix } from './manifestPreview';
 import { commandText, installTarget, type ManagerAction } from './packageCommands';
 import { commandFor, type InstallerContext } from './packageInstaller';
@@ -36,8 +37,11 @@ export interface PlannedChange {
   readonly plan: PackagesPlan;
   /** The manager's commands, in order: one, or for "Update all" one per package.json section and version style. */
   readonly actions: readonly ManagerAction[];
-  /** astro.config's change, written after the install, when an integration is switched on. */
-  readonly config: TextChange | undefined;
+  /**
+   * The project's own files that change with the packages, written after the install: astro.config when an integration
+   * is switched on, and what a new version needs (companionEdits.ts). Put back, undone and redone with the packages.
+   */
+  readonly edits: readonly TextChange[];
   readonly scripts: ScriptsChoice;
   /** package.json as the review shows it after the change, whole. */
   readonly reviewedManifest: string | undefined;
@@ -173,6 +177,13 @@ function predictedAfterUpdates(text: string, batches: readonly UpdateBatch[], ma
   return current;
 }
 
+/** The edits as the review shows them; each file is named once, so one step can write and take back all of them. */
+function editPreviews(edits: readonly TextChange[]): readonly ChangePreview[] {
+  assert(new Set(edits.map((edit) => edit.file)).size === edits.length, 'A package change edits each file once');
+  assert(edits.length <= TEXT_STEP_LIMITS.filesMax, 'A package change edits a few files');
+  return edits.map((edit) => previewOf(edit.file, edit.before ?? '', edit.after ?? ''));
+}
+
 /** Plans `change` against what was read; an error when it cannot be made at all. */
 export async function planChange(
   read: ProjectRead,
@@ -252,9 +263,9 @@ export async function planChange(
   if (before !== undefined && predicted !== undefined && predicted !== before) {
     files.push(previewOf('package.json', before, predicted));
   }
-  if (integration.config !== undefined && integration.config.before !== undefined && integration.config.after !== undefined) {
-    files.push(previewOf(integration.config.file, integration.config.before, integration.config.after));
-  }
+  const companion = companionOf(read, change);
+  const edits = [...(integration.config === undefined ? [] : [integration.config]), ...companion.edits];
+  files.push(...editPreviews(edits));
   const major = change.kind === 'update' && row?.installed !== undefined && updateKindOf(row.installed, change.version) === 'major';
   const targets = targetsOf(action);
   const shown = {
@@ -265,12 +276,13 @@ export async function planChange(
     major,
     integration: integration.kind,
     snippet: integration.snippet,
+    notices: companion.notices,
     savePoint: savePointOf(context),
     uses: change.kind === 'remove' && row !== undefined ? row.uses : [],
     useFiles: change.kind === 'remove' && row !== undefined ? row.useFiles.map((file) => file.path) : [],
   };
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
-  return ok({ plan, actions: [action], config: integration.config, scripts: request.scripts, reviewedManifest: predicted });
+  return ok({ plan, actions: [action], edits, scripts: request.scripts, reviewedManifest: predicted });
 }
 
 function targetsOf(action: ManagerAction): readonly string[] {
@@ -336,6 +348,8 @@ function planUpdates(
   const before = read.manifestText;
   const predicted = before === undefined ? undefined : predictedAfterUpdates(before, batches, read.manager.manager);
   const files: ChangePreview[] = before !== undefined && predicted !== undefined && predicted !== before ? [previewOf('package.json', before, predicted)] : [];
+  const { edits, notices } = companionOf(read, request.change);
+  files.push(...editPreviews(edits));
   const major = request.change.updates.some((update) => {
     const installed = read.rows.find((row) => row.name === update.name)?.installed;
     return installed !== undefined && updateKindOf(installed, update.version) === 'major';
@@ -348,11 +362,12 @@ function planUpdates(
     major,
     integration: 'none' as const,
     snippet: undefined,
+    notices,
     savePoint: savePointOf(context),
     uses: [],
     useFiles: [],
   };
   assert(shown.targets.length === request.change.updates.length, 'planUpdates: one target per update');
   const plan: PackagesPlan = { digest: digestOf({ revision: read.revision, scripts: request.scripts, ...shown }), ...shown };
-  return ok({ plan, actions, config: undefined, scripts: request.scripts, reviewedManifest: predicted });
+  return ok({ plan, actions, edits, scripts: request.scripts, reviewedManifest: predicted });
 }
