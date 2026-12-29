@@ -2,8 +2,9 @@ import { PLATFORM_LIMITS } from '../../shared/core/limits';
 import { spawn } from 'node:child_process';
 import { PUBLISH_LIMITS } from '../../shared/properties/publishConfig';
 import type { PublishConfig } from '../../shared/properties/publishConfig';
-import { hostingCommand, scriptCommand } from '../../shared/properties/publishCommands';
+import { hostingCommand } from '../../shared/properties/publishCommands';
 import { resolvePublishExecutable, type ExecutableCommand } from './publishExecutable';
+import { siteScriptCommand } from './publishScript';
 import { checkWorkerReady, withWorkerAccount } from './publishWorkerConfig';
 import { described, type Described } from '../../shared/properties/i18n/messageRef';
 import { ok, type Result } from '../../shared/core/result';
@@ -21,7 +22,8 @@ export async function runPublishScripts(
   withheld: readonly string[] = [],
 ): Promise<void> {
   for (const script of scripts) {
-    await runPublishCommand(root, { ...scriptCommand(script), environment, withheld });
+    const command = siteScriptCommand(root, script);
+    await runPublishCommand(root, { ...command, environment: { ...command.environment, ...environment }, withheld });
   }
 }
 

@@ -116,11 +116,16 @@ export function resolvePublishExecutable(
   readonly executable: string;
   readonly arguments: readonly string[];
 } {
-  // Bun on Windows is a program of its own, with no JavaScript entry to hand to Node. Started by name without a
-  // shell, `bun.exe` is found on PATH.
   if (platform === 'win32') {
-    if (command.executable === 'bun') {
-      return { executable: 'bun.exe', arguments: command.arguments };
+    if (command.executable === 'bun' || command.executable === 'pnpm') {
+      const manager = windowsPackageManager(command.executable);
+      if (manager !== undefined) {
+        return { executable: manager.executable, arguments: [...manager.arguments, ...command.arguments] };
+      }
+      if (command.executable === 'bun') {
+        // Not where Stacki looks, but Windows may still find it by name.
+        return { executable: 'bun.exe', arguments: command.arguments };
+      }
     }
   }
   const local = path.join(root, 'node_modules', '.bin', command.executable);
@@ -154,6 +159,44 @@ export function resolvePublishExecutable(
     }
   }
   throw new DescribedError(described('publish.command.installTool', { executable: command.executable }));
+}
+
+/** Whether this computer has the package manager, asked before a site's scripts are handed to it. */
+export function packageManagerInstalled(root: string, manager: 'pnpm' | 'bun', platform: NodeJS.Platform = process.platform): boolean {
+  if (platform === 'win32') {
+    return windowsPackageManager(manager) !== undefined;
+  }
+  if (existsSync(path.join(root, 'node_modules', '.bin', manager))) {
+    return true;
+  }
+  return pathTool(manager, pathEnvironmentValue(process.env)) !== undefined;
+}
+
+// pnpm and Bun on Windows, started without a shell. The first PATH folder that has one answers, and what it holds
+// depends on who installed it: the manager's own installer leaves `pnpm.exe` or `bun.exe`; `npm install -g` leaves a
+// `.cmd` shim beside `node_modules`, where pnpm is JavaScript for Node and Bun is a program; Corepack leaves a shim for
+// its own JavaScript.
+function windowsPackageManager(manager: 'pnpm' | 'bun'): { readonly executable: string; readonly arguments: readonly string[] } | undefined {
+  const directories = pathEnvironmentValue(process.env)
+    .split(path.delimiter)
+    .filter((directory) => directory.length > 0);
+  assert(directories.length <= 4096, 'A PATH is bounded');
+  for (const directory of directories) {
+    if (existsSync(path.join(directory, `${manager}.exe`))) {
+      return { executable: `${manager}.exe`, arguments: [] };
+    }
+    // A shim in a project's own `.bin` sits inside node_modules, not beside it.
+    const packages = path.basename(directory) === '.bin' ? path.dirname(directory) : path.join(directory, 'node_modules');
+    if (existsSync(path.join(packages, manager, 'package.json'))) {
+      const entry = publishEntry(path.join(packages, manager), manager);
+      return entry.toLowerCase().endsWith('.exe') ? { executable: entry, arguments: [] } : { executable: 'node.exe', arguments: [entry] };
+    }
+    const corepack = path.join(packages, 'corepack', 'dist', `${manager}.js`);
+    if (existsSync(corepack) && existsSync(path.join(directory, `${manager}.cmd`))) {
+      return { executable: 'node.exe', arguments: [corepack] };
+    }
+  }
+  return undefined;
 }
 
 function publishEntry(directory: string, executable: string): string {

@@ -727,7 +727,8 @@ export function wranglerInstallArguments(manager: PackageManager): readonly stri
     case 'npm':
       return ['install', '--save-dev', 'wrangler'];
     case 'pnpm':
-      return ['add', '--save-dev', PNPM_TOLERATE_IGNORED_BUILDS, 'wrangler'];
+      // pnpm 10 and earlier refuse to add to the folder that holds pnpm-workspace.yaml unless told it is meant.
+      return ['add', '--save-dev', PNPM_TOLERATE_IGNORED_BUILDS, '--config.ignore-workspace-root-check=true', 'wrangler'];
     case 'yarn':
     case 'bun':
       return ['add', '--dev', 'wrangler'];

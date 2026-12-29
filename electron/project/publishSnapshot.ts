@@ -1,7 +1,10 @@
-import { mkdtemp, symlink, realpath, mkdir } from 'node:fs/promises';
+import { mkdtemp, symlink, realpath, mkdir, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { assert } from '../../shared/core/assert';
 import { ok, type Result } from '../../shared/core/result';
+import { installFolders } from '../lib/installFolders';
+import { isPathWithin } from '../lib/platform';
 import { checkPublishTree } from './publishSize';
 import { PUBLISH_TEMPORARY_PREFIX, releasePublishTemporary } from './publishTemporary';
 import { parsePublishObject, publishFilesystemFailure, readPublishHead, runPublishGit } from './publishGitCommand';
@@ -102,19 +105,64 @@ async function materializePublishSource(root: string, source: PublishSource): Pr
   if (!directory.ok) {
     return directory;
   }
-  const checkout = await runPublishGit(root, ['checkout-index', '--all', `--prefix=${snapshot}${path.sep}`], {
+  // Empty when the site is the whole repository, else the site's folder inside it, such as `apps/web/`. The tree is the
+  // repository's either way, so the copy is too: a site in a workspace reads files above its own folder.
+  const prefix = await runPublishGit(root, ['rev-parse', '--show-prefix']);
+  if (!prefix.ok) {
+    return prefix;
+  }
+  const folders = prefix.value
+    .replace(/\r?\n$/, '')
+    .split('/')
+    .filter((folder) => folder.length > 0);
+  const repository = path.resolve(root, ...folders.map(() => '..'));
+  const checkout = await runPublishGit(repository, ['checkout-index', '--all', `--prefix=${snapshot}${path.sep}`], {
     env: { ...process.env, GIT_INDEX_FILE: source.index },
   });
   if (!checkout.ok) {
     return checkout;
   }
-  const dependencies = await realpath(path.join(root, 'node_modules')).then(ok, publishFilesystemFailure);
-  if (!dependencies.ok) {
-    return dependencies;
+  const site = path.join(snapshot, ...folders);
+  // A site folder with nothing in the tree has no copy to build, and no folder to link its packages into.
+  const present = await stat(site).then(ok, publishFilesystemFailure);
+  if (!present.ok) {
+    return present;
   }
-  const linked = await symlink(dependencies.value, path.join(snapshot, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir').then(
-    ok,
-    publishFilesystemFailure,
-  );
-  return linked.ok ? ok({ ...source, root: snapshot }) : linked;
+  const linked = await linkInstalledPackages(root, site, snapshot);
+  return linked.ok ? ok({ ...source, root: site }) : linked;
+}
+
+/**
+ * Links every node_modules this site's packages come from into the same place in the copy. A site of its own has one. A
+ * workspace has more: npm, Yarn and Bun's hoisted linker install at the workspace's root, and pnpm and Bun's isolated
+ * linker keep the store there and leave links to it beside each package. Those links are relative, and still resolve:
+ * the folder holding them is the real one.
+ */
+async function linkInstalledPackages(root: string, site: string, snapshot: string): Promise<Result<void>> {
+  let missing: Result<void> | undefined;
+  let linkedCount = 0;
+  for (const folder of installFolders(root)) {
+    const target = path.resolve(site, path.relative(root, folder));
+    if (!isPathWithin(snapshot, target)) {
+      break; // Above the repository, which is all the copy holds.
+    }
+    const dependencies = await realpath(path.join(folder, 'node_modules')).then(ok, publishFilesystemFailure);
+    if (!dependencies.ok) {
+      missing ??= dependencies;
+      continue;
+    }
+    const linked = await symlink(dependencies.value, path.join(target, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir').then(
+      () => ok(undefined),
+      publishFilesystemFailure,
+    );
+    if (!linked.ok) {
+      return linked;
+    }
+    linkedCount += 1;
+  }
+  if (linkedCount > 0) {
+    return ok(undefined);
+  }
+  assert(missing !== undefined, 'linkInstalledPackages: the site itself is asked for its packages');
+  return missing;
 }

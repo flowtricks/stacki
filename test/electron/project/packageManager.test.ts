@@ -125,5 +125,8 @@ test('Bun runs the scaffolder itself; every other manager goes through npm', () 
 // managers there are run as JavaScript under Node, which Bun's native program cannot be.
 test('on Windows Bun is resolved to its own program, with its arguments untouched', () => {
   const command = { executable: 'bun', arguments: ['add', '--dev', 'wrangler'], environment: {} } as const;
-  assert.deepEqual(resolvePublishExecutable(tmpdir(), command, 'win32'), { executable: 'bun.exe', arguments: command.arguments });
+  const resolved = resolvePublishExecutable(tmpdir(), command, 'win32');
+  // By name, or by its full path where only an npm-installed copy is on PATH (publishPackageManagers.test.ts).
+  assert.equal(path.basename(resolved.executable), 'bun.exe');
+  assert.deepEqual(resolved.arguments, command.arguments);
 });
