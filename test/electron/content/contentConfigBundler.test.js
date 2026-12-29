@@ -126,7 +126,11 @@ test('a read made mid-install, then the install finishing, reads the config with
   const directory = project({ 'src/content.config.ts': CONFIG, 'src/content/posts/hello.md': '---\ntitle: Hello\n---\n' });
   const modules = path.join(directory, 'node_modules');
   fs.mkdirSync(modules, { recursive: true });
-  fs.symlinkSync(path.join(STUDIO_MODULES, 'astro'), path.join(modules, 'astro'), 'dir');
+  // An astro of the project's own: from Studio's real folder, Studio's own Vite and rolldown would be found.
+  fs.mkdirSync(path.join(modules, 'astro'));
+  fs.writeFileSync(path.join(modules, 'astro', 'package.json'), JSON.stringify({ name: 'astro', type: 'module', exports: { './zod': './zod.js' } }));
+  const zod = pathToFileURL(fs.realpathSync(path.join(STUDIO_MODULES, 'zod', 'index.js'))).href;
+  fs.writeFileSync(path.join(modules, 'astro', 'zod.js'), `export { z } from ${JSON.stringify(zod)};\n`);
   // Half an install: rolldown's folder is there, its package.json is not yet.
   fs.mkdirSync(path.join(modules, 'rolldown'));
   const during = await readContentConfig(directory, { force: true });

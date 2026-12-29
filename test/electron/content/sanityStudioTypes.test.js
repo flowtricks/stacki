@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { repoPath } = require('../../helpers/sources.js');
+const { writeIsolatedInstall } = require('../../helpers/isolatedInstall.ts');
 const { sanityStudioTypes, withStudioNames } = require('#dist/electron/content/sanityStudioTypes.js');
 const { inferType } = require('#dist/electron/content/sanityFields.js');
 const { parseRemoteType } = require('#dist/shared/properties/cmsRemoteSchema.js');
@@ -74,6 +75,33 @@ test('a schema built in code gives each type its title and its icon', async (con
   assert.equal(unknown.typeTitle, '');
   assert.equal(unknown.typeIcon, undefined);
   assert.equal(document.fields[0].type.of[0].typeTitle, '', 'the read it came from is left as it was');
+});
+
+// With pnpm and Bun's isolated linker only what package.json names is linked: here Vite comes with Astro, and React with the
+// Sanity integration, each beside its owner's real folder and neither at the top of node_modules.
+test('Vite and React are found through the packages that bring them', async (context) => {
+  const root = project(context, {
+    'sanity/schema.ts':
+      'import { defineType } from "sanity";\nimport { TagIcon } from "@sanity/icons/Tag";\ndefineType({ name: "a", title: "Tagged", icon: TagIcon });\n',
+  });
+  const modules = path.join(root, 'node_modules');
+  fs.rmSync(modules);
+  const link = (target, at) => {
+    fs.mkdirSync(path.dirname(at), { recursive: true });
+    fs.symlinkSync(target, at, process.platform === 'win32' ? 'junction' : 'dir');
+  };
+  writeIsolatedInstall(root, { astro: {}, '@sanity/astro': {} }, ['astro', '@sanity/astro']);
+  for (const [owner, name] of [
+    ['astro', 'vite'],
+    ['@sanity/astro', 'react'],
+    ['@sanity/astro', 'react-dom'],
+  ]) {
+    link(repoPath(`node_modules/${name}`), path.join(modules, '.bun', `${owner.replace('/', '+')}@1.0.0`, 'node_modules', name));
+  }
+  link(repoPath('node_modules/@sanity/icons'), path.join(modules, '@sanity/icons'));
+  const types = await sanityStudioTypes(root);
+  assert.equal(types.get('a')?.title, 'Tagged');
+  assert.match(types.get('a').icon, /data-sanity-icon="tag"/);
 });
 
 test('a schema that cannot run, or a project with none, names nothing', async (context) => {

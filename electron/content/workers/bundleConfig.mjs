@@ -8,10 +8,11 @@
 //
 // The job comes as JSON in argv[2]; the answer is one line on stdout after SENTINEL. It is `{ kind: 'none' }` when no
 // bundler is installed in the project, `{ kind: 'esbuild' | 'rolldown', inputs }` with the files that went in, or
-// `{ kind: 'failed', message }` when the bundler refused the config.
-import { createRequire } from 'node:module';
+// `{ kind: 'failed', message }` when the bundler refused the config, or is installed but would not load.
+import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { packageFolderThrough, requireFrom } from './projectPackages.mjs';
 
 export const SENTINEL = '<<<stacki:content-bundle>>>';
 
@@ -24,20 +25,55 @@ export const BUNDLER_SPECS = [
   { kind: 'rolldown', spec: 'vite/node_modules/rolldown' },
 ];
 
-/** The project's bundler, `{ kind, build }`, or undefined when it has neither installed. */
-export function findBundler(projectPath) {
-  const projectRequire = createRequire(path.join(projectPath, 'package.json'));
+// The packages that bring a bundler, asked when the project itself reaches none (pnpm, Bun's isolated linker): the
+// Vite the project names, the Vite Astro runs, and Astro, which has its own esbuild before version 7.
+const BUNDLER_OWNERS = [['vite'], ['astro', 'vite'], ['astro']];
+
+// Every place a bundler may be, as `{ kind, require, spec }`. The project's own places come first, in the order they
+// always had, so a project that was read before is read with the same bundler.
+function* bundlerCandidates(projectPath) {
+  const projectRequire = requireFrom(projectPath);
   for (const { kind, spec } of BUNDLER_SPECS) {
+    yield { kind, require: projectRequire, spec };
+  }
+  for (const names of BUNDLER_OWNERS) {
+    const owner = packageFolderThrough(projectPath, names);
+    if (owner !== undefined) {
+      const ownerRequire = requireFrom(owner);
+      yield { kind: 'esbuild', require: ownerRequire, spec: 'esbuild' };
+      yield { kind: 'rolldown', require: ownerRequire, spec: 'rolldown' };
+    }
+  }
+}
+
+/**
+ * The project's bundler, `{ kind, build }`, or undefined when it has neither installed. One that is installed but
+ * does not load (its program for this computer is missing) throws its own error when no other is there: "install the
+ * dependencies" would be the wrong thing to say.
+ */
+export function findBundler(projectPath) {
+  let loadError;
+  for (const { kind, require, spec } of bundlerCandidates(projectPath)) {
+    let file;
+    try {
+      file = require.resolve(spec);
+    } catch {
+      continue;
+    }
     let mod;
     try {
       // Rolldown is an ES module; Node 22.12 and later require one directly.
-      mod = projectRequire(spec);
-    } catch {
+      mod = require(file);
+    } catch (error) {
+      loadError ??= error;
       continue;
     }
     if (mod !== null && typeof mod === 'object' && typeof mod.build === 'function') {
       return { kind, build: (options) => Promise.resolve(mod.build(options)) };
     }
+  }
+  if (loadError !== undefined) {
+    throw loadError;
   }
   return undefined;
 }
@@ -104,12 +140,12 @@ async function bundleWithRolldown(build, job) {
 async function main() {
   const send = (value) => process.stdout.write(SENTINEL + JSON.stringify(value) + '\n');
   const job = JSON.parse(process.argv[2] ?? '{}');
-  const bundler = findBundler(job.projectPath);
-  if (bundler === undefined) {
-    send({ kind: 'none' });
-    return;
-  }
   try {
+    const bundler = findBundler(job.projectPath);
+    if (bundler === undefined) {
+      send({ kind: 'none' });
+      return;
+    }
     const inputs = bundler.kind === 'esbuild' ? await bundleWithEsbuild(bundler.build, job) : await bundleWithRolldown(bundler.build, job);
     send({ kind: bundler.kind, inputs });
   } catch (error) {
@@ -117,8 +153,9 @@ async function main() {
   }
 }
 
-// Run as a script, not when a test imports findBundler.
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// Run as a script, not when a test imports findBundler. Node names this module by its real path, so the path it was
+// started by is followed too: a project opened through a link (or a junction) is the same script.
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   main().then(
     () => process.exit(0),
     (error) => {

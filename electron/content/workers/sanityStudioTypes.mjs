@@ -9,9 +9,8 @@
 //
 // The job comes as JSON in argv[2]: `{ projectPath, entries, names, cacheDirectory }`. The answer is one line on stdout
 // after SENTINEL: `{ kind: 'read', types: [[name, { title?, icon? }]], files }` or `{ kind: 'failed', message }`.
-import { createRequire } from 'node:module';
-import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { packageFolderThrough, requireFrom } from './projectPackages.mjs';
 
 const SENTINEL = '<<<stacki:sanity-types>>>';
 const STUB = '\0stacki-sanity-stub';
@@ -89,12 +88,36 @@ function drawer(React, server) {
   };
 }
 
+// Which packages bring Vite and React to a project that does not name them itself: pnpm and Bun's isolated linker
+// leave both out of reach from the project then. The project itself is asked first.
+const VITE_OWNERS = [[], ['astro'], ['sanity']];
+const REACT_OWNERS = [[], ['@sanity/astro'], ['sanity'], ['@sanity/icons'], ['@astrojs/react']];
+
+// A `require` of the first owner that finds every one of `specs`, so React and its renderer are one copy.
+function requireThatFinds(projectPath, owners, specs) {
+  for (const names of owners) {
+    const folder = packageFolderThrough(projectPath, names);
+    if (folder !== undefined) {
+      const ownerRequire = requireFrom(folder);
+      try {
+        for (const spec of specs) {
+          ownerRequire.resolve(spec);
+        }
+        return ownerRequire;
+      } catch {
+        // Not installed for this owner: the next is asked.
+      }
+    }
+  }
+  throw new Error(`${specs.join(' and ')} cannot be found from this project`);
+}
+
 async function run(job) {
-  const projectRequire = createRequire(path.join(job.projectPath, 'package.json'));
-  const viteEntry = projectRequire.resolve('vite');
+  const viteEntry = requireThatFinds(job.projectPath, VITE_OWNERS, ['vite']).resolve('vite');
   const vite = await import(pathToFileURL(viteEntry).href);
-  const React = projectRequire('react');
-  const reactServer = projectRequire('react-dom/server');
+  const reactRequire = requireThatFinds(job.projectPath, REACT_OWNERS, ['react', 'react-dom/server']);
+  const React = reactRequire('react');
+  const reactServer = reactRequire('react-dom/server');
   globalThis.__stackiSanityTypes = [];
   const jsx = Number.parseInt(vite.version, 10) >= 8 ? { oxc: { jsx: { runtime: 'automatic' } } } : { esbuild: { jsx: 'automatic' } };
   const server = await vite.createServer({

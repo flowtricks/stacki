@@ -55,7 +55,8 @@ function configPathOf(projectPath: string): { abs: string; rel: string } | undef
 
 // The bundler comes with the project's Vite, which comes with Astro, so any project that can build can do this.
 // Resolving it from the project (rather than shipping our own) keeps us on the version the project already runs:
-// Vite 7 and older bring esbuild, Vite 8 (Astro 7) brings rolldown. The bundle runs in a process of its own
+// Vite 7 and older bring esbuild, Vite 8 (Astro 7) brings rolldown. With pnpm, and Bun's isolated linker, neither is at
+// the top of node_modules, so it is followed from Astro to Vite (workers/projectPackages.mjs). The bundle runs in a process of its own
 // (workers/bundleConfig.mjs), never in main: Node remembers every package.json it looked for, missing ones too,
 // so a read made mid-install would leave the bundler missing to main until the app quit.
 const BUNDLE_TIMEOUT_MS = 60_000;
@@ -67,13 +68,22 @@ const NO_DEPENDENCIES = 'Reading the content config needs the project dependenci
 // against the project's node_modules.
 const workDirectoryOf = (projectPath: string): string => path.join(projectPath, 'node_modules', '.stacki');
 
+const STAGED_WORKERS = [
+  'stubAstroContent.mjs',
+  'stubAstroLoaders.mjs',
+  'schemaTools.mjs',
+  'introspect.mjs',
+  'projectPackages.mjs',
+  'bundleConfig.mjs',
+] as const;
+
 // The stubs are copied into the project rather than bundled from where they
 // sit, because in a packaged build they sit inside app.asar, which esbuild (a
 // separate binary) cannot read.
 function stageRunner(projectPath: string, configAbs: string): { directory: string; entry: string } {
   const directory = workDirectoryOf(projectPath);
   fs.mkdirSync(directory, { recursive: true });
-  for (const name of ['stubAstroContent.mjs', 'stubAstroLoaders.mjs', 'schemaTools.mjs', 'introspect.mjs', 'bundleConfig.mjs']) {
+  for (const name of STAGED_WORKERS) {
     fs.writeFileSync(path.join(directory, name), fs.readFileSync(contentWorkerPath(name), 'utf8'), 'utf8');
   }
   fs.writeFileSync(path.join(directory, ENV_STUB_FILE), ENV_STUB_TEXT, 'utf8');

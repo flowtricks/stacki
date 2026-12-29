@@ -337,6 +337,7 @@ export const MARKER_CONFIG_PARTS = [
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 `,
   `
 
@@ -882,8 +883,12 @@ const avbSatteriMarkers = () => {
 // all. A project this can't reach simply gets no markdown outlines; editing
 // through the navigator is unaffected.
 let avbMarkdownProcessor = null;
+// Astro's own dependency: pnpm and Bun's isolated linker leave it out of reach from
+// here, so it is then asked for from Astro's real folder, which require follows.
+const avbSatteriFromAstro = () =>
+  import(pathToFileURL(createRequire(require.resolve('astro/package.json')).resolve('@astrojs/markdown-satteri')).href);
 try {
-  const { satteri } = await import('@astrojs/markdown-satteri');
+  const { satteri } = await import('@astrojs/markdown-satteri').catch(avbSatteriFromAstro);
   avbMarkdownProcessor = satteri({ mdastPlugins: [avbSatteriMarkers] });
 } catch {
   /* different Astro, different processor — skip the markers */
