@@ -26,3 +26,8 @@ test('non-Studio config and binary changes remain visible to the runtime safety 
     { filename: 'public/photo.png', status: 'added' },
   ]);
 });
+test('a site’s Cloudflare settings are left to its own deploy, whichever file its adapter reads', () => {
+  const settings = ['wrangler.jsonc', 'wrangler.toml', 'cloudflare.config.ts'].map((file) => entry(file));
+  assert.deepEqual(treeChanges(tree([]), tree(settings)), []);
+  assert.deepEqual(treeChanges(tree([]), tree([entry('src/cloudflare.config.ts')])), [{ filename: 'src/cloudflare.config.ts', status: 'added' }]);
+});

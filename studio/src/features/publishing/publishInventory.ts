@@ -80,7 +80,7 @@ async function inventoryDirectory(root: string, relative: string, deadline: numb
 
 function excluded(file: string): boolean {
   return (
-    file.split('/').some((part) => ['.git', 'node_modules', '.astro', 'dist', '.studio'].includes(part)) ||
+    file.split('/').some((part) => ['.git', 'node_modules', '.astro', 'dist', '.studio', '.wrangler', '.cloudflare'].includes(part)) ||
     isStudioLocalPath(file) ||
     ['.stacki/preview', '.stacki/canvas'].includes(file) ||
     /^astro\.studio\.config\.[cm]?[jt]s$/.test(file)

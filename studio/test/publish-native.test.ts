@@ -12,7 +12,7 @@ import { nativePublish } from '../src/features/github/nativePublish';
 import { published } from '../src/features/publishing/publishFailure';
 import { publishGit, publishGitEnvironment } from '../src/features/publishing/publishGit';
 import { restorePublishRepository } from '../src/features/publishing/publishBootstrap';
-import { publishDisk } from '../src/features/publishing/publishInventory';
+import { publishDisk, publishInventory } from '../src/features/publishing/publishInventory';
 import { createHostingSnapshot } from '../src/features/publishing/publishHostingSnapshot';
 
 const connection = { repository: 'owner/site', branch: 'main', token: 'never-log-this-token' };
@@ -191,6 +191,18 @@ test('aggregate budgets fail before Git hashing and hosting copies', async (cont
   }
   assert.equal((await capturePublishSource(state.site, path.join(state.root, 'over-budget'))).ok, false);
   assert.equal((await createHostingSnapshot(state.site, path.join(state.root, 'over-hosting'))).ok, false);
+});
+
+test('what local Cloudflare development leaves in the site is never published', async (context) => {
+  const state = await fixture();
+  context.after(() => rm(state.root, { recursive: true, force: true }));
+  const before = await publishInventory(state.site, ['.'], Number.MAX_SAFE_INTEGER);
+  for (const folder of ['.wrangler/state/v3', '.cloudflare/state/v3', '.cloudflare/output/v1']) {
+    await mkdir(path.join(state.site, folder), { recursive: true });
+    await writeFile(path.join(state.site, folder, 'data.sqlite'), 'local');
+  }
+  assert.ok(before.ok);
+  assert.deepEqual(await publishInventory(state.site, ['.'], Number.MAX_SAFE_INTEGER), before);
 });
 
 test('disk and link checks reject unsafe captures before any build', async (context) => {

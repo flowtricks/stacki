@@ -74,14 +74,14 @@ async function sameCheckoutFile(staged: string, destination: string): Promise<bo
 }
 function checkoutFile(file: string): boolean {
   return (
-    !file.split('/').some((part) => ['.git', 'node_modules', '.astro', 'dist', '.studio'].includes(part)) &&
+    !file.split('/').some((part) => ['.git', 'node_modules', '.astro', 'dist', '.studio', '.cloudflare'].includes(part)) &&
     !isStudioLocalPath(file) &&
     file !== 'studio' &&
     !file.startsWith('studio/') &&
     !file.startsWith('.stacki/preview/') &&
     !file.startsWith('.stacki/canvas/') &&
     !/^astro\.studio\.config\./.test(file) &&
-    !/^wrangler\./.test(file)
+    !/^(?:wrangler|cloudflare\.config)\./.test(file)
   );
 }
 
