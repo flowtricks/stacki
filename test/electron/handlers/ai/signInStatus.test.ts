@@ -63,7 +63,7 @@ test('Claude: warnings on the error stream and chatter before the object do not 
 
 test('Claude: a real "not logged in" answer is signed out; a crash, nonsense, a kill and a timeout are "couldn’t check"', posix, async (context) => {
   const fake = fakeBin(context);
-  const setup = fake.make({ statusTimeoutMs: 1_000 });
+  const setup = fake.make();
   fake.cli('claude', answer('{"loggedIn":false,"authMethod":"none"}', 1));
   assert.equal((await setup.act('claude', { kind: 'detect' })).step, 'signed-out');
   for (const [label, body] of [
@@ -74,11 +74,16 @@ test('Claude: a real "not logged in" answer is signed out; a crash, nonsense, a 
     ['signed in but a failing exit', answer('{"loggedIn":true}', 1)],
     ['an answer on the wrong stream', `echo '{"loggedIn":false}' >&2\nexit 1`],
     ['killed by a signal', 'kill -KILL $$'],
-    ['never finishing', 'exec /bin/sleep 30'],
   ] as const) {
     fake.cli('claude', body);
     assert.deepEqual(await setup.act('claude', { kind: 'detect' }), { agent: 'claude', step: 'unchecked' }, label);
   }
+  // Only the check that must run out of time is given little of it. With the same second for all, a busy machine that took
+  // longer to start the fake CLI read every answer above as "couldn't check", the real "not logged in" too.
+  fake.cli('claude', 'exec /bin/sleep 30');
+  const hurried = fake.make({ statusTimeoutMs: 1_000 });
+  assert.deepEqual(await hurried.act('claude', { kind: 'detect' }), { agent: 'claude', step: 'unchecked' }, 'never finishing');
+  assert.match(fake.lines.at(-1) ?? '', /could not be checked \(timed-out/);
   assert.doesNotMatch(fake.lines.join('\n'), /loggedIn|boom/, 'what an unreadable status printed is not logged');
 });
 
