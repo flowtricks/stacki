@@ -22,7 +22,16 @@ COPY package*.json ./
 # build and test tools): a smaller image is a shorter pull on a host that has not run it yet.
 RUN npm ci --omit=dev --cache /opt/npm-cache --no-audit --no-fund && chown -R node:node /opt/studio /opt/npm-cache
 COPY .studio-image/site /opt/site
-RUN if [ -f /opt/site/package-lock.json ]; then cd /opt/site && npm ci --cache /opt/npm-cache --no-audit --no-fund; fi && chown -R node:node /opt/site /opt/npm-cache
+# The site's own manager, by name and version (scripts/siteCache.ts writes the file; an npm site has none). It stays in
+# the image: publishing runs the site's scripts with it.
+RUN if [ -f /opt/site/.package-manager ]; then npm install --global --cache /opt/npm-cache --no-audit --no-fund "$(cat /opt/site/.package-manager)"; fi
+RUN if [ -f /opt/site/package-lock.json ]; then cd /opt/site && npm ci --cache /opt/npm-cache --no-audit --no-fund; fi
+# A site whose install needs more than its manifests (a patch file, a private registry's settings) goes without here,
+# and installs when the container starts, from the whole repository.
+RUN mkdir -p /opt/pnpm-store /opt/bun-cache && cd /opt/site && \
+  if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile --config.strict-dep-builds=false --store-dir /opt/pnpm-store || rm -rf node_modules; \
+  elif [ -f bun.lock ] || [ -f bun.lockb ]; then bun install --frozen-lockfile --cache-dir /opt/bun-cache || rm -rf node_modules; fi && \
+  chown -R node:node /opt/site /opt/npm-cache /opt/pnpm-store /opt/bun-cache
 COPY src ./src
 COPY vendor ./vendor
 COPY scripts ./scripts

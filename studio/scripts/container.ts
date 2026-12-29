@@ -5,11 +5,12 @@ import { restorePublishRepository } from '../src/features/publishing/publishBoot
 import { published } from '../src/features/publishing/publishFailure';
 import { restoreCmsDeletions } from '../src/features/cms/cmsDeleted';
 import { restoreAssetState } from '../src/features/assets/assetState';
-import { writeFile, mkdir, access } from 'node:fs/promises';
+import { writeFile, mkdir, access, realpath } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { linkImageDependencies } from './dependencies';
-import { writeStudioConfig } from './workspace';
+import { exists, writeStudioConfig } from './workspace';
+import { frozenInstallArguments, imageManagerPackage, siteInstall } from './siteInstall';
 import { Room } from '../src/features/collaboration/rooms';
 import { preparePath } from '../src/features/project/projectServer';
 import { sourcePath, filePath } from '../src/shared/validation';
@@ -82,13 +83,13 @@ if (!(await linkImageDependencies(root))) {
   // Installing runs the dependencies' scripts, which have no use for Studio's own token. Nothing else starts until
   // it is back: the preview, which Studio itself runs in, needs it.
   delete process.env['STUDIO_CONTAINER_TOKEN'];
-  await command('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund', '--cache', '/opt/npm-cache']);
+  await installSite();
   process.env['STUDIO_CONTAINER_TOKEN'] = token;
 }
 timings('dependencies ready');
 reporter.report('server');
 console.log('Starting Astro preview');
-await writeStudioConfig(root, '/opt/studio', 4350);
+await writeStudioConfig(root, '/opt/studio', 4350, [await realpath(path.join(root, 'node_modules'))]);
 const preview = startCommand(
   process.execPath,
   [path.join(root, 'node_modules/astro/bin/astro.mjs'), 'dev', '--config', 'astro.studio.config.ts', '--host', '0.0.0.0', '--port', '4350', '--ignore-lock'],
@@ -136,6 +137,19 @@ async function warmPreview() {
   timings(`catalog read (${catalog}), home page compiled (${page})`);
   reporter.report('ready');
   await reporter.settled();
+}
+// The image was filled with these caches (Dockerfile), so most of an install needs no download.
+async function installSite() {
+  const { manager } = await siteInstall(root);
+  if (manager === 'npm') {
+    await command('npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund', '--cache', '/opt/npm-cache']);
+    return;
+  }
+  const install = frozenInstallArguments(manager, { ownWorkspace: await exists(path.join(root, 'pnpm-workspace.yaml')) });
+  const cache = manager === 'pnpm' ? ['--prefer-offline', '--store-dir', '/opt/pnpm-store'] : ['--cache-dir', '/opt/bun-cache'];
+  // Through npm, which has the manager from the image and fetches it when the site changed managers since the deploy.
+  const specification = await imageManagerPackage(root, manager);
+  await command('npm', ['exec', '--yes', '--prefer-offline', '--cache', '/opt/npm-cache', `--package=${specification}`, '--', manager, ...install, ...cache]);
 }
 async function restoreDraftFiles(files: readonly unknown[]) {
   for (let offset = 0; offset < files.length; offset += 4) {

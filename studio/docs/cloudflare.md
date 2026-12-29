@@ -73,7 +73,7 @@ editor assets still need to fit that limit.
 
 ## Requirements
 
-Use a Cloudflare account with Workers Paid and Containers enabled, Docker, a GitHub repository containing the Astro site, and a GitHub App installed on that repository. The site must have `package-lock.json` and a working `npm run build` script. Each developer deploys these resources into their own account.
+Use a Cloudflare account with Workers Paid and Containers enabled, Docker, a GitHub repository containing the Astro site, and a GitHub App installed on that repository. The site must have a lockfile (`package-lock.json`, `pnpm-lock.yaml` or `bun.lock`) and a working `build` script. The image installs the package manager the site uses, at the version `packageManager` in its `package.json` names, else the current major version. Each developer deploys these resources into their own account.
 
 See Cloudflare's [Containers setup guide](https://developers.cloudflare.com/containers/get-started/) and [Container class reference](https://developers.cloudflare.com/containers/api/container-class/). Pricing and available instance types should be checked in the account before deployment.
 
@@ -258,7 +258,7 @@ restores the revision Studio last recorded in R2, not GitHub's newest commit:
 
 - **The workspace has Git history** (someone has used the Git panel): **Pull from GitHub** merges
   the commit with Git, runtime files included, and records the new remote head. The next container
-  start begins from that revision and runs `npm ci` when dependencies changed. A container starts
+  start begins from that revision and installs the site's lockfile when dependencies changed. A container starts
   again after it sleeps (three idle minutes) or after a redeploy.
 - **The workspace has no Git history**: the recorded baseline (`metadata/base-sha` in R2) only
   advances through a sync that succeeds, so a blocked change stays blocked across restarts. Make one

@@ -28,18 +28,28 @@ export async function projectDirectory(directory: string): Promise<string> {
   return project;
 }
 
-// The local draft uses npm ci. Report missing prerequisites before installing Studio.
+const NPM_LOCKFILES: readonly string[] = ['npm-shrinkwrap.json', 'package-lock.json'];
+const LOCKFILES: readonly string[] = [...NPM_LOCKFILES, 'pnpm-lock.yaml', 'bun.lock', 'bun.lockb'];
+
+// The local draft and the hosted container install exactly what the site's lockfile says (scripts/siteInstall.ts).
+// Report missing prerequisites before installing Studio.
 async function requireProjectLock(project: string): Promise<void> {
-  for (const name of ['npm-shrinkwrap.json', 'package-lock.json']) {
+  for (const name of LOCKFILES) {
     const file = path.join(project, name);
-    const exists = await lstat(file).catch((error: unknown) => {
+    const stat = await lstat(file).catch((error: unknown) => {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
         return undefined;
       }
       throw error;
     });
-    if (!exists) {
+    if (!stat) {
       continue;
+    }
+    if (!NPM_LOCKFILES.includes(name)) {
+      if (stat.isFile() && stat.size > 0) {
+        return;
+      }
+      throw new Error(`${name} is empty. Install your project's packages before adding Studio`);
     }
     const value = record(await readJson(file, 8_000_000));
     const version = value['lockfileVersion'];
@@ -48,7 +58,7 @@ async function requireProjectLock(project: string): Promise<void> {
     }
     throw new Error('Invalid npm lockfile. Run npm install in your project before adding Studio');
   }
-  throw new Error('Studio needs an npm lockfile. Run npm install in your project, then retry');
+  throw new Error("Studio needs a lockfile from npm, pnpm or Bun. Install your project's packages, then retry");
 }
 
 export async function installedVersion(project: string): Promise<string | undefined> {

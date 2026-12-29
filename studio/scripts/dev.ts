@@ -1,12 +1,15 @@
 import { restoreCmsDeletions } from '../src/features/cms/cmsDeleted';
 import { restoreAssetState } from '../src/features/assets/assetState';
-import { mkdir, realpath, readFile, writeFile, symlink } from 'node:fs/promises';
+import { mkdir, realpath, readFile, writeFile } from 'node:fs/promises';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
 import { writeStudioConfig, exists } from './workspace';
 import { copyProject } from './copyProject';
+import { installedPackageFolders, linkInstalledPackages } from './dependencies';
+import { frozenInstallArguments, siteInstall } from './siteInstall';
 import { prepareStudioLocal } from '../vendor/stacki/electron/previewServer/studioLocalMove';
+import { resolvePublishExecutable } from '../vendor/stacki/electron/project/publishExecutable';
 import { withStudioTelemetryDisabled } from '../vendor/stacki/shared/properties/studioTelemetry';
 
 export async function startDraft(packageRoot: string, source: string, port: number) {
@@ -23,13 +26,14 @@ export async function startDraft(packageRoot: string, source: string, port: numb
       throw new Error('This draft belongs to another project. Set STUDIO_WORKSPACE to a different directory.');
     }
   }
-  if (!(await exists(path.join(workspace, 'package.json')))) {
+  const created = !(await exists(path.join(workspace, 'package.json')));
+  if (created) {
     await copyProject(source, workspace, packageRoot);
-    if (await exists(path.join(source, 'node_modules'))) {
-      await symlink(path.join(source, 'node_modules'), path.join(workspace, 'node_modules'), 'dir');
-    } else {
-      await run('npm', ['ci'], workspace);
-    }
+  }
+  const packages = await installedPackageFolders(source);
+  await linkInstalledPackages(packages, workspace);
+  if (created && packages.length === 0) {
+    await installSite(workspace);
   }
   await mkdir(path.join(workspace, '.stacki/studio/state'), { recursive: true });
   await writeFile(identity, JSON.stringify(source));
@@ -47,7 +51,7 @@ export async function startDraft(packageRoot: string, source: string, port: numb
   }
   await restoreCmsDeletions(workspace);
   await restoreAssetState(workspace);
-  await writeStudioConfig(workspace, packageRoot, port);
+  await writeStudioConfig(workspace, packageRoot, port, packages);
   console.log(`Draft workspace: ${workspace}\nStudio: http://localhost:${port}/studio`);
   await run(
     process.execPath,
@@ -66,7 +70,18 @@ export async function startDraft(packageRoot: string, source: string, port: numb
     workspace,
   );
 }
-function run(executable: string, args: string[], cwd: string) {
+async function installSite(workspace: string): Promise<void> {
+  const { manager } = await siteInstall(workspace);
+  const ownWorkspace = await exists(path.join(workspace, 'pnpm-workspace.yaml'));
+  // On Windows these programs are command files, which cannot be started by name alone.
+  const command = resolvePublishExecutable(workspace, {
+    executable: manager,
+    arguments: frozenInstallArguments(manager, { ownWorkspace }),
+    environment: {},
+  });
+  await run(command.executable, command.arguments, workspace);
+}
+function run(executable: string, args: readonly string[], cwd: string) {
   return new Promise<void>((resolve, reject) => {
     // Astro hosts Studio, so its publishes inherit these too.
     const child = spawn(executable, args, { cwd, stdio: 'inherit', env: withStudioTelemetryDisabled(process.env) });

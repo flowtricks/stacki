@@ -1,8 +1,9 @@
 # create-stacki
 
 Add Stacki Studio to an existing Astro project without installing the desktop app.
-Requires Node.js 22.19.0 or newer and an Astro project using npm with a lockfile.
-If the project has no npm lockfile yet, run `npm install` in it first.
+Requires Node.js 22.19.0 or newer and an Astro project with a lockfile from npm, pnpm or Bun.
+If the project has no lockfile yet, install its packages with your package manager first.
+Studio itself installs with npm, which comes with Node.js, in its own `/studio` folder.
 
 From your project root:
 

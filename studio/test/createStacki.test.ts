@@ -44,7 +44,7 @@ test('create-stacki detects Astro and existing Studio without modifying project 
   const manifest = path.join(project, 'package.json');
   try {
     await writeFile(manifest, '{"dependencies":{"astro":"^7.0.0"}}');
-    await assert.rejects(projectDirectory(project), /needs an npm lockfile/);
+    await assert.rejects(projectDirectory(project), /needs a lockfile from npm, pnpm or Bun/);
     await writeFile(path.join(project, 'package-lock.json'), '{"lockfileVersion":3}');
     assert.equal(await projectDirectory(project), await import('node:fs/promises').then((fs) => fs.realpath(project)));
     assert.equal(await installedVersion(project), undefined);
@@ -55,6 +55,26 @@ test('create-stacki detects Astro and existing Studio without modifying project 
     assert.equal(await readFile(manifest, 'utf8'), '{"dependencies":{"astro":"^7.0.0"}}');
     await writeFile(manifest, '{}');
     await assert.rejects(projectDirectory(project), /existing Astro project/);
+  } finally {
+    await rm(project, { recursive: true, force: true });
+  }
+});
+
+test('create-stacki takes the lockfile of pnpm and Bun, and still refuses a site without one', async () => {
+  const project = await mkdtemp(path.join(os.tmpdir(), 'create-stacki-lockfiles-'));
+  try {
+    await writeFile(path.join(project, 'package.json'), '{"dependencies":{"astro":"^7.0.0"}}');
+    for (const name of ['pnpm-lock.yaml', 'bun.lock', 'bun.lockb']) {
+      const lockfile = path.join(project, name);
+      await writeFile(lockfile, '');
+      await assert.rejects(projectDirectory(project), new RegExp(`${name.replace('.', '\\.')} is empty`));
+      await writeFile(lockfile, 'lockfileVersion: 9.0');
+      assert.equal(path.basename(await projectDirectory(project)), path.basename(project), name);
+      await rm(lockfile);
+    }
+    // Studio's draft and container have no install for Yarn.
+    await writeFile(path.join(project, 'yarn.lock'), '# yarn lockfile v1');
+    await assert.rejects(projectDirectory(project), /needs a lockfile/);
   } finally {
     await rm(project, { recursive: true, force: true });
   }
