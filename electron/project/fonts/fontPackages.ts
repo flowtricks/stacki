@@ -2,12 +2,14 @@
 // each one installed, the families its stylesheet declares (`@font-face` rules, read as text, never run). A package
 // counts as a font package when its name says so (`@fontsource/…`, `@fontsource-variable/…`, a name with "font" or
 // "typeface") or its own package.json's keywords do. Paths go through projectPath, so nothing outside the project is
-// read and no link is followed. Every dependency, family and rule is read (AGENTS.md rule 11).
+// read and no link is followed; an installed package is read in its own real folder (pnpm, Bun and workspaces install a
+// link to it), and nothing outside that folder is. Every dependency, family and rule is read (AGENTS.md rule 11).
 import * as fs from 'node:fs';
 import { isFamilyName } from '../../../shared/properties/fonts/fontNames';
 import { isPackageName } from '../../../shared/properties/fonts/fontProviderRegistry';
 import type { FontPackage, PackageFamily, PackageFonts } from '../../../shared/properties/fonts/fontProviderRequests';
 import type { FontStyle } from '../../../shared/properties/fonts/fontsContract';
+import { installedPackageFolder } from '../../lib/installFolders';
 import { projectPath } from '../seo/seoFiles';
 
 const FONT_NAME = /(?:^@fontsource(?:-variable)?\/)|font|typeface/i;
@@ -21,8 +23,9 @@ function field(input: object, key: string): unknown {
   return Reflect.get(input, key);
 }
 
-function readInside(root: string, file: string): string | undefined {
-  const absolute = projectPath(root, file);
+/** A file's text inside `folder`, the project or one package's real folder; no link inside it is followed. */
+function readInside(folder: string, file: string): string | undefined {
+  const absolute = projectPath(folder, file);
   if (absolute === undefined) {
     return undefined;
   }
@@ -33,8 +36,8 @@ function readInside(root: string, file: string): string | undefined {
   }
 }
 
-function readJson(root: string, file: string): unknown {
-  const text = readInside(root, file);
+function readJson(folder: string, file: string): unknown {
+  const text = readInside(folder, file);
   if (text === undefined) {
     return undefined;
   }
@@ -75,17 +78,17 @@ function hasFontKeyword(manifest: unknown): boolean {
 }
 
 /** The stylesheet a package points at (`style`, else a CSS `main`), else its `index.css`; inside the package only. */
-function stylesheetOf(name: string, manifest: unknown): string {
+function stylesheetOf(manifest: unknown): string {
   for (const key of ['style', 'main']) {
     const value = isObject(manifest) ? field(manifest, key) : undefined;
     if (typeof value === 'string' && value.endsWith('.css')) {
       const relative = value.replace(/^\.\//, '');
       if (/^[A-Za-z0-9._/-]+$/.test(relative) && !relative.split('/').includes('..')) {
-        return `node_modules/${name}/${relative}`;
+        return relative;
       }
     }
   }
-  return `node_modules/${name}/index.css`;
+  return 'index.css';
 }
 
 function weightsOf(value: string): readonly number[] {
@@ -138,12 +141,13 @@ export function familiesOfStylesheet(css: string): readonly PackageFamily[] {
 export function packageFontsOf(root: string): PackageFonts {
   const packages: FontPackage[] = [];
   for (const dependency of dependenciesOf(readJson(root, 'package.json'))) {
-    const manifest = readJson(root, `node_modules/${dependency.name}/package.json`);
+    const folder = installedPackageFolder(root, dependency.name);
+    const manifest = folder === undefined ? undefined : readJson(folder, 'package.json');
     const installed = manifest !== undefined;
     if (!FONT_NAME.test(dependency.name) && !hasFontKeyword(manifest)) {
       continue;
     }
-    const css = installed ? readInside(root, stylesheetOf(dependency.name, manifest)) : undefined;
+    const css = folder === undefined ? undefined : readInside(folder, stylesheetOf(manifest));
     packages.push({ ...dependency, installed, families: css === undefined ? [] : familiesOfStylesheet(css) });
   }
   packages.sort((first, second) => Number(second.installed) - Number(first.installed) || first.name.localeCompare(second.name));

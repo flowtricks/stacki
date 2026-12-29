@@ -11,6 +11,7 @@ import { toRecord } from '../../../shared/core/record';
 import { err, ok } from '../../../shared/core/result';
 import { FORMAT_LIMITS, formatDetail, runBoundsFor, type FormatTextReply } from '../../../shared/ipc/formatting';
 import type { FormatterRunner } from '../../../shared/properties/formatting/formatterRegistry';
+import { installedPackageFolder } from '../../lib/installFolders';
 import { isPathWithin } from '../../lib/platform';
 import { resolveNodeBin, stopProcessTree } from '../../lib/nodeTools';
 
@@ -32,7 +33,10 @@ const running = new Map<string, number>();
 
 /** The package's bin entry inside its folder, or undefined when it is not installed or names a file outside it. */
 export function binEntry(root: string, runner: FormatterRunner): string | undefined {
-  const folder = path.join(root, 'node_modules', ...runner.packageName.split('/'));
+  const folder = installedPackageFolder(root, runner.packageName);
+  if (folder === undefined) {
+    return undefined;
+  }
   let manifest: unknown;
   try {
     const source = fs.readFileSync(path.join(folder, 'package.json'), 'utf8');

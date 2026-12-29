@@ -65,6 +65,20 @@ test('a project that does not depend on Prettier is left alone, even with one in
   assert.deepEqual(await site.format('src/a.js', 'const a="x"'), { kind: 'no-prettier' });
 });
 
+test("a workspace's site is formatted by the Prettier its root depends on, and only when the root does", async (context) => {
+  const workspace = (rootManifest: string): Project =>
+    project(context, { 'package.json': rootManifest, 'apps/web/package.json': '{"dependencies":{"astro":"*"}}', 'apps/web/.prettierrc': '{"semi":false}' });
+  const format = async ({ root }: Project): Promise<CodeFormatReply> => {
+    const member = path.join(root, 'apps', 'web');
+    return parseCodeFormatReply(
+      structuredClone(await formatWithProjectPrettier({ root: member, file: path.join(member, 'src', 'a.js'), text: 'const a="x"' })),
+    );
+  };
+  const named = '{"workspaces":["apps/*"],"devDependencies":{"prettier":"^3"}}';
+  assert.deepEqual(await format(workspace(named)), { kind: 'formatted', text: 'const a = "x"\n' });
+  assert.deepEqual(await format(workspace('{"workspaces":["apps/*"]}')), { kind: 'no-prettier' });
+});
+
 test('a Prettier named but not installed, or a missing or broken package.json, is no Prettier', async (context) => {
   assert.deepEqual(await project(context, { 'package.json': WITH_PRETTIER }, { linked: 'unlinked' }).format('a.js', 'a'), { kind: 'no-prettier' });
   assert.deepEqual(await project(context, {}).format('a.js', 'a'), { kind: 'no-prettier' });

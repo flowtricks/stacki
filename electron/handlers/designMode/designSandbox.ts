@@ -137,8 +137,10 @@ export async function createSandbox(input: {
 }): Promise<SandboxResult> {
   const realRoot = await fs.promises.realpath(input.realRoot);
   const cancel = input.cancel ?? { cancelled: () => false };
-  if (!fs.existsSync(path.join(realRoot, 'node_modules', 'astro', 'package.json'))) {
-    // Its packages are installed in a folder above it (a workspace), which a copy elsewhere cannot reach.
+  const astro = await linkTarget(path.join(realRoot, 'node_modules', 'astro'));
+  if (astro === undefined || !isPathWithin(realRoot, astro) || !fs.existsSync(path.join(astro, 'package.json'))) {
+    // Its packages are installed in a folder above it (a workspace), which a copy elsewhere cannot reach. A pnpm or an
+    // isolated Bun workspace has relative links to them here, which lead nowhere from the copy.
     return { ok: false, reason: 'outside-link' };
   }
   // Nothing is made before the preflight answers: a refusal leaves no trace.
@@ -365,7 +367,7 @@ function run(command: string, args: readonly string[]): Promise<void> {
   });
 }
 
-/** Whether every package link at the top of node_modules (where npm, pnpm and yarn put them) stays inside the copy. */
+/** Whether every package link at the top of node_modules (where npm, pnpm, yarn and Bun put them) stays inside the copy. */
 export async function modulesSealed(modules: string, live: string): Promise<boolean> {
   const realLive = await fs.promises.realpath(live);
   const folders = [modules];

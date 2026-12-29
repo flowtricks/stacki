@@ -120,6 +120,16 @@ test('a project that links outside itself, or keeps its packages above it, is re
   fs.rmSync(path.join(hoisted.project, 'node_modules'), { recursive: true });
   assert.deepEqual(await createSandbox({ appDataRoot: hoisted.appData, realRoot: hoisted.project }), { ok: false, reason: 'outside-link' });
 
+  // A pnpm or an isolated Bun workspace: the member has a link to each package, and the packages are at the root.
+  const member = scratch();
+  const packages = path.join(member.project, 'node_modules');
+  const store = path.join(path.dirname(member.project), 'store', 'astro');
+  fs.mkdirSync(path.dirname(store), { recursive: true });
+  fs.renameSync(path.join(packages, 'astro'), store);
+  fs.symlinkSync(process.platform === 'win32' ? store : path.relative(packages, store), path.join(packages, 'astro'), 'junction');
+  assert.deepEqual(await createSandbox({ appDataRoot: member.appData, realRoot: member.project }), { ok: false, reason: 'outside-link' });
+  assert.ok(!fs.existsSync(sandboxesRoot(member.appData)), 'refused before anything was copied');
+
   const inside = scratch();
   // Windows keeps a junction's whole path; elsewhere the link is as written.
   const written = process.platform === 'win32' ? path.join(inside.project, 'src/styles') : path.join('..', 'styles');

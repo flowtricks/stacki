@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from '../../shared/core/assert';
+import { installedPackageFolder } from './installFolders';
 import { runSync, type SlicedWork } from './slicedWork';
 import { COMPONENT_SOURCE_FILE, componentSourceRoot, parseComponentSources, type PackageComponentSource } from '../../shared/properties/componentSources';
 
@@ -75,7 +76,11 @@ export function packageSourcePath(root: string, file: string): string {
   if (!source || file.split('/').some((segment) => segment === '..' || segment === '.')) {
     throw new Error('Source is outside configured component packages.');
   }
-  const packageRoot = fs.realpathSync(path.join(root, 'node_modules', source.package));
+  // In a workspace the package may be installed at the root; the path keeps naming the project's own node_modules.
+  const packageRoot = installedPackageFolder(root, source.package);
+  if (packageRoot === undefined) {
+    throw new Error(`${source.package} is not installed.`);
+  }
   const relative = file.slice(`node_modules/${source.package}/`.length);
   let current = packageRoot;
   for (const segment of relative.split('/')) {

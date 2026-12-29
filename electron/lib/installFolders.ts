@@ -42,6 +42,22 @@ export function installFolders(projectPath: string, homePath: string = os.homedi
   return chain.slice(0, nearestPackage ?? 1);
 }
 
+/**
+ * The folder a package is installed in for this project: its own `node_modules/<name>`, or its workspace's. The real
+ * folder, since pnpm and Bun's isolated installs, and every workspace, put a link there and the files elsewhere.
+ * Undefined when it is not installed. The name is a checked package name, never a path.
+ */
+export function installedPackageFolder(projectPath: string, name: string, homePath: string = os.homedir()): string | undefined {
+  assert(!name.split('/').includes('..'), 'installedPackageFolder: a package name never climbs');
+  for (const directory of installFolders(projectPath, homePath)) {
+    const folder = path.join(directory, 'node_modules', ...name.split('/'));
+    if (fs.existsSync(path.join(folder, 'package.json'))) {
+      return fs.realpathSync(folder);
+    }
+  }
+  return undefined;
+}
+
 /** The package.json of the astro this project runs: its own copy, or the one its workspace installed. */
 export function astroManifestPath(projectPath: string, homePath: string = os.homedir()): string | undefined {
   const manifestIn = (directory: string): string => path.join(directory, 'node_modules', 'astro', 'package.json');

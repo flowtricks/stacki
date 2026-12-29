@@ -15,6 +15,7 @@ import * as path from 'node:path';
 import type { ForkOptions } from 'electron';
 import { assert } from '../../../shared/core/assert';
 import { pathText, record, text } from '../../../shared/core/boundary';
+import { installFolders } from '../installFolders';
 import { CODE_FORMAT_LIMITS, CODE_INTEL_LIMITS, parseCodeFormatReply, type CodeFormatReply } from '../../../shared/ipc/codeIntel';
 
 /** What the formatting process is asked: the project's folder, the file's absolute path and the editor's text. */
@@ -84,11 +85,19 @@ export async function formatWithProjectPrettier(job: FormatJob): Promise<CodeFor
   }
 }
 
-/** Whether the project's package.json names Prettier among its own dependencies. */
+/**
+ * Whether the project's package.json names Prettier among its own dependencies, or its workspace's does: a workspace
+ * often keeps its formatter at the root alone. A Prettier that is only some other package's dependency is not the
+ * project's, though a hoisted install would let it load.
+ */
 function dependsOnPrettier(root: string): boolean {
+  return installFolders(root).some(namesPrettier);
+}
+
+function namesPrettier(folder: string): boolean {
   let manifest: unknown;
   try {
-    manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+    manifest = JSON.parse(fs.readFileSync(path.join(folder, 'package.json'), 'utf8'));
   } catch {
     return false;
   }

@@ -7,6 +7,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
+import { installedPackageFolder } from '../../lib/installFolders';
 import { FORMATTER_FACT_LIMITS, factFileNames, type FormatterFacts } from '../../../shared/properties/formatting/formatterDetection';
 import { FORMATTERS, FORMATTER_IDS } from '../../../shared/properties/formatting/formatterRegistry';
 import { FORMATTING_FILE } from '../../../shared/properties/formatting/formattingSetting';
@@ -54,7 +55,9 @@ export function readFormattingSource(root: string): string | undefined {
 
 /** The installed package's version from its own package.json, or undefined when it is not installed. */
 export function installedVersion(root: string, packageName: string): string | undefined {
-  const manifest = smallText(path.join(root, 'node_modules', ...packageName.split('/'), 'package.json'));
+  // In a workspace a formatter is often a dependency of the root alone, which is where it is installed.
+  const folder = installedPackageFolder(root, packageName);
+  const manifest = folder === undefined ? undefined : smallText(path.join(folder, 'package.json'));
   const version = toRecord(manifest === undefined ? undefined : parsedJson(manifest))?.['version'];
   return typeof version === 'string' && version.length > 0 && version.length <= 64 ? version : undefined;
 }
