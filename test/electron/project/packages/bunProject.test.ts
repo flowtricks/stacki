@@ -683,6 +683,36 @@ test('catalog, folder, link and workspace entries are shown and cannot be update
   }
 });
 
+test('a workspace member shows the versions it uses, not the ones the workspace shares', async (context) => {
+  for (const layout of BUN_LAYOUTS) {
+    const site = await harness(context, layout, {
+      manifest: { workspaces: ['apps/*'], dependencies: { astro: '^7.4.2', 'exact-lib': '1.0.0', '@scope/tool': '1.0.0', 'deep-lib': '1.0.0' } },
+      files: Object.fromEntries(
+        // A plain and a scoped member name, since bun.lock starts the member's own entries with it.
+        ['web', '@apps/shop'].map((name, index) => [
+          `apps/${index}/package.json`,
+          JSON.stringify({ name, dependencies: { 'exact-lib': '1.1.0', '@scope/tool': '1.1.0', 'deep-lib': '1.0.0' } }),
+        ]),
+      ),
+    });
+    assert.match(fs.readFileSync(fileOf(site.root, 'bun.lock'), 'utf8'), /"@apps\/shop\/@scope\/tool"/, 'Bun lists the member’s own versions apart');
+    // Without installed packages the versions can only come from the lockfile.
+    for (const folder of ['node_modules', 'apps/0/node_modules', 'apps/1/node_modules']) {
+      fs.rmSync(path.join(site.root, folder), { recursive: true, force: true });
+    }
+    const shown = async (root: string): Promise<Readonly<Record<string, string | undefined>>> => {
+      const state = await site.service.read(root, ALL);
+      assert.ok(state.ok);
+      return Object.fromEntries(state.value.packages.filter((row) => row.name !== 'astro').map((row) => [row.name, row.installed]));
+    };
+    for (const member of ['0', '1']) {
+      const versions = await shown(path.join(site.root, 'apps', member));
+      assert.deepEqual(versions, { 'exact-lib': '1.1.0', '@scope/tool': '1.1.0', 'deep-lib': '1.0.0' }, `${layout}, member ${member}`);
+    }
+    assert.deepEqual(await shown(site.root), { 'exact-lib': '1.0.0', '@scope/tool': '1.0.0', 'deep-lib': '1.0.0' }, `${layout}, the workspace itself`);
+  }
+});
+
 test('whether Bun writes exact versions is read from its settings, the project’s first', (context) => {
   const folder = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'stacki-bunfig-'));
   const [root, home] = [path.join(folder, 'site'), path.join(folder, 'home')];
