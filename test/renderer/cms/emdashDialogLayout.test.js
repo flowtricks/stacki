@@ -209,7 +209,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
        await run("(() => { document.querySelector('.emdash-install > details > summary').click(); })()");
        await settled();
        await record('successOpen', 480);
-       await run("window.renderDialog({ kind: 'present', configFile: 'astro.config.mjs', output: 'server', databaseFile: 'data.db', schemaSource: 'database', problems: ['uploadsTracked'], collections: [{ slug: 'posts', label: 'Posts', labelSingular: 'Post', urlPattern: '/posts/[slug]', fields: [{ slug: 'title', label: 'Title', type: 'string', binding: 'text', required: true }, { slug: 'body', label: 'Body', type: 'portableText', binding: 'richText', required: false }] }, { slug: 'pages', label: 'Pages', labelSingular: 'Page', urlPattern: undefined, fields: [] }] })");
+       await run("window.renderDialog({ kind: 'present', manager: 'npm', configFile: 'astro.config.mjs', output: 'server', databaseFile: 'data.db', schemaSource: 'database', problems: ['uploadsTracked'], collections: [{ slug: 'posts', label: 'Posts', labelSingular: 'Post', urlPattern: '/posts/[slug]', fields: [{ slug: 'title', label: 'Title', type: 'string', binding: 'text', required: true }, { slug: 'body', label: 'Body', type: 'portableText', binding: 'richText', required: false }] }, { slug: 'pages', label: 'Pages', labelSingular: 'Page', urlPattern: undefined, fields: [] }] })");
        await shows('the set-up state', "document.querySelector('.emdash-collections')");
        await settled();
        for (const width of [480, 560]) { await record('present', width); }

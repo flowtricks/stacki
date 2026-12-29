@@ -19,9 +19,9 @@ import {
   isEmDashCollectionSlug,
   parseEmDashSchema,
   type EmDashCollection,
+  type EmDashDetection,
   type EmDashEntrySummary,
   type EmDashProblem,
-  type EmDashProject,
   type EmDashSchemaSource,
 } from '../../shared/properties/emdash';
 import { isEmDashDatabase, readEmDashEntries, readEmDashSchemaRows } from './emdashDatabase';
@@ -37,7 +37,7 @@ const DEFAULT_UPLOADS = './uploads';
 // comes first: a site that moved to 15 leaves its old database behind.
 const LOCAL_DATABASE_FOLDERS = ['.cloudflare/state/v3/d1/miniflare-D1DatabaseObject', '.wrangler/state/v3/d1/miniflare-D1DatabaseObject'] as const;
 
-export async function detectEmDash(root: string): Promise<EmDashProject> {
+export async function detectEmDash(root: string): Promise<EmDashDetection> {
   assert(path.isAbsolute(root), 'EmDash detection starts from an absolute project folder');
   const manifest = readJson(path.join(root, 'package.json'));
   const installed = declaresDependency(manifest);

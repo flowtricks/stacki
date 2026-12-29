@@ -27,6 +27,8 @@ import { routeForPage } from '../project/projectFiles';
 import { pagesDirectoryOf, readAstroPages } from '../lib/astroConfig';
 import { emDashPageEntries } from '../content/emdashPaths';
 import { detectEmDash } from '../content/emdashProject';
+import { emDashProjectOf } from '../../shared/properties/emdash';
+import { detectPackageManager } from '../project/packageManager';
 import { registerEmDashInstallHandlers } from './emdashInstall';
 import { parsePageSource, pageEditError, resolvePagesDirectory, fillRoute } from '../documents/pageRequests';
 import { translateMain, translateMainDescribed } from '../lib/mainLocale';
@@ -255,7 +257,10 @@ function registerProjectInjectedRoutesHandlers({ ipcMain }: Pick<MainHost, 'ipcM
   // its getStaticPaths. Returns [] for a static page, and for any failure — a
   // page that can't answer is previewed at its own pattern, exactly as before.
   // What an EmDash project holds, read from its files and its local database, read only.
-  ipcMain.handle('emdash:project', (_event, { projectPath }) => detectEmDash(path.resolve(projectPath)));
+  ipcMain.handle('emdash:project', async (_event, { projectPath }) => {
+    const root = path.resolve(projectPath);
+    return emDashProjectOf(await detectEmDash(root), detectPackageManager(root));
+  });
 
   ipcMain.handle('page:dynamicPaths', async (_event, { projectPath, pagePath, devUrl }) => {
     const pattern = routeForPage(pagesDirectoryOf(projectPath), pagePath);

@@ -18,7 +18,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 import { assert } from '../../shared/core/assert';
-import type { EmDashProject } from '../../shared/properties/emdash';
+import { emDashProjectOf, type EmDashDetection } from '../../shared/properties/emdash';
 import {
   EMDASH_IGNORE_LINES,
   EMDASH_INSTALL_LIMITS,
@@ -68,7 +68,7 @@ export interface EmDashInstallDeps {
   readonly gitDirty: (root: string) => Promise<boolean | undefined>;
   /** Saves everything as one commit with this message, through the app's own commit path; rejects when git refuses. */
   readonly commitAll: (root: string, message: string) => Promise<void>;
-  readonly detect: (root: string) => Promise<EmDashProject>;
+  readonly detect: (root: string) => Promise<EmDashDetection>;
   /** The check the written config must pass when read back; injected so a test can force the rollback. */
   readonly verifyConfig: (text: string) => boolean;
   /** Restarts the project's running preview so it loads the new integration; its address, or undefined when none of ours runs. */
@@ -257,7 +257,7 @@ export async function runEmDashInstall(root: string, request: EmDashInstallReque
       adminUrl: preview.adminUrl,
       config: installed.config,
       onDemand: installed.onDemand,
-      project,
+      project: emDashProjectOf(project, plan.manager),
       changedFiles: changedSince(root, before),
       manual: manualStepsFor(project).filter((step) => step === 'astroConfig' || step === 'liveConfig'),
     };

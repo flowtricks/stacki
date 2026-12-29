@@ -118,6 +118,7 @@ const PRESENT = {
   schemaSource: 'database',
   collections: emdash.parseEmDashSchema(schema).value,
   problems: ['uploadsTracked'],
+  manager: 'npm',
 };
 
 let root;
@@ -520,18 +521,25 @@ test('without a running preview there is no admin button, and the status line is
   assert.ok(popup().querySelector('.emdash-status-line'));
 });
 
-test('the guide shows the EmDash commands for copying a customer site', async () => {
-  answer = async () => PRESENT;
-  await mountRow();
-  await openLoaded();
-  const commands = [...popup().querySelectorAll('.emdash-guide pre')].map((node) => node.textContent);
-  assert.deepEqual(commands, [
-    'npx emdash login --url https://customer-site.example',
-    'npx emdash site export --url https://customer-site.example --output customer.emdash',
-    'npx emdash site import customer.emdash --analyze',
-    'npx emdash site import customer.emdash --plan <digest> --confirm',
-  ]);
-});
+for (const [manager, runner] of [
+  ['npm', 'npx'],
+  ['yarn', 'npx'],
+  ['pnpm', 'pnpm exec'],
+  ['bun', 'bun x'],
+]) {
+  test(`the guide shows the EmDash commands for copying a customer site, run by ${manager}`, async () => {
+    answer = async () => ({ ...PRESENT, manager });
+    await mountRow();
+    await openLoaded();
+    const commands = [...popup().querySelectorAll('.emdash-guide pre')].map((node) => node.textContent);
+    assert.deepEqual(commands, [
+      `${runner} emdash login --url https://customer-site.example`,
+      `${runner} emdash site export --url https://customer-site.example --output customer.emdash`,
+      `${runner} emdash site import customer.emdash --analyze`,
+      `${runner} emdash site import customer.emdash --plan <digest> --confirm`,
+    ]);
+  });
+}
 
 test('a read that fails shows the project as not set up rather than an error', async () => {
   answer = async () => {

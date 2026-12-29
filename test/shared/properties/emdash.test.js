@@ -114,6 +114,7 @@ test('the project result round-trips, and a broken one is refused', () => {
     schemaSource: 'seed',
     collections: emdash.parseEmDashSchema({ collections: [posts] }).value,
     problems: ['noDatabase'],
+    manager: 'pnpm',
   };
   // JSON drops what is undefined, as the IPC does; the optional keys are then simply absent on both sides.
   const wire = JSON.parse(JSON.stringify(project));
@@ -123,6 +124,8 @@ test('the project result round-trips, and a broken one is refused', () => {
     undefined,
     {},
     { kind: 'maybe' },
+    { ...wire, manager: undefined },
+    { ...wire, manager: 'deno' },
     { ...project, output: 'edge' },
     { ...project, problems: ['tooSpooky'] },
     { ...project, schemaSource: 'guess' },

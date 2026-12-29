@@ -12,6 +12,7 @@
 import { assert } from '../core/assert';
 import { err, ok, type Result } from '../core/result';
 import { list, object, optional, record, text } from '../core/boundary';
+import { parsePackageManager, type PackageManager } from './packageManager';
 
 // A schema has any number of collections, fields, choices and entries, with names
 // of any length: it is the project's own (AGENTS.md rule 11).
@@ -97,7 +98,8 @@ const PROBLEMS = [
   'databaseUnreadable',
 ] as const satisfies readonly EmDashProblem[];
 
-export type EmDashProject =
+/** What the project's own EmDash files say. */
+export type EmDashDetection =
   | { readonly kind: 'absent' }
   | {
       readonly kind: 'present';
@@ -110,6 +112,14 @@ export type EmDashProject =
       readonly collections: readonly EmDashCollection[];
       readonly problems: readonly EmDashProblem[];
     };
+
+/** What the renderer is told: the detection, and the project's package manager, which runs the commands the dialog shows. */
+export type EmDashProject =
+  Extract<EmDashDetection, { readonly kind: 'absent' }> | (Extract<EmDashDetection, { readonly kind: 'present' }> & { readonly manager: PackageManager });
+
+export function emDashProjectOf(detection: EmDashDetection, manager: PackageManager): EmDashProject {
+  return detection.kind === 'absent' ? detection : { ...detection, manager };
+}
 
 /** One published entry of a collection, enough to name a page in a preview picker. */
 export interface EmDashEntrySummary {
@@ -315,6 +325,7 @@ export function parseEmDashProject(input: unknown): EmDashProject {
     schemaSource: parseSchemaSource(value['schemaSource']),
     collections,
     problems,
+    manager: parsePackageManager(value['manager']),
   };
 }
 

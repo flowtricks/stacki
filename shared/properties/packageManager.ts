@@ -17,6 +17,14 @@ export const BUN_VERSION_MIN = '1.3.0';
 
 const FIELD_CHARS_MAX = 256;
 
+export function parsePackageManager(input: unknown): PackageManager {
+  const manager = PACKAGE_MANAGERS.find((candidate) => candidate === input);
+  if (manager === undefined) {
+    throw new Error(`Package manager: expected one of ${PACKAGE_MANAGERS.join(', ')}`);
+  }
+  return manager;
+}
+
 export function parseCreatePackageManager(input: unknown): CreatePackageManager {
   const manager = CREATE_PACKAGE_MANAGERS.find((candidate) => candidate === input);
   if (manager === undefined) {

@@ -2845,7 +2845,8 @@ live collection) is detected from the project, not connected: there is no key an
   slug EmDash refuses is dropped, a field type Stacki does not know is `unsupported` and never bound.
 - A field's `binding` says how it fills an element: text, rich text (`PortableText` from `emdash/ui`), image (`Image`),
   link, number, boolean, date, list, reference, or data (JSON, repeaters and blocks, written by hand).
-- `emdash:project` returns the detection result (read only, never a secret). Studio shows no EmDash card yet.
+- `emdash:project` returns the detection result and the project's package manager, which runs the commands the dialog
+  shows (read only, never a secret). Studio shows no EmDash card yet.
 - Dynamic routes: an EmDash route (`posts/[slug].astro`) declares no `getStaticPaths`, so `page:dynamicPaths` falls back
   to the published entries in the local database (`emdashPaths.ts`) and the canvas previews each through the project's own
   dev server, which renders from the same database. Page templates (`kind: 'emdash'`) write that route:

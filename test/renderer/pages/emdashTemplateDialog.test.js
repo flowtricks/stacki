@@ -74,6 +74,7 @@ test.before(async () => {
 const schema = JSON.parse(fs.readFileSync(repoPath('test/fixtures/emdash/site/.emdash/schema.json'), 'utf8'));
 const PRESENT = {
   kind: 'present',
+  manager: 'npm',
   configFile: 'astro.config.mjs',
   output: 'server',
   databaseFile: undefined,

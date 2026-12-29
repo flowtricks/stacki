@@ -7,6 +7,8 @@ import { openEmDashAdmin, readEmDashAdminUrl } from '../../ipc/emdashBridge';
 import { EmDashCode } from './EmDashCode';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { EmDashBinding, EmDashCollection, EmDashProblem, EmDashProject, EmDashSchemaSource } from '../../../shared/properties/emdash';
+import { emDashTypedCommand } from '../../../shared/properties/emdashInstall';
+import type { PackageManager } from '../../../shared/properties/packageManager';
 import type { MessageKey } from '../../../shared/properties/i18n/messageRef';
 
 export type EmDashPresentProject = Extract<EmDashProject, { readonly kind: 'present' }>;
@@ -52,12 +54,13 @@ const OUTPUT_KEYS: Readonly<Record<Present['output'], MessageKey>> = {
 };
 
 // The commands EmDash's own CLI documents for copying a customer's site into a local one (`emdash login`,
-// `emdash site export`, `emdash site import`); the person signs in with EmDash, never through Stacki.
+// `emdash site export`, `emdash site import`), run by the project's own manager (emDashTypedCommand); the person signs in
+// with EmDash, never through Stacki.
 const GUIDE_COMMANDS = {
-  login: 'npx emdash login --url https://customer-site.example',
-  export: 'npx emdash site export --url https://customer-site.example --output customer.emdash',
-  analyze: 'npx emdash site import customer.emdash --analyze',
-  import: 'npx emdash site import customer.emdash --plan <digest> --confirm',
+  login: ['emdash', 'login', '--url', 'https://customer-site.example'],
+  export: ['emdash', 'site', 'export', '--url', 'https://customer-site.example', '--output', 'customer.emdash'],
+  analyze: ['emdash', 'site', 'import', 'customer.emdash', '--analyze'],
+  import: ['emdash', 'site', 'import', 'customer.emdash', '--plan', '<digest>', '--confirm'],
 } as const;
 
 /** The not-set-up state. Its heading belongs to the install section, which says what state the dialog is in. */
@@ -107,7 +110,7 @@ export function EmDashPresentDetails({ project }: { readonly project: Present })
       )}
       {project.schemaSource !== undefined && <p>{translate(SOURCE_KEYS[project.schemaSource])}</p>}
       <p>{translate('emdash.hint.definedInEmDash')}</p>
-      <Guide />
+      <Guide manager={project.manager} />
     </>
   );
 }
@@ -191,19 +194,19 @@ function Collection({ collection }: { readonly collection: EmDashCollection }) {
   );
 }
 
-function Guide() {
+function Guide({ manager }: { readonly manager: PackageManager }) {
   const translate = useTranslate();
   return (
     <details className="emdash-guide">
       <summary>{translate('emdash.guide.title')}</summary>
       <p>{translate('emdash.guide.login')}</p>
-      <EmDashCode text={GUIDE_COMMANDS.login} language="shell" label={translate('emdash.guide.login')} />
+      <EmDashCode text={emDashTypedCommand(manager, GUIDE_COMMANDS.login)} language="shell" label={translate('emdash.guide.login')} />
       <p>{translate('emdash.guide.export')}</p>
-      <EmDashCode text={GUIDE_COMMANDS.export} language="shell" label={translate('emdash.guide.export')} />
+      <EmDashCode text={emDashTypedCommand(manager, GUIDE_COMMANDS.export)} language="shell" label={translate('emdash.guide.export')} />
       <p>{translate('emdash.guide.analyze')}</p>
-      <EmDashCode text={GUIDE_COMMANDS.analyze} language="shell" label={translate('emdash.guide.analyze')} />
+      <EmDashCode text={emDashTypedCommand(manager, GUIDE_COMMANDS.analyze)} language="shell" label={translate('emdash.guide.analyze')} />
       <p>{translate('emdash.guide.import')}</p>
-      <EmDashCode text={GUIDE_COMMANDS.import} language="shell" label={translate('emdash.guide.import')} />
+      <EmDashCode text={emDashTypedCommand(manager, GUIDE_COMMANDS.import)} language="shell" label={translate('emdash.guide.import')} />
       <p>{translate('emdash.guide.safe')}</p>
     </details>
   );

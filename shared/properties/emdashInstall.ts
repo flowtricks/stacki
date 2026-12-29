@@ -14,7 +14,7 @@
 
 import { assert } from '../core/assert';
 import { boolean, list, object, optional, pathText, record, text } from '../core/boundary';
-import { parseEmDashProject, type EmDashProject } from './emdash';
+import { parseEmDashProject, type EmDashDetection, type EmDashProject } from './emdash';
 import { PACKAGE_MANAGERS, type PackageManager } from './packageManager';
 
 export const EMDASH_INSTALL_LIMITS = {
@@ -74,12 +74,16 @@ export function emDashCli(manager: PackageManager, args: readonly string[]): { r
   }
 }
 
-/** The key command as a person types it, in the project's own manager. */
-export function emDashSecretsCommand(manager: PackageManager): string {
+/** An EmDash command as a person types it, in the project's own manager. */
+export function emDashTypedCommand(manager: PackageManager, args: readonly string[]): string {
   // Typed in a terminal, pnpm's switch adds nothing: the person sees and answers what pnpm says.
-  const { program, args } =
-    manager === 'pnpm' ? { program: 'pnpm', args: ['exec', ...EMDASH_SECRETS_ARGUMENTS] } : emDashCli(manager, EMDASH_SECRETS_ARGUMENTS);
-  return `${program} ${args.join(' ')}`;
+  const typed = manager === 'pnpm' ? { program: 'pnpm', args: ['exec', ...args] } : emDashCli(manager, args);
+  return `${typed.program} ${typed.args.join(' ')}`;
+}
+
+/** The key command as a person types it. */
+export function emDashSecretsCommand(manager: PackageManager): string {
+  return emDashTypedCommand(manager, EMDASH_SECRETS_ARGUMENTS);
 }
 
 /** The commit made first when the project has uncommitted work, so everything before EmDash stays one step back in History. */
@@ -180,7 +184,7 @@ export type EmDashInstallResult =
   | { readonly kind: 'cancelled'; readonly changedFiles: readonly string[] };
 
 /** Which of the guide's steps the project still needs, from what detection reports. */
-export function manualStepsFor(project: EmDashProject): readonly EmDashManualStep[] {
+export function manualStepsFor(project: EmDashDetection): readonly EmDashManualStep[] {
   const steps: EmDashManualStep[] = [];
   if (project.kind === 'absent') {
     return ['astroConfig', 'secrets', 'admin'];
@@ -198,7 +202,7 @@ export function manualStepsFor(project: EmDashProject): readonly EmDashManualSte
 }
 
 /** Set up as the guide's end state, as far as Stacki can tell: installed, wired into the config and the live collection, server output. */
-export function emDashIsWired(project: EmDashProject): boolean {
+export function emDashIsWired(project: EmDashDetection): boolean {
   if (project.kind === 'absent') {
     return false;
   }
