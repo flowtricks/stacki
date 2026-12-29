@@ -1,6 +1,7 @@
 import { isCanvasPage } from '../../../vendor/stacki/shared/properties/defaultsCanvas';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import InsertSearch, { type InsertItem } from '../../../vendor/stacki/src/features/palette/InsertSearch';
+import { importableSvgFiles } from '../../../vendor/stacki/src/features/palette/svgFiles';
 import { useInsertAppsSource, type InsertAppsNotify } from '../../../vendor/stacki/src/app/shell/insertApps';
 import { useStudioRole } from '../roles/useEditorRole';
 import type { useEditor } from '../project/useEditor';
@@ -62,6 +63,8 @@ function QuickInsertSearch({
   // Studio tells the person things through its report channel: a message, or an error for a failure.
   const notify = useCallback<InsertAppsNotify>((message, kind) => report(kind === 'error' ? new Error(message) : message), [report]);
   const apps = useInsertAppsSource({ projectPath: project.name, role, browse: browseApps, notify });
+  // The project scan already lists every asset; whether an SVG among them is a component is its Astro version's to say.
+  const svgFiles = useMemo(() => (project.svgComponents ? importableSvgFiles(project.assets) : undefined), [project.assets, project.svgComponents]);
   return (
     <InsertSearch
       projectKey={project.workspaceId ?? project.name}
@@ -79,6 +82,7 @@ function QuickInsertSearch({
         isLayout: component.isLayout === true,
       }))}
       allowSlot={allowSlot}
+      svgFiles={svgFiles}
       devUrl={location.origin}
       resolvePreviewURL={resolvePreviewURL}
       trailingSlash="ignore"

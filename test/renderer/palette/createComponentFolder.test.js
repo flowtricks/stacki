@@ -1,12 +1,12 @@
 // Goal: the Create component dialog asks where the new component goes. Its Folder field, under Name, is the custom dropdown (never a
 // native select) and starts on the components root every time; it lists every folder below the root that holds a component, nested
-// ones as paths, and a last "New folder…" row that opens a field for a typed path. The name field's tooltip says the file it will be
-// saved as, live (no paragraph under the field); a typed folder that climbs out, starts at the disk, has an empty level or a bad
+// ones as paths, and a last "New folder…" row that opens a field for a typed path. One line under the fields, which the name field
+// is described by, always says the file it will be saved as; a typed folder that climbs out, starts at the disk, has an empty level or a bad
 // character takes the error look and Create disabled, with its reason as one toast when Create is tried (no text row under the
 // field); a name is taken only in the chosen folder, and the same name in another folder is a warning (tooltip and toast), not a
 // refusal. Creating hands the host the folder below the root, `''` for the root.
 // "Move styles" lists the classes whose CSS may go into the component, read when the dialog opens, none checked to begin
-// with, each with where its CSS is; absent when there is nothing to read or nothing to move; and Create hands over the checked ones.
+// with, each with where its CSS is, and from two up a "Select all" that ticks or clears every one; absent when there is nothing to read or nothing to move; and Create hands over the checked ones.
 // Method: bundle the real PalettePanel, mount it in jsdom with components in nested folders and a stub management whose rename
 // host names the configured roots, open the dialog with the header button, and drive the real dropdown and inputs with clicks
 // and input events; the host's onCreateComponent records what it is handed.
@@ -103,8 +103,10 @@ async function mount(sourceName, styles) {
     created,
     act,
     modal: () => document.querySelector('.modal.create-component'),
-    // The name field's tooltip text, which the field also names with aria-describedby for a screen reader.
-    hint: () => document.querySelector('.modal .tip-anchor .info-hint-text')?.textContent ?? '',
+    // The line that says where it will be saved, found the way a screen reader does: from the name field's description.
+    savedAs: () => document.getElementById(document.querySelector('.modal .create-name input').getAttribute('aria-describedby'))?.textContent ?? '',
+    // The name field's tooltip, there only to warn.
+    warning: () => document.querySelector('.modal .create-name .info-hint-text')?.textContent ?? '',
     trigger: () => document.querySelector('.modal .create-folder .dd-trigger'),
     options: () => [...document.querySelectorAll('.dd-option')].map((option) => option.textContent.trim()),
     createButton: () => [...document.querySelectorAll('.modal-footer button')].find((button) => button.textContent === 'Create'),
@@ -137,7 +139,8 @@ test('the folder field is the custom dropdown under Name, on the components root
   const labels = [...view.modal().querySelectorAll('label')].map((label) => label.textContent);
   assert.ok(labels.indexOf('Folder') > labels.indexOf('Name'), 'Folder sits under Name');
   assert.equal(view.trigger().textContent.trim(), 'components (root)');
-  assert.match(view.hint(), /saved as src\/components\/Div\.astro/);
+  assert.match(view.savedAs(), /^Will be saved as src\/components\/Div\.astro/);
+  assert.equal(view.warning(), '', 'nothing to warn about: the field has no tooltip');
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: '', moveStyles: [] }], 'the root is handed over as an empty folder');
   await view.unmount();
@@ -150,10 +153,10 @@ test('the list holds the root, every folder holding a component and the folders 
   await view.unmount();
 });
 
-test('choosing a nested folder updates the hint and is what Create hands over', async () => {
+test('choosing a nested folder updates where it will be saved and is what Create hands over', async () => {
   const view = await mount('Div');
   await view.pick('Global/Layout');
-  assert.match(view.hint(), /saved as src\/components\/Global\/Layout\/Div\.astro/);
+  assert.match(view.savedAs(), /^Will be saved as src\/components\/Global\/Layout\/Div\.astro/);
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: 'Global/Layout', moveStyles: [] }]);
   await view.unmount();
@@ -166,7 +169,7 @@ test('a typed new nested folder is normalized, case folded onto an existing fold
   assert.ok(input, 'a field opens for the new folder');
   assert.equal(view.createButton().disabled, true, 'nothing typed yet: Create waits');
   await view.type(input, 'global/hero cards');
-  assert.match(view.hint(), /saved as src\/components\/Global\/HeroCards\/Div\.astro/);
+  assert.match(view.savedAs(), /^Will be saved as src\/components\/Global\/HeroCards\/Div\.astro/);
   assert.equal(view.createButton().disabled, false);
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: 'Global/HeroCards', moveStyles: [] }]);
@@ -192,7 +195,7 @@ test('an invalid typed folder takes the error look and Create disabled; the reas
     await view.act(() => input.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
     assert.match(toastMessages(), reason, `${typed} says why in a toast`);
     assert.deepEqual(view.created, [], `${typed} created nothing`);
-    assert.match(view.hint(), /saved as src\/components\/…\/Div\.astro/, `${typed} names no folder in the hint`);
+    assert.match(view.savedAs(), /^Will be saved as src\/components\/…\/Div\.astro/, `${typed} names no folder in the line`);
     await view.unmount();
   }
 });
@@ -200,7 +203,7 @@ test('an invalid typed folder takes the error look and Create disabled; the reas
 test('a name is taken only in the chosen folder, and the same name elsewhere is a warning', async () => {
   const view = await mount('Field');
   assert.equal(view.createButton().disabled, false, 'Field is free in the root');
-  assert.match(view.hint(), /Another component is also called Field \(src\/components\/Form\/Field\.astro\)/, 'the tooltip carries the warning');
+  assert.match(view.warning(), /Another component is also called Field \(src\/components\/Form\/Field\.astro\)/, 'the tooltip carries the warning');
   assert.doesNotMatch(
     [...view.modal().querySelectorAll('div, p')]
       .filter((node) => node.children.length === 0 && !node.closest('.info-hint-text'))
@@ -231,6 +234,9 @@ const CANDIDATES = [
   { name: 'centered', homes: [{ kind: 'stylesheet', rel: 'src/styles/base.css' }], reach: { kind: 'files', files: ['src/pages/about.astro'] } },
 ];
 const styleRows = () => [...document.querySelectorAll('.modal .move-styles .extract-value')];
+const checkOf = (row) => row.querySelector('[role="checkbox"]');
+const checkAll = () => document.querySelector('.modal .move-styles .extract-values-head [role="checkbox"]') ?? undefined;
+const ticks = () => styleRows().map((row) => checkOf(row).getAttribute('aria-checked'));
 const styleSection = () => document.querySelector('.modal .move-styles') ?? undefined;
 
 test('Move styles: absent where the host cannot move CSS, and when no class of the markup has CSS', async () => {
@@ -250,17 +256,17 @@ test('Move styles: a row per class, none checked, with where its CSS is; Create 
   assert.deepEqual(
     rows.map((row) => [
       row.querySelector('.extract-value-name').textContent,
-      row.querySelector('input').checked,
+      checkOf(row).getAttribute('aria-checked'),
       row.querySelector('.move-style-home').textContent,
     ]),
     [
-      ['.card', false, 'base.css, This page'],
-      ['.centered', false, 'base.css'],
+      ['.card', 'false', 'base.css, This page'],
+      ['.centered', 'false', 'base.css'],
     ],
   );
   assert.ok(rows[0].querySelector('.extract-value-tag') === null, 'a class only here wears no tag');
   assert.match(rows[1].querySelector('.extract-value-tag').textContent, /Also used elsewhere/);
-  assert.equal(rows[1].querySelector('input').getAttribute('aria-label'), 'Move the styles of .centered');
+  assert.equal(checkOf(rows[1]).getAttribute('aria-label'), 'Move the styles of .centered');
   assert.equal(view.createButton().disabled, false, 'Create works with nothing checked');
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: '', moveStyles: [] }]);
@@ -270,11 +276,67 @@ test('Move styles: a row per class, none checked, with where its CSS is; Create 
 test('Move styles: checking and unchecking change what Create hands over', async () => {
   const view = await mount('Div', async () => CANDIDATES);
   await view.act(() => undefined);
-  await view.act(() => styleRows()[0].querySelector('input').click());
-  await view.act(() => styleRows()[1].querySelector('input').click());
-  await view.act(() => styleRows()[0].querySelector('input').click());
+  await view.act(() => checkOf(styleRows()[0]).click());
+  await view.act(() => checkOf(styleRows()[1]).click());
+  await view.act(() => checkOf(styleRows()[0]).click());
   await view.act(() => view.createButton().click());
   assert.deepEqual(view.created, [{ name: 'Div', asProp: [], folder: '', moveStyles: ['centered'] }]);
+  await view.unmount();
+});
+
+test('Move styles: a click anywhere on a row toggles it once', async () => {
+  const view = await mount('Div', async () => CANDIDATES);
+  await view.act(() => undefined);
+  await view.act(() => styleRows()[0].querySelector('.move-style-home').click());
+  assert.deepEqual(ticks(), ['true', 'false'], 'the file name is part of the row');
+  await view.act(() => styleRows()[0].querySelector('.move-style-name').click());
+  assert.deepEqual(ticks(), ['false', 'false'], 'so is the class');
+  await view.act(() => styleRows()[1].querySelector('.settings-info').click());
+  assert.deepEqual(ticks(), ['false', 'false'], 'the (i) explains and ticks nothing');
+  await view.unmount();
+});
+
+test('Move styles: Select all ticks every style, reads mixed when some are ticked, and clears; Create moves what is ticked', async () => {
+  const names = Array.from({ length: 30 }, (_, index) => `part-${index}`);
+  const many = names.map((name) => ({ name, homes: [{ kind: 'page' }], reach: { kind: 'onlyHere' } }));
+  const view = await mount('Div', async () => many);
+  await view.act(() => undefined);
+  assert.equal(checkAll().textContent, 'Select all');
+  assert.equal(
+    checkAll().closest('[role="group"]').getAttribute('aria-labelledby'),
+    styleSection().querySelector('label').id,
+    'its group is named Move styles',
+  );
+  assert.equal(checkAll().getAttribute('aria-checked'), 'false');
+  await view.act(() => checkAll().click());
+  assert.equal(checkAll().getAttribute('aria-checked'), 'true');
+  assert.ok(
+    ticks().every((tick) => tick === 'true'),
+    'every row, not only the ones in view',
+  );
+  await view.act(() => checkAll().click());
+  assert.equal(checkAll().getAttribute('aria-checked'), 'false');
+  assert.ok(
+    ticks().every((tick) => tick === 'false'),
+    'a second press clears them',
+  );
+  await view.act(() => checkOf(styleRows()[3]).click());
+  assert.equal(checkAll().getAttribute('aria-checked'), 'mixed');
+  await view.act(() => checkAll().click());
+  assert.equal(checkAll().getAttribute('aria-checked'), 'true', 'from mixed it ticks the rest');
+  await view.act(() => checkOf(styleRows()[0]).click());
+  assert.equal(checkAll().getAttribute('aria-checked'), 'mixed');
+  await view.act(() => view.createButton().click());
+  assert.deepEqual([...view.created[0].moveStyles].sort(), names.slice(1).sort(), 'Create is handed exactly the ticked styles');
+  await view.unmount();
+});
+
+test('Move styles: one style has no Select all, and no native checkbox is drawn', async () => {
+  const view = await mount('Div', async () => CANDIDATES.slice(0, 1));
+  await view.act(() => undefined);
+  assert.equal(styleRows().length, 1);
+  assert.equal(checkAll(), undefined);
+  assert.equal(view.modal().querySelectorAll('input[type="checkbox"]').length, 0);
   await view.unmount();
 });
 

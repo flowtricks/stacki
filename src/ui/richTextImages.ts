@@ -12,7 +12,7 @@
 // where a half-rewritten address is never fetched.
 import { assert } from '../../shared/core/assert';
 import { err, ok, type Result } from '../../shared/core/result';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import { assetRelCandidates, assetValueFor, isExternalAsset } from './assetPath';
 
 /** What Astro's image pipeline and a browser both read. */

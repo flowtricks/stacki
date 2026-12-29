@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import type { MessageRef } from '../../../shared/core/i18n/messageReference';
 import { boolean, optional, record, text } from '../../../shared/core/boundary';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { assert } from '../../../shared/core/assert';
 import { failureOf, type Failure } from '../../lib/cleanError';
 
-type GitHubStatus = IpcResults['git:ghStatus'];
+type GitHubStatus = GitResults['git:ghStatus'];
 type PreflightState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error'; readonly error: string; readonly errorRef?: MessageRef | undefined }

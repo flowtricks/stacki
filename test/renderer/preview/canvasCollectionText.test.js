@@ -20,7 +20,7 @@ const { parsePage } = require('#dist/electron/parse/astroParser.js');
 const { canvasBoundEdits, boundPropReader, boundListCounter, boundCollectionReader } = loadRenderer('src/app/model/canvasBoundText.ts');
 const { canvasPropEdits } = loadRenderer('src/app/model/canvasPropText.ts');
 const { collectionOfList, collectionFieldsOf } = loadRenderer('src/app/model/canvasCollectionText.ts');
-const { contentCollectionHost } = loadRenderer('src/app/model/canvasTextContent.ts');
+const { canvasContentEdits, contentCollectionHost } = loadRenderer('src/app/model/canvasTextContent.ts');
 const { createTreeIndex } = loadRenderer('src/editor/editorTree.ts');
 
 const FILE = 'src/pages/index.astro';
@@ -262,6 +262,24 @@ test('the desktop host writes the field, records one history command, and Undo a
   await commands[0].redo();
   assert.equal(bridge.entriesNow[0].data.title, 'Changed');
   assert.equal(bridge.sent.length, 3);
+});
+
+test('text printed from one getEntry field is one history step, and Undo and Redo reach the entry', async () => {
+  const bridge = stubBridge(entries());
+  const commands = [];
+  const source = ['---', "import { getEntry } from 'astro:content';", "const post = await getEntry('blog', 'one');", '---', '<h2>{post.data.title}</h2>'].join(
+    '\n',
+  );
+  const model = parsePage(source, { locs: true }).model;
+  const tree = createTreeIndex(model.nodes);
+  const document = { file: FILE, projectPath: ROOT, source, nodes: model.nodes, pathFor: (id) => tree.path(id) };
+  const [edit] = await canvasContentEdits(document, 'Shared CMS', (command) => commands.push(command));
+  await edit.apply('Typed on the canvas');
+  assert.deepEqual([bridge.entriesNow[0].data.title, commands.length], ['Typed on the canvas', 1]);
+  await commands[0].undo();
+  assert.equal(bridge.entriesNow[0].data.title, 'First post');
+  await commands[0].redo();
+  assert.equal(bridge.entriesNow[0].data.title, 'Typed on the canvas');
 });
 
 test('the desktop host refuses to write an entry that no longer holds the traced words', async () => {

@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} पहले से मौजूद है।',
   'palette.create.hint': '{label}, {tag} बन जाता है और {file} के रूप में सहेजा जाता है',
   'palette.create.name': 'नाम',
+  'palette.create.styles.all': 'सभी चुनें',
   'palette.create.styles.alsoUsed': 'कहीं और भी उपयोग में',
   'palette.create.styles.checkAria': '.{name} की स्टाइल ले जाएँ',
   'palette.create.styles.failed': 'स्टाइल पढ़ी नहीं जा सकीं, इसलिए कोई नहीं ले जाई जाएगी।',

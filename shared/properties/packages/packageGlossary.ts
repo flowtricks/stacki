@@ -3,38 +3,7 @@
 // rather than raw names. Anything not here shows its own published text, untranslated and labelled as such. No
 // AI and no online description service. The integrations Stacki can switch on in astro.config are listed with the
 // name their docs import them by and the packages `astro add` brings with them.
-export const GLOSSARY_IDS = [
-  'astro',
-  'alpinejs',
-  'astroCheck',
-  'cloudflare',
-  'db',
-  'eslint',
-  'markdoc',
-  'mdx',
-  'netlify',
-  'node',
-  'partytown',
-  'preact',
-  'prettier',
-  'prettierAstro',
-  'react',
-  'rss',
-  'sharp',
-  'sitemap',
-  'solid',
-  'svelte',
-  'tailwind',
-  'tailwindVite',
-  'typesNode',
-  'typescript',
-  'vercel',
-  'vue',
-] as const;
-export type GlossaryId = (typeof GLOSSARY_IDS)[number];
-
-/** "Runs your website" (`site`), "Helps build it" (`build`) or "Not recognized" (`unknown`). */
-export type PackageGroup = 'site' | 'build' | 'unknown';
+import type { GlossaryId, PackageGroup } from './packagesContract';
 
 export interface GlossaryEntry {
   readonly id: GlossaryId;

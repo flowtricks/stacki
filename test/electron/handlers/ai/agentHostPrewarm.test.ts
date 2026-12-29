@@ -50,7 +50,7 @@ function warmHost(options: Options = {}) {
   const trace = path.join(temporary('trace'), 'methods.log');
   fs.writeFileSync(trace, '');
   for (const cli of ['codex', 'claude']) {
-    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${cli}.cmd` : cli), '#!/bin/sh\n', { mode: 0o755 });
+    fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${cli}.exe` : cli), '#!/bin/sh\n', { mode: 0o755 });
   }
   const store = new ChatStore(path.join(userData, 'ai'));
   const pushes: ChatEvent[] = [];

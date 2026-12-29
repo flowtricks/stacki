@@ -118,19 +118,7 @@ export function PreviewCanvas(props: Props) {
             onCrumb={(id) => props.select(id ?? 'layout')}
             activeDevice={sizing.activeDevice}
             onDevice={sizing.pickDevice}
-            {...(props.device === 'canvas'
-              ? {}
-              : {
-                  sizing: {
-                    width: sizing.viewport.width,
-                    scale: sizing.viewport.scale,
-                    height: sizing.viewport.height,
-                    chosenHeight: sizing.customHeight,
-                    onWidth: sizing.setWidth,
-                    onHeight: sizing.setHeight,
-                    onFit: sizing.fit,
-                  },
-                })}
+            {...(props.device === 'canvas' ? {} : { sizing: sizing.controls })}
             guide={columnGuide.menu}
             interaction={interaction}
             inspector={props.collection ? undefined : props.inspector}

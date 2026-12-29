@@ -7,7 +7,6 @@ import { count, digest, list, record, text } from '../../core/boundary';
 import type { Digest } from '../../core/brand';
 import type { Result } from '../../core/result';
 import type { ChangePreview } from '../siteSettings/changePreview';
-import type { RedirectProblem } from './redirectChecks';
 import { newAddress, oldAddress, redirectStatus, type RedirectStatus } from './redirectValues';
 
 export const REDIRECT_HOSTS = ['cloudflare', 'netlify', 'existing'] as const;
@@ -53,6 +52,19 @@ export interface OtherRedirects {
   readonly rules: readonly RedirectView[];
   /** The file is there but could not be read as rules. */
   readonly unreadable: boolean;
+}
+
+// What redirectChecks.ts can find. Declared here, not beside the checks, so whoever carries this contract does not
+// carry the checker and the matcher with it.
+export const REDIRECT_PROBLEM_CODES = ['loop', 'chain', 'duplicate', 'page-hidden', 'no-page', 'slash', 'case'] as const;
+export type RedirectProblemCode = (typeof REDIRECT_PROBLEM_CODES)[number];
+
+export interface RedirectProblem {
+  /** The rule's position in the list checked. */
+  readonly index: number;
+  readonly code: RedirectProblemCode;
+  /** An address the problem points at: the rule it chains to, the other rule, the page. */
+  readonly detail: string;
 }
 
 export interface RedirectsState {

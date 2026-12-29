@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} sudah ada.',
   'palette.create.hint': '{label} menjadi {tag}, disimpan sebagai {file}',
   'palette.create.name': 'Nama',
+  'palette.create.styles.all': 'Pilih semua',
   'palette.create.styles.alsoUsed': 'Dipakai juga di tempat lain',
   'palette.create.styles.checkAria': 'Pindahkan gaya .{name}',
   'palette.create.styles.failed': 'Tidak dapat membaca gaya, jadi tidak ada yang dipindahkan.',

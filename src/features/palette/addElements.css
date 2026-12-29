@@ -166,7 +166,8 @@
   padding: 0;
 }
 
-/* The Navigator shown over the panel while a tile is dragged (src/app/shell/AppShell.tsx, ElementsTab). */
+/* The Navigator's tab, and the Navigator shown over the Add elements panel while a tile is dragged: one box in one
+   place, so becoming the tab moves nothing (src/app/shell/AppShell.tsx, ElementsOrNavigatorTab). */
 .elements-tab {
   position: relative;
   display: flex;
@@ -174,12 +175,14 @@
   flex-direction: column;
   min-height: 0;
 }
-.elements-drag-navigator {
+.elements-navigator {
   position: absolute;
   inset: 0;
-  z-index: 5;
   display: flex;
   flex-direction: column;
+}
+.elements-navigator.over-panel {
+  z-index: 5;
   background: var(--bg-panel);
 }
 

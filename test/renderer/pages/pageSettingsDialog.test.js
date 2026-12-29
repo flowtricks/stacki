@@ -125,7 +125,7 @@ test('another page shows its URL name and, in General, the house button that con
   assert.equal(document.querySelector('.page-settings-general input').value, 'about');
   // No Homepage card: the button sits in General, and what it replaces is its tooltip.
   assert.equal(document.querySelectorAll('.page-settings-section').length, 1);
-  assert.equal(button('Make this page the homepage').closest('.page-settings-section').querySelector('h3').textContent, 'General');
+  assert.equal(button('Make this page the homepage').closest('.page-settings-section').getAttribute('aria-label'), 'General');
   assert.equal(homeTip(), 'Replaces Home as the homepage');
   assert.equal(text().includes('The current homepage'), false);
   const house = button('Make this page the homepage');
@@ -205,15 +205,15 @@ test('the URL name is offered on Enter or blur in a popover beside it; invalid n
   }
   assert.equal(setup.planned.length, 0);
   await setup.type('company');
-  // The chip keeps the current address until the move is confirmed.
-  assert.equal(document.querySelector('.page-settings-address').textContent, 'Opens at /about');
-  assert.equal(document.querySelector('.page-settings-address').getAttribute('aria-label'), 'Web address: /about');
+  // The header keeps the current address until the move is confirmed.
+  assert.equal(document.querySelector('.page-settings-route').textContent, '/about');
+  assert.equal(document.querySelector('.page-settings-route').getAttribute('aria-label'), 'Web address: /about');
   await enter();
   assert.deepEqual(setup.planned, [{ kind: 'rename', from: 'about.astro', to: 'company.astro' }]);
   assert.equal(document.querySelector('.page-settings-move .page-settings-confirm-title').textContent, 'Change the address to /company?');
   assert.match(document.querySelector('.page-settings-move').textContent, /\/about becomes \/company\./);
   assert.match(document.querySelector('.page-settings-move').textContent, /7 links in 3 files are updated\./);
-  assert.equal(document.querySelector('.page-settings-address').textContent, 'Opens at /about');
+  assert.equal(document.querySelector('.page-settings-route').textContent, '/about');
   await setup.click(moveButton('Cancel'));
   assert.equal(field().value, 'about');
   assert.equal(document.querySelector('.page-settings-move') ?? undefined, undefined);
@@ -246,6 +246,134 @@ test('duplicate applies at once; delete confirms with what breaks; a host that c
   assert.equal(button('Make this page the homepage').disabled, true);
   assert.equal(homeTip(), 'Available in Stacki Desktop.');
   assert.equal(byLabel('Duplicate this page').disabled, true);
+});
+
+// A host whose plans wait until the test answers them, so "still looking for links" lasts exactly as long as a case needs.
+function heldPlans(setup) {
+  const plans = [];
+  const plan = (request) => new Promise((resolve) => plans.push({ request, resolve }));
+  const answer = (index, result = { ok: true, value: SUMMARY }) => act(async () => plans[index].resolve(result));
+  return { host: { ...setup.host, plan }, plans, answer };
+}
+const confirmTitles = () => [...document.querySelectorAll('.page-settings-confirm-title')].map((element) => element.textContent);
+const REFUSED = { ok: false, error: { code: 'parse', message: 'src/a.ts does not parse.' } };
+
+test('a step cancelled while its links are looked for stays cancelled, whatever the late answer says', async (context) => {
+  const setup = fixture(context);
+  const enter = () =>
+    act(async () =>
+      document.querySelector('.page-settings-general input').dispatchEvent(new setup.dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+    );
+  const steps = {
+    remove: { ask: () => setup.click(byLabel('Delete this page')), title: 'Delete “about”?', cancel: () => button('Cancel') },
+    home: { ask: () => setup.click(button('Make this page the homepage')), title: 'Make “about” the homepage?', cancel: () => moveButton('Cancel') },
+    rename: {
+      ask: async () => {
+        await setup.type('company');
+        await enter();
+      },
+      title: 'Change the address to /company?',
+      cancel: () => moveButton('Cancel'),
+    },
+  };
+  for (const [kind, step] of Object.entries(steps)) {
+    for (const late of [{ ok: true, value: SUMMARY }, REFUSED]) {
+      const held = heldPlans(setup);
+      await setup.show('about.astro', { host: held.host });
+      await step.ask();
+      assert.deepEqual(confirmTitles(), [step.title], kind + ' asks while it looks');
+      await setup.click(step.cancel());
+      assert.deepEqual(confirmTitles(), [], kind + ' is gone when cancelled');
+      await held.answer(0, late);
+      assert.deepEqual(confirmTitles(), [], kind + ' does not come back with the answer');
+      assert.equal(toastMessages(), '', kind + ' says nothing about a question nobody is asking');
+    }
+  }
+  assert.equal(setup.applied.length, 0);
+});
+
+test('after a cancelled step the next one starts at once, and only its own answer fills it', async (context) => {
+  const setup = fixture(context);
+  const held = heldPlans(setup);
+  await setup.show('about.astro', { host: held.host });
+  await setup.click(byLabel('Delete this page'));
+  await setup.click(button('Cancel'));
+  await setup.click(button('Make this page the homepage'));
+  assert.deepEqual(
+    held.plans.map((plan) => plan.request.kind),
+    ['remove', 'home'],
+  );
+  await held.answer(0);
+  assert.deepEqual(confirmTitles(), ['Make “about” the homepage?']);
+  assert.equal(moveButton('Make homepage').disabled, true, 'the first question’s answer does not make the second one ready');
+  await held.answer(1);
+  assert.equal(moveButton('Make homepage').disabled, false);
+  await setup.click(moveButton('Make homepage'));
+  assert.deepEqual(setup.applied, [{ kind: 'home', page: 'about.astro' }]);
+});
+
+test('an answer that comes after the dialog closed or shows another page is dropped', async (context) => {
+  const setup = fixture(context);
+  const held = heldPlans(setup);
+  await setup.show('about.astro', { host: held.host });
+  await setup.click(byLabel('Delete this page'));
+  // Another page, in the same dialog: the question about the first page must never be asked about, or applied to, this one.
+  await setup.show('contact.md', { host: held.host });
+  assert.deepEqual(confirmTitles(), []);
+  await held.answer(0);
+  assert.deepEqual(confirmTitles(), []);
+  await setup.click(byLabel('Delete this page'));
+  await act(async () => setup.root.render(undefined));
+  await held.answer(1, REFUSED);
+  assert.equal(toastMessages(), '');
+  assert.deepEqual(setup.applied, []);
+});
+
+test('the footer holds the page’s actions, Delete never beside Close, and becomes the question’s answers while a deletion is asked about', async (context) => {
+  const setup = fixture(context);
+  await setup.show('about.astro');
+  const footer = () => [...document.querySelectorAll('.page-settings-footer button')];
+  assert.deepEqual(
+    footer().map((element) => element.textContent),
+    ['Duplicate', 'Delete', 'Close'],
+  );
+  assert.notEqual(byLabel('Delete this page').parentElement.closest('div'), button('Close').parentElement, 'Close stands apart from the group Delete is in');
+  // The keyboard reaches the settings first and the footer last, in the order it reads.
+  const controls = [...document.querySelectorAll('.page-settings input, .page-settings button')];
+  assert.deepEqual(controls.slice(-3), footer());
+  await setup.click(byLabel('Delete this page'));
+  assert.deepEqual(
+    footer().map((element) => element.textContent),
+    ['Cancel', 'Delete page'],
+  );
+  // The pressed button is gone, so the question takes the focus, named by its own title.
+  const question = document.querySelector('.page-settings-confirm');
+  assert.equal(document.activeElement, question);
+  assert.equal(document.getElementById(question.getAttribute('aria-labelledby')).textContent, 'Delete “about”?');
+  await setup.click(button('Cancel'));
+  assert.equal(setup.applied.length, 0);
+  assert.equal(document.activeElement, byLabel('Delete this page'), 'cancelling gives the focus back to Delete');
+  await setup.click(button('Close'));
+  assert.equal(setup.closes(), 1);
+});
+
+test('a role that may not change the page sees its settings with nothing to press but Close', async (context) => {
+  const setup = fixture(context);
+  await setup.show('about.astro', { allowed: { rename: false, create: false, remove: false } });
+  assert.deepEqual(
+    [...document.querySelectorAll('.page-settings-footer button')].map((element) => element.textContent),
+    ['Close'],
+  );
+  assert.equal(document.querySelector('.page-settings-general input').disabled, true);
+  assert.equal(document.querySelector('.page-settings-folder').disabled, true);
+  assert.equal(button('Make this page the homepage').disabled, true);
+});
+
+test('the address is on screen once, and opening the dialog does not put the caret in it', async (context) => {
+  const setup = fixture(context);
+  await setup.show('blog/[slug].astro');
+  assert.equal(text().split('/blog/[slug]').length - 1, 1);
+  assert.notEqual(document.activeElement, document.querySelector('.page-settings-general input'));
 });
 
 test('a refused step shows main’s sentence in the dialog and stays open', async (context) => {
@@ -343,7 +471,7 @@ test('picking another folder offers the move at once; Cancel puts the folder bac
   await pick('/blog');
   assert.deepEqual(setup.planned.at(-1), { kind: 'rename', from: 'about.astro', to: 'blog/about.astro' });
   assert.match(document.querySelector('.page-settings-move').textContent, /\/about becomes \/blog\/about\./);
-  assert.equal(document.querySelector('.page-settings-address').textContent, 'Opens at /about');
+  assert.equal(document.querySelector('.page-settings-route').textContent, '/about');
   await setup.click(moveButton('Cancel'));
   assert.equal(document.querySelector('.page-settings-folder .dd-label').textContent, 'Pages (root)');
   await pick('/blog');

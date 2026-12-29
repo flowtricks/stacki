@@ -10,9 +10,16 @@ import { createHash } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
 import { toDigest, type Digest } from '../../../shared/core/brand';
 import { htaccessRules, netlifyRules, vercelRules, type HostRules } from '../../../shared/properties/redirects/hostRules';
-import { checkRedirects, type RedirectProblemCode } from '../../../shared/properties/redirects/redirectChecks';
+import { checkRedirects } from '../../../shared/properties/redirects/redirectChecks';
 import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
-import type { OtherRedirects, RedirectLock, RedirectsState, RedirectsTarget, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
+import type {
+  OtherRedirects,
+  RedirectLock,
+  RedirectProblemCode,
+  RedirectsState,
+  RedirectsTarget,
+  RedirectView,
+} from '../../../shared/properties/redirects/redirectsContract';
 import { isPlainRule, parseRedirectsFile, type RedirectsFile } from '../../../shared/properties/redirects/redirectsFile';
 import { settingAt } from '../astroConfig/configPaths';
 import { readConfigRedirects, type ConfigRedirects } from '../astroConfig/configRedirects';

@@ -19,7 +19,7 @@ import {
   parseOkResult,
   type SymbolReadResult,
   type ResolvePathResult,
-} from '../../shared/ipc/ipcContract';
+} from '../../shared/ipc/smallResults';
 
 // Raw results stay unknown. Renderer boundary modules parse them before use.
 declare global {

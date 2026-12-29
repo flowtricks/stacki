@@ -293,6 +293,7 @@ export const messages = {
   'ai.error.chatsFull': {
     other: 'Satu proyek menyimpan paling banyak {count} obrolan. Hapus beberapa untuk memulai yang lain.',
   },
+  'ai.error.cliIncomplete': '{agent} sudah terinstal, tetapi ada bagian yang hilang. Instal {agent} lagi, lalu coba lagi.',
   'ai.error.compacting': 'Percakapan sedang dipadatkan. Kirim pesan Anda setelah selesai.',
   'ai.error.diffGone': 'Perubahan ini tidak lagi disimpan untuk ditinjau, jadi diff-nya tidak tersedia.',
   'ai.error.dropOtherSection': 'Obrolan yang menjadi tujuan penjatuhan berada di bagian lain.',
@@ -700,6 +701,7 @@ export const messages = {
   'ai.setup.failed.install': '{agent} tidak terinstal',
   'ai.setup.failed.signIn': 'Proses masuk tidak selesai',
   'ai.setup.failed.signOut': 'Proses keluar tidak selesai',
+  'ai.setup.failed.start': '{agent} tidak dapat dimulai',
   'ai.setup.install.action': 'Instal {agent}',
   'ai.setup.install.text': '{agent} belum ada di komputer ini. Stacki menginstalnya untuk Anda; hanya butuh semenit.',
   'ai.setup.install.title': 'Instal {agent}',

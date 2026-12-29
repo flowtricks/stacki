@@ -6,10 +6,15 @@
 //   Electron variable; each session gets the project's `.mcp.json` servers that OpenCode takes (stdio and HTTP, with
 //   `${NAME}` expanded) and not the SSE one or one whose secret has no value; its config options reach the composer
 //   and a pick is sent with `session/set_config_option`; "authentication required" turns the agent to sign-in.
-// - Setup: installed or not (no CLI on PATH is `missing`); the status is `opencode auth list --format json`: providers
+// - Setup: installed or not (no CLI on PATH is `missing`); the status is `opencode auth list --format json --standalone`: providers
 //   read as ready (their names, never a credential), none as signed out, anything else as unchecked; the install runs
 //   npm's `@opencode/cli` into ~/.local; "Sign in" starts no process (the person signs in in the terminal) and reads
 //   the status again; sign-out runs nothing.
+// - The status's private server (issue 177: the shared one stayed after Stacki closed): asked for at every check; one
+//   check at a time, shared by chats opened in a row; its whole tree ends when the check times out or the app quits;
+//   an OpenCode that refuses the flag, or fails otherwise, is "couldn't check", never signed out, and never asked again
+//   without the flag, which would start the shared service.
+// The private server's tests run a real process (fakeOpenCodeStatus.mjs) with a child of its own, on Windows too.
 // The status reader is driven on its own with valid input, damaged input and input past its bounds.
 // Methodology: AgentHost and AgentSetup from dist/, never the real OpenCode: the stand-in agent
 // (test/fixtures/ai/fakeOpenCodeAgent.mjs) behind the `spawnNative` seam, an in-process fake CLI behind the setup's
@@ -23,7 +28,7 @@ import { test } from 'node:test';
 import { waitFor } from '../../../helpers/waitFor.js';
 import { AgentHost } from '#dist/electron/handlers/ai/agentHost.js';
 import { agentLaunch, askModeOf, NATIVE_AGENTS } from '#dist/electron/handlers/ai/agentRegistry.js';
-import { AGENT_SETUP, AgentSetup, readOpenCodeStatus } from '#dist/electron/handlers/ai/agentSetup.js';
+import { AGENT_SETUP, AgentSetup, readOpenCodeStatus, spawnPipeProcess, type SetupDeps, type StopReach } from '#dist/electron/handlers/ai/agentSetup.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 import { SIGN_IN_SETTINGS } from '#dist/electron/lib/loginShellSettings.js';
 import { parseAiEventsPush, type SetupState } from '#dist/shared/ipc/aiChat.js';
@@ -32,6 +37,7 @@ import type { ChatEvent, ChatId } from '#dist/shared/properties/ai/chatModel.js'
 import type { McpServerConfig } from '#dist/shared/properties/mcpConfig.js';
 
 const FAKE_OPENCODE = path.resolve('test/fixtures/ai/fakeOpenCodeAgent.mjs');
+const FAKE_STATUS = path.resolve('test/fixtures/ai/fakeOpenCodeStatus.mjs');
 
 function temporary(name: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), `stacki-ai-opencode-${name}-`));
@@ -331,7 +337,7 @@ test('OpenCode reads missing with no CLI, and ready with no provider (its free m
     { agent: 'opencode', step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'account' } },
     'no provider is ready: OpenCode’s free models need none',
   );
-  assert.deepEqual(fake.started[0]?.args, ['auth', 'list', '--format', 'json']);
+  assert.deepEqual(fake.started[0]?.args, ['auth', 'list', '--format', 'json', '--standalone'], 'a private server, never the shared service');
   assert.equal(fake.started[0]?.kind, 'pipe', 'the status is read from a pipe, not a terminal');
   fake.answer({ stdout: `${LISTED}\n`, exitCode: 0 });
   assert.deepEqual(await fake.setup.act('opencode', { kind: 'detect' }), {
@@ -352,7 +358,7 @@ test('OpenCode’s Sign in starts no process and reads the status again; sign-ou
   assert.equal(checked.step, 'ready');
   assert.ok(!fake.started.some((process) => process.kind === 'terminal'), 'no hidden terminal runs `opencode auth login`');
   assert.ok(
-    fake.started.every((process) => process.args.join(' ') === 'auth list --format json'),
+    fake.started.every((process) => process.args.join(' ') === 'auth list --format json --standalone'),
     'only the status is ever run',
   );
   const before = fake.started.length;
@@ -363,6 +369,141 @@ test('OpenCode’s Sign in starts no process and reads the status again; sign-ou
     args: ['install', '--global', '--prefix', path.join('/home/designer', '.local'), '@opencode/cli'],
   });
   assert.deepEqual(AGENT_SETUP.opencode.install('C:\\Users\\designer', 'win32'), { command: 'npm.cmd', args: ['install', '--global', '@opencode/cli'] });
+});
+
+// ---- The status's private server ----
+
+/** The setup with real processes: each `opencode` it starts is fakeOpenCodeStatus.mjs in `mode`, whose child stands for the server. */
+function serverSetup(context: { after: (run: () => void) => void }, mode: 'hang' | 'old' | 'fail', extra: Pick<SetupDeps, 'statusTimeoutMs'> = {}) {
+  const bin = temporary('server-bin');
+  const trace = path.join(bin, 'trace.jsonl');
+  standInCli(bin);
+  const runs = (): readonly { readonly args: unknown; readonly server: number | undefined }[] =>
+    fs.existsSync(trace)
+      ? fs
+          .readFileSync(trace, 'utf8')
+          .split('\n')
+          .filter((line) => line !== '')
+          .map((line) => {
+            const run: unknown = JSON.parse(line);
+            const server: unknown = Reflect.get(Object(run), 'server');
+            const args: unknown = Reflect.get(Object(run), 'args');
+            return { args, server: typeof server === 'number' ? server : undefined };
+          })
+      : [];
+  const setup = new AgentSetup({
+    environment: () => ({ ...process.env, PATH: bin, FAKE_OPENCODE_TRACE: trace, FAKE_OPENCODE_MODE: mode }),
+    openExternal: () => assert.fail('a status check opens no page'),
+    publish: () => undefined,
+    log: () => undefined,
+    spawnPipe: (command: { readonly args: readonly string[] }, environment: Readonly<Record<string, string | undefined>>, reach: StopReach) =>
+      spawnPipeProcess({ command: process.execPath, args: [FAKE_STATUS, ...command.args] }, environment, undefined, reach),
+    platform: 'darwin',
+    cliPlatform: process.platform,
+    statusRetryDelaysMs: [],
+    ...extra,
+  });
+  context.after(() => {
+    setup.stopAll();
+    for (const { server } of runs()) {
+      if (server !== undefined && isRunning(server)) {
+        process.kill(server); // Only a failed test leaves one.
+      }
+    }
+    fs.rmSync(bin, { recursive: true, force: true, maxRetries: 10 });
+  });
+  return { setup, runs };
+}
+
+function isRunning(processId: number): boolean {
+  try {
+    process.kill(processId, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test('A status check that times out ends its private server too, and is not a sign-out', async (context) => {
+  // Long enough for the stand-in to start its child on a busy machine; the check is over when it answers.
+  const { setup, runs } = serverSetup(context, 'hang', { statusTimeoutMs: 5_000 });
+  assert.equal((await setup.act('opencode', { kind: 'detect' })).step, 'unchecked');
+  const server = runs()[0]?.server;
+  assert.ok(server !== undefined, 'the server ran');
+  await until('the end of the server', () => !isRunning(server));
+});
+
+test('Quitting during a status check ends its private server, and starts nothing more', async (context) => {
+  const { setup, runs } = serverSetup(context, 'hang');
+  const checking = setup.act('opencode', { kind: 'detect' });
+  await until('the start of the server', () => runs().length === 1);
+  const server = runs()[0]?.server;
+  assert.ok(server !== undefined);
+  assert.ok(isRunning(server), 'the server runs while the check does');
+  const waiting = setup.act('opencode', { kind: 'signIn' });
+  setup.stopAll();
+  await until('the end of the server', () => !isRunning(server));
+  await Promise.all([checking, waiting]);
+  assert.equal(runs().length, 1, 'the check that waited for its turn never starts');
+});
+
+test('An OpenCode that refuses the flag, and one that fails otherwise, are “couldn’t check”: asked once, never without the flag', async (context) => {
+  for (const mode of ['old', 'fail'] as const) {
+    const { setup, runs } = serverSetup(context, mode);
+    assert.equal((await setup.act('opencode', { kind: 'detect' })).step, 'unchecked', mode);
+    assert.deepEqual(
+      runs().map((run) => run.args),
+      [['auth', 'list', '--format', 'json', '--standalone']],
+      mode,
+    );
+  }
+});
+
+test('Chats opened in a row share one status server; “Check again” asks anew, after it has ended', async () => {
+  const bin = temporary('shared-bin');
+  standInCli(bin);
+  const ends: ((exitCode: number) => void)[] = [];
+  const setup = new AgentSetup({
+    environment: () => ({ PATH: bin }),
+    openExternal: () => assert.fail('a status check opens no page'),
+    publish: () => undefined,
+    log: () => undefined,
+    spawnPipe: () => {
+      let data: (text: string) => void = () => undefined;
+      return {
+        onData: (listener: (text: string) => void) => {
+          data = listener;
+        },
+        onExit: (listener: (exitCode: number) => void) => {
+          ends.push((exitCode) => {
+            data(LISTED);
+            listener(exitCode);
+          });
+        },
+        write: () => undefined,
+        kill: () => undefined,
+      };
+    },
+    platform: 'darwin',
+    cliPlatform: process.platform,
+    statusRetryDelaysMs: [],
+  });
+  const first = setup.act('opencode', { kind: 'detect' });
+  await until('the first check', () => ends.length === 1);
+  const second = setup.act('opencode', { kind: 'detect' });
+  const pressed = [setup.act('opencode', { kind: 'signIn' }), setup.act('opencode', { kind: 'signIn' })];
+  // The first check's end is what lets the pressed one start: before it, no second server.
+  assert.equal(ends.length, 1);
+  ends[0]?.(0);
+  await until('the check the press asked for', () => ends.length === 2);
+  ends[1]?.(0);
+  const states = await Promise.all([first, second, ...pressed]);
+  assert.deepEqual(
+    states.map((state) => state.step),
+    ['ready', 'ready', 'ready', 'ready'],
+  );
+  assert.equal(ends.length, 2, 'two presses and two chats took two servers, one after the other');
+  setup.stopAll();
 });
 
 test('readOpenCodeStatus: names and kinds only, bounded; damaged output says nothing', () => {

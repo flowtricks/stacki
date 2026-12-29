@@ -1,5 +1,6 @@
 import { gitTransport } from '../../ipc/gitTransport';
-import type { IpcResults, WireFileKind, WireGitInfo } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
+import type { WireFileKind, WireGitInfo } from '../../../shared/ipc/ipcWire';
 import type { Parser } from '../../../shared/core/boundary';
 import { boolean, count, list, object, optional, pathText, record, text } from '../../../shared/core/boundary';
 import { parseFileGitState } from '../../../shared/ipc/fileExplorer';
@@ -54,7 +55,7 @@ function statusFile(input: unknown) {
   const file = { ...statusFileFields(value), from: optional(pathText)(value['from']) };
   return state === undefined ? file : { ...file, state };
 }
-export function parseGitInfo(input: unknown): IpcResults['git:info'] {
+export function parseGitInfo(input: unknown): GitResults['git:info'] {
   const value = record(input);
   return boolean(value['isRepo'])
     ? ({
@@ -64,12 +65,12 @@ export function parseGitInfo(input: unknown): IpcResults['git:info'] {
       } satisfies WireGitInfo)
     : { isRepo: false };
 }
-export function parseGitCommit(input: unknown): IpcResults['git:commit'] {
+export function parseGitCommit(input: unknown): GitResults['git:commit'] {
   const value = record(input);
   parseGitSuccess(value);
   return { ok: true, files: optional(count)(value['files']) };
 }
-export function parseGitPublish(input: unknown): IpcResults['git:publish'] {
+export function parseGitPublish(input: unknown): GitResults['git:publish'] {
   const value = record(input);
   parseGitSuccess(value);
   return { ok: true, url: optional(text)(value['url']), output: text(value['output']) };
@@ -79,10 +80,10 @@ export function parseGitSuccess(input: unknown): void {
     throw new Error('Git response: expected success');
   }
 }
-export function parseGitStatus(input: unknown): IpcResults['git:status'] {
+export function parseGitStatus(input: unknown): GitResults['git:status'] {
   return list(statusFile)(input);
 }
-export function parseGitCheckout(input: unknown): IpcResults['git:checkout'] {
+export function parseGitCheckout(input: unknown): GitResults['git:checkout'] {
   const value = record(input);
   const ok = boolean(value['ok']);
   if (!ok) {
@@ -164,7 +165,7 @@ export function pullGitBranch(projectPath: string, branch: string) {
   const payload = parseIpcPayload('git:pull', { projectPath, branch });
   return gitRequest(parseMergeResult, () => gitTransport.gitPull(payload));
 }
-function parseRestoreFile(input: unknown): IpcResults['git:restoreFile'] {
+function parseRestoreFile(input: unknown): GitResults['git:restoreFile'] {
   const value = record(input);
   const missing = optional(boolean)(value['missing']);
   const message = optional(text)(value['message']);

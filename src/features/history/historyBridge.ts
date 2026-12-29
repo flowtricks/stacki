@@ -1,11 +1,12 @@
-import type { IpcResults, WireCommitInfo, WireFileKind, WireWorktreeInfo } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
+import type { WireCommitInfo, WireFileKind, WireWorktreeInfo } from '../../../shared/ipc/ipcWire';
 import type { Parser } from '../../../shared/core/boundary';
 import { boolean, list, optional, pathText, record, text } from '../../../shared/core/boundary';
 import { parseIpcPayload } from '../../../shared/ipc/ipcPayloads';
 import { failureOf, type Failure } from '../../lib/cleanError';
 import { historyTransport } from '../../ipc/editorEnvironment';
 
-export type HistoryFile = IpcResults['git:allFiles'][number];
+export type HistoryFile = GitResults['git:allFiles'][number];
 export type HistoryCommitFile = NonNullable<WireCommitInfo['files']>[number];
 export interface HistoryCommit {
   readonly files: readonly HistoryCommitFile[] | undefined;

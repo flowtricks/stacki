@@ -5,6 +5,7 @@ import type { ShellView } from '../App';
 import InsertSearch from '../../features/palette/InsertSearch';
 import { useCurrentRole } from '../../lib/useCurrentRole';
 import { useLiveInsertables } from './useLiveInsertables';
+import { useProjectSvgFiles } from './svgFileList';
 import { useInsertAppsSource, type InsertAppsNotify } from './insertApps';
 
 export function DesktopInsertSearch({ app }: { readonly app: ShellView }) {
@@ -17,15 +18,17 @@ export function DesktopInsertSearch({ app }: { readonly app: ShellView }) {
   const apps = useInsertAppsSource({ projectPath, role, browse, notify });
   // The cards' "used N times" follow the open tree, as the Components panel's counts do.
   const components = useLiveInsertables(app);
+  const svgFiles = useProjectSvgFiles(projectPath);
   return (
     <InsertSearch
       projectKey={projectPath}
       components={components}
       allowSlot={app.currentPage?.kind === 'component'}
+      svgFiles={svgFiles}
       devUrl={app.devUrl}
       trailingSlash={app.trailingSlash}
       apps={apps}
-      onInsert={app.insertItem}
+      onInsert={(item) => (item.type === 'svgFile' ? app.insertSvgFile(item.file) : app.insertItem(item))}
       placementOf={app.placementForItem}
       onWarm={app.warmInsertItem}
       onClose={() => app.setInsertOpen(false)}

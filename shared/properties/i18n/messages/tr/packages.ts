@@ -61,15 +61,15 @@ export const messages = {
   'packages.block.manifestUnreadableHelp': 'package.json hatalı ya da çok büyük. Önce kod olarak düzeltin.',
   'packages.block.noLockfile': 'Lockfile yok',
   'packages.block.noLockfileHelp':
-    'Değişiklikler için bir lockfile gerekir, böylece her bilgisayar aynı sürümleri kurar. Bir tane oluşturmak için bir kez npm install çalıştırın.',
+    'Değişiklikler için bir lockfile gerekir, böylece her bilgisayar aynı sürümleri kurar. Bir tane oluşturmak için bir kez {manager} install çalıştırın.',
   'packages.block.noManifest': 'package.json yok',
   'packages.block.noManifestHelp': 'Bu klasörde package.json yok, bu yüzden gösterilecek paket de yok.',
   'packages.block.notInstalled': 'Paketler kurulu değil',
   'packages.block.notInstalledHelp': 'Önce projenin paketlerini kurun. Ondan önce bu ekran yalnızca görüntüleyebilir.',
-  'packages.block.notNpm': 'Bu paket yöneticisi için yalnızca görüntüleme',
-  'packages.block.notNpmHelp':
-    'Stacki şimdilik paketleri npm ile değiştiriyor. Bu proje başka bir paket yöneticisi kullanıyor, bu yüzden değişiklikleri onunla yapın.',
-  'packages.block.toolMissing': 'npm bulunamadı',
+  'packages.block.otherManager': 'Bu paket yöneticisi için yalnızca görüntüleme',
+  'packages.block.otherManagerHelp':
+    'Stacki şimdilik paketleri npm ve pnpm ile değiştiriyor. Bu proje başka bir paket yöneticisi kullanıyor, bu yüzden değişiklikleri onunla yapın.',
+  'packages.block.toolMissing': '{manager} bulunamadı',
   'packages.block.toolMissingHelp': 'Stacki bu bilgisayarda npm’i bulamıyor. npm, Node.js ile birlikte gelir.',
   'packages.block.workspace': 'Bir çalışma alanının parçası',
   'packages.block.workspaceHelp':
@@ -141,7 +141,7 @@ export const messages = {
   'packages.details.verdict.upToDate': 'En yeni sürüme sahipsiniz.',
   'packages.done.brokenBefore': 'Siteniz bu değişiklikten önce de derlenmiyordu.',
   'packages.done.kept': '{subject}: tamamlandı. Siteniz hâlâ derleniyor.',
-  'packages.done.recovery': '{subject} durdu ve şu dosyalar geri konamadı: {files}. Proje klasöründe npm install çalıştırın.',
+  'packages.done.recovery': '{subject} durdu ve şu dosyalar geri konamadı: {files}. Proje klasöründe {manager} install çalıştırın.',
   'packages.done.restored': '{subject} işe yaramadı ({reason}), bu yüzden her şey geri konuldu.',
   'packages.done.reverted': '{subject}: tamamlandı.',
   'packages.done.undo': 'Geri al',
@@ -221,7 +221,7 @@ export const messages = {
   'packages.health.notInstalled': 'Paketler henüz kurulu değil',
   'packages.health.notInstalledHelp': 'Proje klasöründe {manager} install çalıştırın.',
   'packages.health.otherManager': 'Bu proje {manager} kullanıyor',
-  'packages.health.otherManagerHelp': 'Stacki paketlerini gösterir, ancak şimdilik yalnızca npm ile değiştirir.',
+  'packages.health.otherManagerHelp': 'Stacki paketlerini gösterir, ancak şimdilik yalnızca npm ve pnpm ile değiştirir.',
   'packages.health.securityHelp': 'npm’in güvenlik hizmetinden. Bir uyarı, sitenizin bir paketi kullanma biçimini her zaman etkilemez.',
   'packages.health.securityUnchecked': 'Güvenlik denetimi kapalı',
   'packages.health.show': 'Göster',

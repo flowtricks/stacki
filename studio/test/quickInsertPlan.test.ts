@@ -8,6 +8,7 @@ import test from 'node:test';
 import { planQuickInsert } from '../src/features/components/quickInsertPlan';
 import { structuralEdits } from '../src/features/source/sourceOperations';
 import { applyEdits, parsePage, type ParserNode } from '../src/features/source/source';
+import { parseInsertContent } from '../src/features/source/insertContentContract';
 import type { Project } from '../src/features/project/projectClient';
 
 const source = '<main><h1>Title</h1><p>Body</p></main>\n';
@@ -77,4 +78,52 @@ test('an unknown element is refused at the boundary', () => {
     () => planQuickInsert({ source, file: 'src/pages/index.astro', selected: 'n0', components: [], item: { type: 'element', tag: 'not-a-tag' } }),
     /Invalid HTML element/,
   );
+});
+
+const page = 'src/pages/index.astro';
+const pickSvg = (text: string, file: string, components: Project['components'] = []): string => {
+  const plan = planQuickInsert({ source: text, file: page, selected: 'n0', components, item: { type: 'svgFile', file } });
+  assert.ok(plan, 'An editable page plans the pick');
+  return applyEdits(text, structuralEdits(text, plan.action, page));
+};
+
+test('a picked SVG file writes its import and its component in one edit', () => {
+  const after = pickSvg(source, 'src/assets/icons/arrow-left.svg');
+  assert.match(after, /^---\nimport ArrowLeft from "\.\.\/assets\/icons\/arrow-left\.svg";\n---\n/);
+  assert.match(after, /<ArrowLeft \/>/);
+  assert.ok(parsePage(after).editable, 'The written page parses');
+});
+
+test('an SVG the page already imports is used again, by its alias or its relative path', () => {
+  for (const path of ['@/assets/icons/arrow-left.svg', '../assets/icons/arrow-left.svg']) {
+    const after = pickSvg(`---\nimport Mark from '${path}';\n---\n${source}`, 'src/assets/icons/arrow-left.svg');
+    assert.equal(after.match(/^import /gm)?.length, 1, after);
+    assert.match(after, /<Mark \/>/);
+  }
+});
+
+test('an SVG file never takes the name of a project component', () => {
+  assert.match(pickSvg(source, 'src/assets/card.svg', [card]), /import CardSvg from "\.\.\/assets\/card\.svg";/);
+});
+
+test('the server refuses an SVG insert that is not one component name and one .svg path', () => {
+  const insert = (name: string, importPath: string) => () => parseInsertContent({ type: 'svgFile', name, importPath });
+  assert.doesNotThrow(insert('Arrow', '../assets/arrow.svg'));
+  for (const [name, importPath] of [
+    ['arrow', '../a.svg'],
+    ['A b', '../a.svg'],
+    ['Arrow', '../a.astro'],
+    ['Arrow', '../a".svg'],
+    ['Arrow', '../a\n.svg'],
+    ['Arrow', ''],
+  ] as const) {
+    assert.throws(insert(name, importPath), /Invalid|text/i, `${name} from ${JSON.stringify(importPath)}`);
+  }
+});
+
+test('a picked <svg> has the starter shape Desktop writes', () => {
+  const plan = planQuickInsert({ source, file: page, selected: 'n0', components: [], item: { type: 'element', tag: 'svg' } });
+  assert.ok(plan);
+  const after = applyEdits(source, structuralEdits(source, plan.action, page));
+  assert.match(after, /<svg viewBox="0 0 24 24" width="1\.5rem" height="1\.5rem" fill="currentColor">\s*<circle cx="12" cy="12" r="10" \/>\s*<\/svg>/);
 });

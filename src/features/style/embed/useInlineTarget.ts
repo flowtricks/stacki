@@ -44,6 +44,8 @@ import {
 } from '../model/inlineTarget';
 import type { ElementSnapshot } from '../model/styleTypes';
 import type { InlineResolveInput } from '../model/resolved';
+import { hoverStyle } from '../model/liveRuleEdits';
+import { canvasPreviewProp, SELECTED_ELEMENT_PREVIEW } from './canvasPreview';
 import { usePseudoTarget } from './editorModel';
 import type { LiveSetProp, SetProp } from './EditorBasics';
 import type { InlineBranchView } from './InlineBranchEditor';
@@ -51,6 +53,9 @@ import type { StyleCardProps } from './QueryForms';
 import { readableStyleCode, readableStyleText } from '../model/inlineCode';
 import { instanceStyleBlock, type InstanceStyleBlock, type StyledInstance } from '../model/componentStyleForwarding';
 import { inlineDefault } from '../model/inlineDefault'; // Design mode (experimental): docs/design-mode/REMOVE.md
+
+/** Whether a write of the attribute went out, or was turned down with its reason shown. */
+type WriteStart = 'started' | 'refused';
 
 /** The chip as the well draws it. */
 export interface InlineChip {
@@ -193,48 +198,50 @@ export function useInlineCard(
   const refuse = (message: string): void => setSaveError(message);
 
   // A plain string: the whole attribute's next text.
-  const writeDeclarations = (properties: readonly string[], declaration: StyleDeclaration): void => {
+  const writeDeclarations = (properties: readonly string[], declaration: StyleDeclaration): WriteStart => {
     const host = getHost();
     if (nodeId === undefined || host.setInlineStyle === undefined) {
-      return;
+      return 'refused';
     }
     const hostText = attributeText(findNode(host.nodes, nodeId), 'string');
     const outcome = inlineStyleWrite(inlineEditBase(hostText, nodeId, heldRef.current), properties, declaration);
     if (outcome.tag === 'refused') {
       refuse(translateDescribed(outcome));
-      return;
+      return 'refused';
     }
     setSaveError(undefined);
     heldRef.current = { nodeId, base: hostText, next: outcome.next };
     host.setInlineStyle(nodeId, outcome.next === undefined ? undefined : { type: 'string', value: outcome.next });
+    return 'started';
   };
 
   // An expression: one branch's text replaced, then written where the expression lives.
-  const writeBranch = (body: (branch: StyleBranch) => string | undefined): void => {
+  const writeBranch = (body: (branch: StyleBranch) => string | undefined): WriteStart => {
     if (style.kind !== 'branched' || nodeId === undefined) {
-      return;
+      return 'refused';
     }
     const current = currentExpression(style, nodeId, heldRef.current);
     const read = current === undefined ? undefined : readStyleBranches(current);
     if (current === undefined || read?.tag !== 'branches') {
       refuse(translate('styleModel.embed.inline.changedShape'));
-      return;
+      return 'refused';
     }
     const branch = read.branches.find((entry) => entry.key === selectedBranch(style, branchKey).key);
     const nextBody = branch === undefined ? undefined : body(branch);
     if (branch === undefined || nextBody === undefined) {
-      return;
+      return 'refused';
     }
     const written = writeStyleBranch(current, branch, nextBody);
     if (written.tag === 'refused') {
       refuse(translateDescribed(written));
-      return;
+      return 'refused';
     }
     setSaveError(undefined);
     writeExpression(style, nodeId, current, written.expression, heldRef, refuse);
+    return 'started';
   };
-  const writeBranchDeclarations = (properties: readonly string[], declaration: StyleDeclaration): void => {
-    writeBranch((branch) => {
+  const writeBranchDeclarations = (properties: readonly string[], declaration: StyleDeclaration): WriteStart => {
+    return writeBranch((branch) => {
       const outcome = inlineStyleWrite(branch.body, properties, declaration);
       if (outcome.tag === 'refused') {
         refuse(translateDescribed(outcome));
@@ -325,16 +332,23 @@ export function useInlineCard(
   }
   const setProp: SetProp = (prop, typed, important) => {
     const value = writtenValue(prop, typed);
-    write([prop], value.trim() === '' ? { tag: 'remove' } : inlineDeclaration(value, { important }));
+    const start = write([prop], value.trim() === '' ? { tag: 'remove' } : inlineDeclaration(value, { important }));
+    // The value under the finger is on the element already, where this write puts it.
+    if (start === 'started') {
+      hoverStyle.keep(prop, value);
+    } else {
+      hoverStyle.clear([prop]);
+    }
     // Written at once into the page model; the panel's model hears of it on its next change.
     return 'until-model';
   };
   const writes = {
     setProp,
     onAdd: setProp,
-    // The attribute has no live layer to scrub on the canvas: a field's live value
-    // shows once it commits, and a cancelled one has nothing to put back.
-    liveSetProp: ignoreLive,
+    // A live value goes on the element's own style on the canvas, which is where the
+    // commit writes it; a cancelled one is taken off again. An expression's branch may not be
+    // the one the page renders, so its live value shows once it commits.
+    liveSetProp: style.kind === 'branched' ? ignoreLive : canvasPreviewProp(SELECTED_ELEMENT_PREVIEW),
     // The inline write is synchronous, so there is nothing to wait on after it.
     clearProp: (prop: string | string[]) => {
       write(Array.isArray(prop) ? prop : [prop], { tag: 'remove' });

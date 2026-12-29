@@ -46,6 +46,15 @@ test('an edit applies in every state; only its path to disk differs', () => {
   assert.equal(save.saveStateEdited(states.conflicted), states.conflicted);
 });
 
+test('a page is where it was only while it is saved as the same bytes', () => {
+  assert.equal(save.sameSavedPage(states.clean, { ...states.clean }), true, 'the bytes decide, not the object');
+  assert.equal(save.sameSavedPage(states.clean, save.saveStateClean(written)), false);
+  for (const tag of ['dirty', 'saving', 'failed', 'conflicted']) {
+    assert.equal(save.sameSavedPage(states.clean, states[tag]), false, `an edit since left it ${tag}`);
+    assert.equal(save.sameSavedPage(states[tag], states[tag]), false, `${tag} is not saved`);
+  }
+});
+
 test('new and failed edits can start a save', () => {
   assert.deepEqual(save.saveStateStarted(states.dirty), states.saving);
   assert.deepEqual(save.saveStateStarted(states.failed), states.saving);

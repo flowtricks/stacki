@@ -223,6 +223,14 @@ React invariants the compiler cannot see. **Cost:** small.
 **Does:** a DOM for renderer tests under Node. **Why not the platform:** Node has no DOM. **Cost:**
 large tree; tests only.
 
+### `pnpm`
+
+**Does:** the real pnpm that `test/electron/project/packages/pnpmProject.test.ts` runs, offline, to hold Settings >
+Packages to what pnpm does; it is never shipped in the app. **Why not the platform:** Node.js has no pnpm, a machine's
+own may be missing or any version, and a stand-in would only repeat our own idea of pnpm, which was wrong several times
+(`docs/packages.md`). **Cost:** one JavaScript package, no dependencies, no install script; pinned to an exact version
+because each release changes behaviour. 11 and not 12, which is a program per platform.
+
 ### `prettier`
 
 **Does:** the formatter (AGENTS.md §17: one formatter; `printWidth: 160`). **Why not the

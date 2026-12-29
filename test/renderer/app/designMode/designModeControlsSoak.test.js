@@ -7,7 +7,8 @@
 //
 // Method: the soak harness (test/helpers/e2e/soakLaunch.js) on the Lumos fixture, with a section shaped like the
 // owner's card and two pictures written into the temporary copy. Every press, drag, hover and key is a real input
-// event. The suite skips where the fixture's Astro install or the built main process is missing. Run it by hand with
+// event. The coding agent is answered for: Send waits for an agent that is installed and signed in, and whether this
+// computer has one is not Design mode's behaviour (`standInForAgent`). The suite skips where the fixture's Astro install or the built main process is missing. Run it by hand with
 // `node test/renderer/app/designMode/designModeControlsSoak.test.js`.
 
 const fs = require('node:fs');
@@ -85,8 +86,32 @@ const CARD = `
 </style>
 `;
 
+/**
+ * Answers for the coding agent: installed, signed in, allowed here. The real answers come from the person's own CLI, so
+ * on a computer signed out of Claude the panel rightly blocked Send and the hand-off could not be checked. Starting the
+ * agent early is answered too: no CLI of the person's runs for this suite.
+ */
+function standInForAgent(ipcMain) {
+  const answers = {
+    'ai:agents': () => ({
+      trusted: true,
+      agents: [{ agent: 'claude', state: 'ready', adapterVersion: undefined, running: false }],
+      options: [],
+      remembered: {},
+    }),
+    'ai:setup': (input) => ({ agent: input.agent, step: 'ready', account: { name: undefined, plan: undefined, email: undefined, source: 'account' } }),
+    'ai:prewarm': () => ({ ok: true }),
+  };
+  for (const [channel, answer] of Object.entries(answers)) {
+    ipcMain.removeHandler(channel);
+    ipcMain.handle(channel, (_event, input) => answer(input));
+  }
+}
+
 async function runInElectron({ window, project, options }) {
-  const { app, nativeImage } = require('electron');
+  const { app, ipcMain, nativeImage } = require('electron');
+  // Before the AI panel opens, so nothing it reads is this computer's.
+  standInForAgent(ipcMain);
   const { createDriver } = require('../../../helpers/e2e/soakDriver.js');
   const { installRecorder } = require('../../../helpers/e2e/panelRecorder.js');
   const { waitFor, waitForSteady } = require('../../../helpers/waitFor.js');
@@ -553,7 +578,6 @@ async function runInElectron({ window, project, options }) {
     const page = await driver.evaluate(
       `(() => { const b = document.querySelector('.dm-tile .dm-body'); return { width: b.offsetWidth, height: b.offsetHeight }; })()`,
     );
-    const { ipcMain } = require('electron');
     const captured = [];
     ipcMain.removeHandler('ai:prompt');
     ipcMain.handle('ai:prompt', (_event, input) => {

@@ -3,10 +3,9 @@
 // second of two rules for one address); the rest need a person to choose (a loop, a page that is gone), so they open
 // the redirect's window instead. Pure: it takes the rule and its problem and returns what to do.
 import { assert } from '../../../shared/core/assert';
-import type { RedirectProblem } from '../../../shared/properties/redirects/redirectChecks';
 import { REDIRECT_LIMITS } from '../../../shared/properties/redirects/redirectLimits';
 import type { RedirectStatus } from '../../../shared/properties/redirects/redirectValues';
-import type { RedirectEdit, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
+import type { RedirectEdit, RedirectProblem, RedirectView } from '../../../shared/properties/redirects/redirectsContract';
 
 export type RedirectFix = { readonly kind: 'write'; readonly edit: RedirectEdit } | { readonly kind: 'open' };
 

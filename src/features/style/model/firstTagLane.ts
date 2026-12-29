@@ -51,6 +51,8 @@ type Lane = {
   /** The selector the first write asked for, and the selector its rule was created under (`.class` for a bare tag). */
   readonly requested: string;
   readonly selector: string;
+  /** Whether the tag's own edit puts that selector's class on the element. */
+  readonly addsClass: boolean;
   /** The style documents of this file the scan already showed when the lane opened. */
   readonly knownKeys: ReadonlySet<string>;
   phase: Phase;
@@ -81,13 +83,20 @@ export class FirstTagLane {
   }
 
   /** The first write that needs the tag opens the lane, before it joins it. */
-  open(input: { readonly filePath: string; readonly requested: string; readonly selector: string; readonly knownKeys: Iterable<string> }): void {
+  open(input: {
+    readonly filePath: string;
+    readonly requested: string;
+    readonly selector: string;
+    readonly addsClass: boolean;
+    readonly knownKeys: Iterable<string>;
+  }): void {
     assert(this.lane === undefined, 'FirstTagLane.open: one tag is created at a time');
     assert(input.selector.length > 0, 'FirstTagLane.open: the new rule has a selector');
     this.lane = {
       filePath: input.filePath,
       requested: input.requested,
       selector: input.selector,
+      addsClass: input.addsClass,
       knownKeys: new Set(input.knownKeys),
       phase: 'collecting',
       scansWithoutTag: 0,
@@ -123,6 +132,14 @@ export class FirstTagLane {
     const dropped = lane.queue.delete(`${selector}\u0000${prop}`);
     assert(!lane.queue.has(`${selector}\u0000${prop}`), 'FirstTagLane.supersede: nothing older waits for this property');
     return dropped ? 'dropped' : 'none-waiting';
+  }
+
+  /** The selector a write for `requested` is written under, and whether the tag's own edit puts that class on the element. */
+  ruleOf(requested: string): { readonly selector: string; readonly addsClass: boolean } {
+    const lane = this.lane;
+    assert(lane !== undefined, 'FirstTagLane.ruleOf: a lane is open');
+    const selector = requested === lane.requested ? lane.selector : requested;
+    return { selector, addsClass: lane.addsClass && selector === lane.selector };
   }
 
   /** The writes that go into the new tag itself: the first selector's, joined in the event that opened the lane. */

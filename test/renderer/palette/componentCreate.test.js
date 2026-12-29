@@ -569,7 +569,7 @@ const check = (what, condition, detail) => {
         await new Promise((resolve) => setTimeout(resolve, 560));
       });
     };
-    const tip = () => dom.window.document.querySelector('.rail-tooltip.below');
+    const tip = () => dom.window.document.querySelector('.rail-tooltip');
     check('nothing appears the instant it is hovered', !tip(), tip()?.textContent);
     await hover();
     check('resting on it says what to do instead', /select an element/i.test(tip()?.textContent || ''), tip()?.textContent);
@@ -610,8 +610,8 @@ const check = (what, condition, detail) => {
     check('a typed name is left as typed while typing', field()?.value === 'Component name', field()?.value);
     check(
       'but the dialog shows what it will be saved as',
-      /ComponentName\.astro/.test(dom.window.document.querySelector('.modal .tip-anchor .info-hint-text')?.textContent || ''),
-      dom.window.document.querySelector('.modal .tip-anchor .info-hint-text')?.textContent,
+      /ComponentName\.astro/.test(dom.window.document.querySelector('.modal .create-path')?.textContent || ''),
+      dom.window.document.querySelector('.modal .create-path')?.textContent,
     );
     check('and it can be created', createButton()?.disabled === false, String(createButton()?.disabled));
 
@@ -696,18 +696,8 @@ const check = (what, condition, detail) => {
     check('a counts line says what moves and what is passed', /3 moving in, 0 passed as props/.test(modalText()), modalText());
     const list = dom.window.document.querySelector('.extract-value-list');
     check('the list is one scroll container of rows', !!list && list.querySelectorAll('.extract-value').length === 3, list?.innerHTML);
-    // Jsdom does no layout, so the guards against a clipped last row are the stylesheet's rules.
-    const css = readSource('src/app/styles.css');
-    const listRule = sourceBlock(css, css.indexOf('.extract-value-list {'));
-    check('the list scrolls inside a bounded height', /max-height:\s*\d+px/.test(listRule) && /overflow-y:\s*auto/.test(listRule), listRule);
-    check('with padding past the last row so it is never cut', /padding:\s*\d+px \d+px (1[0-9]|[2-9]\d)px/.test(listRule), listRule);
-    check('and rows snap so none stops half in view', /scroll-snap-type:\s*y/.test(listRule) && /scroll-snap-align:\s*start/.test(css), listRule);
-    check(
-      'the dialog is capped to the window with the footer outside the scroller',
-      /\.modal\.create-component \.modal-body\s*\{[^}]*overflow-y:\s*auto/.test(css) && !!dom.window.document.querySelector('.modal > .modal-footer'),
-      'no capped dialog',
-    );
-    check('the dialog never draws the primary button grey on hover', !/\.modal\.create-component[^{]*button\.primary:hover/.test(css), 'a hover rule');
+    // How the list scrolls, is cut and stays in the window is layout: moveStylesListLayout.test.js measures it in Chromium.
+    check('the footer is outside the scroller', !!dom.window.document.querySelector('.modal > .modal-footer'), 'the footer scrolls');
     const bulk = (label) => [...dom.window.document.querySelectorAll('.extract-bulk [role="tab"]')].find((tab) => tab.textContent === label);
     check('a bulk control sits in the header', !!bulk('Move all') && !!bulk('Pass all as props'), modalText());
     check('it starts on Move all', bulk('Move all')?.getAttribute('aria-selected') === 'true', modalText());

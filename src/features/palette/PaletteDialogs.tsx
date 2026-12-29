@@ -1,4 +1,5 @@
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
+import { CheckBox } from '../../ui/CheckBox';
 import { CodeInline } from '../../ui/CodeBlock';
 import InfoHint from '../../ui/InfoHint';
 import { SegmentedTabs, type SegmentedTab } from '../../ui/SegmentedTabs';
@@ -7,7 +8,7 @@ import { ErrorToast } from '../../ui/ErrorToast';
 import { reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import TipAnchor from '../../ui/TipAnchor';
 import Popup from '../../ui/Popup';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { TypedMessageRef } from '../../../shared/properties/i18n/messageRef';
 import type { ExtractionPlan, ExtractionValue } from '../../editor/extractFrontmatter';
 import type { MoveStyleCandidate, StyleHome } from '../../editor/moveStyleTypes';
@@ -98,13 +99,12 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
   const blocked = problem !== undefined || target.folder === undefined;
   const error = problem === undefined ? undefined : translateDescribed(problem);
   const shown = text.trim() ? error : undefined;
-  // What the name will become, or that another component already has it: both are the field's tooltip (hover and focus), never a
-  // line under it, so the dialog keeps its height whatever is typed. The same-name case also warns once, with a toast, when it starts.
+  // Where the component will be saved is a line of the dialog that is always there and one line high, so nothing moves while it
+  // follows the name and the folder. That another component has the name is the name field's tooltip, and one toast when it starts.
   const twinWarning = target.twin === undefined ? undefined : translate('palette.rename.sameNameElsewhere', { name, file: target.twin });
-  const nameTip =
-    shown === undefined && twinWarning !== undefined
-      ? twinWarning
-      : translate('palette.create.hint', { label: props.source.label, tag: `<${name || 'Name'} />`, file: target.file });
+  const hint =
+    shown === undefined ? translate('palette.create.hint', { label: props.source.label, tag: `<${name || 'Name'} />`, file: target.file }) : undefined;
+  const pathId = useId();
   const hasTwin = shown === undefined && twinWarning !== undefined;
   useEffect(() => {
     if (hasTwin && twinWarning !== undefined) {
@@ -127,7 +127,17 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
         <>
           <div className="modal-header">{translate('palette.create.title')}</div>
           <div className="modal-body">
-            <ComponentNameField inputRef={inputRef} text={text} setText={setText} error={shown} tip={nameTip} submit={submit} onClose={close} />
+            <ComponentNameField
+              inputRef={inputRef}
+              text={text}
+              setText={setText}
+              error={shown}
+              hint={hint}
+              tip={hasTwin ? twinWarning : undefined}
+              describedBy={pathId}
+              submit={submit}
+              onClose={close}
+            />
             <FolderField
               root={props.root}
               folders={target.folders}
@@ -138,11 +148,13 @@ export function CreateComponentModal(props: CreateComponentModalProps) {
               setNewFolder={setNewFolder}
               submit={submit}
               onClose={close}
-            />
+            >
+              <SavedAs id={pathId} file={target.file} />
+            </FolderField>
             <ValueChoices values={plan.values} asProp={asProp} onChange={setAsProp} />
             <MoveStyleChoices state={styles.state} chosen={styles.chosen} onChange={styles.setChosen} />
           </div>
-          <div className="modal-footer">
+          <div className="modal-footer modal-footer-filled">
             <button onClick={close}>{translate('ui.cancel')}</button>
             <button className="primary" disabled={blocked} onClick={submit}>
               {translate('palette.create.submit')}
@@ -196,6 +208,7 @@ function MoveStyleChoices({
   readonly onChange: (chosen: ReadonlySet<string>) => void;
 }) {
   const translate = useTranslate();
+  const titleId = useId();
   if (state.kind === 'none') {
     return undefined;
   }
@@ -212,9 +225,10 @@ function MoveStyleChoices({
     onChange(next);
   };
   return (
-    <div className="extract-values move-styles">
+    <div className="extract-values move-styles" role="group" aria-labelledby={titleId}>
       <div className="extract-values-head">
-        <label>{translate('palette.create.styles.title')}</label>
+        <label id={titleId}>{translate('palette.create.styles.title')}</label>
+        {state.kind === 'ready' && <AllStylesCheck candidates={state.candidates} chosen={chosen} onChange={onChange} />}
       </div>
       {state.kind === 'ready' ? (
         <>
@@ -232,6 +246,34 @@ function MoveStyleChoices({
   );
 }
 
+// Ticks every style at once, the ones scrolled out of view too, and clears them once all are ticked; from a mixed list it
+// ticks the rest. One style has nothing to gather, so its own box is enough.
+function AllStylesCheck({
+  candidates,
+  chosen,
+  onChange,
+}: {
+  readonly candidates: readonly MoveStyleCandidate[];
+  readonly chosen: ReadonlySet<string>;
+  readonly onChange: (chosen: ReadonlySet<string>) => void;
+}) {
+  const translate = useTranslate();
+  if (candidates.length < 2) {
+    return undefined;
+  }
+  const names = candidates.map((candidate) => candidate.name);
+  const count = names.filter((name) => chosen.has(name)).length;
+  const checked = count === 0 ? false : count === names.length ? true : 'mixed';
+  return (
+    <CheckBox
+      className="move-style-all"
+      label={translate('palette.create.styles.all')}
+      checked={checked}
+      onToggle={() => onChange(new Set(checked === true ? [] : names))}
+    />
+  );
+}
+
 function MoveStyleRow({
   candidate,
   checked,
@@ -246,13 +288,14 @@ function MoveStyleRow({
   const reach = candidate.reach;
   return (
     <label className="extract-value">
-      <input
-        type="checkbox"
+      <CheckBox
+        className="move-style-check"
+        label={translate('palette.create.styles.checkAria', { name: candidate.name })}
         checked={checked}
-        aria-label={translate('palette.create.styles.checkAria', { name: candidate.name })}
-        onChange={() => onToggle(candidate.name)}
-      />
-      <CodeInline className="extract-value-name move-style-name" text={`.${candidate.name}`} />
+        onToggle={() => onToggle(candidate.name)}
+      >
+        <CodeInline className="extract-value-name move-style-name" text={`.${candidate.name}`} />
+      </CheckBox>
       {reach.kind === 'onlyHere' ? undefined : (
         <span className="extract-value-tag">
           {translate('palette.create.styles.alsoUsed')}
@@ -349,7 +392,9 @@ function ComponentNameField({
   text,
   setText,
   error,
+  hint,
   tip,
+  describedBy,
   submit,
   onClose,
 }: {
@@ -357,19 +402,24 @@ function ComponentNameField({
   readonly text: string;
   readonly setText: React.Dispatch<React.SetStateAction<string>>;
   readonly error: string | undefined;
-  /** What the field's tooltip says: what the name becomes, or that the name is already used elsewhere. */
-  readonly tip: string;
+  /** What the markup becomes, for a pointer on the label; undefined while the name cannot be used. */
+  readonly hint: string | undefined;
+  /** The field's tooltip: that the name is already used elsewhere; undefined when there is nothing to warn about. */
+  readonly tip: string | undefined;
+  /** The line that says where the component will be saved, read with the field by a screen reader. */
+  readonly describedBy: string;
   readonly submit: () => void;
   readonly onClose: () => void;
 }) {
   const translate = useTranslate();
   return (
-    <div>
-      <label>{translate('palette.create.name')}</label>
+    <div className="create-name">
+      <label data-tooltip={hint}>{translate('palette.create.name')}</label>
       <TipAnchor text={tip}>
         <input
           ref={inputRef}
           aria-invalid={error !== undefined || undefined}
+          aria-describedby={describedBy}
           value={text}
           spellCheck={false}
           // i18n-ignore: an example component identifier, not prose.
@@ -389,6 +439,29 @@ function ComponentNameField({
   );
 }
 
+// Where the component will be saved, one quiet line under the two fields that decide it. A path too long for the line is cut in
+// its folders, so the file name, the part being typed, stays in view, and only then does pointing at it say the whole path: a
+// tip that repeats what is readable would only lie over Create.
+function SavedAs({ id, file }: { readonly id: string; readonly file: string }) {
+  const translate = useTranslate();
+  const nameStart = file.lastIndexOf('/');
+  assert(nameStart > 0, 'SavedAs: a component is saved in a folder');
+  const measure = (event: React.MouseEvent<HTMLElement>) => {
+    const line = event.currentTarget;
+    const cut = [...line.children].some((part) => part.scrollWidth > part.clientWidth);
+    line.dataset['tooltip'] = cut ? file : '';
+  };
+  return (
+    <div id={id} className="create-path">
+      <span className="create-path-label">{translate('palette.rename.path')}</span>{' '}
+      <bdi className="create-path-file" dir="ltr" onMouseEnter={measure}>
+        <span className="create-path-folder">{file.slice(0, nameStart)}</span>
+        <span className="create-path-name">{file.slice(nameStart)}</span>
+      </bdi>
+    </div>
+  );
+}
+
 // The folder under the components root: the root first and chosen, every folder that holds a component as its path, and a
 // last row that opens a field for a new one, nested with `/`. What is typed is checked as it is typed and the reason shown.
 function FolderField(props: {
@@ -401,6 +474,8 @@ function FolderField(props: {
   readonly setNewFolder: (text: string) => void;
   readonly submit: () => void;
   readonly onClose: () => void;
+  /** The line under the field: where the name and this folder save the component. */
+  readonly children: React.ReactNode;
 }) {
   const translate = useTranslate();
   const rootName = props.root.slice(props.root.lastIndexOf('/') + 1);
@@ -433,6 +508,7 @@ function FolderField(props: {
           }}
         />
       )}
+      {props.children}
     </div>
   );
 }
@@ -440,9 +516,6 @@ function FolderField(props: {
 type ValueChoice = 'move' | 'prop';
 /** The bulk control's state: one choice for every value that has one, or `mixed` when they differ. */
 type BulkChoice = ValueChoice | 'mixed';
-
-/** The most values a dialog lists; a piece reading more is a caller bug, not a list to draw. */
-const VALUE_ROWS_MAX = 256;
 
 // What the page does with each value the piece reads. Move leads because the
 // section and its data belong together; a value that can't move says why, in place
@@ -461,7 +534,6 @@ function ValueChoices({
   if (values.length === 0) {
     return undefined;
   }
-  assert(values.length <= VALUE_ROWS_MAX, 'ValueChoices: the values fit the list');
   const choosable = values.filter((value) => value.kind !== 'locked');
   const choose = (name: string, choice: ValueChoice): void => {
     const next = new Set(asProp);

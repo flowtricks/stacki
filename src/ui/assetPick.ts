@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { WireAssetEntry } from '../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../shared/ipc/ipcWire';
 import { assert } from '../../shared/core/assert';
 import type { AppMediaKind } from '../../shared/properties/appsRpc';
 import { askAppOverride } from './appOverrideSlot';

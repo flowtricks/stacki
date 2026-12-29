@@ -6,7 +6,7 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
 import type { Formatters } from '../../../shared/core/i18n/format';
-import type { IpcResults } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
 import { withReferencedMessage } from '../../../shared/core/i18n/referencedMessage';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
@@ -41,7 +41,7 @@ export interface GitProject {
 
 /** What the editor around the session provides. */
 export interface GitHost {
-  readonly info: IpcResults['git:info'] | undefined;
+  readonly info: GitResults['git:info'] | undefined;
   readonly refresh: () => Promise<unknown>;
   /** The editor's own long-running work; no git action starts during it. */
   readonly busy: string | undefined;
@@ -453,7 +453,7 @@ export function commitReminderDotLabel(reminder: CommitReminder, translate: Tran
   }
 }
 
-type Repository = IpcResults['git:info'] | undefined;
+type Repository = GitResults['git:info'] | undefined;
 
 /** The reminder for the project on screen, driven by the git info the editor already keeps current. */
 export function useCommitReminder(info: Repository, project: GitProject): CommitReminder {

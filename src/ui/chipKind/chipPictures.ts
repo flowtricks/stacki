@@ -10,7 +10,7 @@
 // from the project's own listing through the main process's path resolver, large files are skipped, and the
 // thumbnail queue reads a couple of files at a time however many chips ask.
 
-import type { WireAssetEntry } from '../../../shared/ipc/ipcResults';
+import type { WireAssetEntry } from '../../../shared/ipc/ipcWire';
 import { resolveAssetImport } from '../../ipc/assetBridge';
 import { sourceCandidates } from '../AssetThumb';
 import { THUMBNAIL_EXT, thumbnailAddress } from '../assetThumbnails';

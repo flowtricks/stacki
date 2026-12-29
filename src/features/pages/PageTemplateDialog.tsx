@@ -391,6 +391,7 @@ export function ContentFields({
         <label>{translate('pages.template.collection')}</label>
         <Dropdown
           livePreview={false}
+          ariaLabel={translate('pages.template.collection')}
           value={form.collection}
           placeholder={collections === undefined ? translate('pages.template.collection.reading') : translate('pages.template.collection.choose')}
           options={collectionOptions(collections ?? [], translate)}
@@ -429,6 +430,7 @@ export function ContentFields({
             label={form.contentSlug === ENTRY_ID ? translate('pages.template.entryId') : form.contentSlug}
             title={translate('pages.template.addressUses')}
             surface="data"
+            look="field"
           >
             {(close) => (
               <SampleTree
@@ -804,6 +806,7 @@ function HttpFields({
           label={translate('pages.template.http.headers', { count: named })}
           title={translate('pages.template.http.requestHeaders')}
           surface="form"
+          look="chip"
         >
           {form.headers.map((row, index) => (
             <HeaderFields
@@ -951,6 +954,7 @@ function AddressField({ list, form, set }: { readonly list: SampleList; readonly
         label={form.slugPath.length > 0 ? form.slugPath : translate('pages.template.addressChoose')}
         title={translate('pages.template.addressUses')}
         surface="data"
+        look="field"
       >
         {(close) => (
           <SampleTree
@@ -974,7 +978,7 @@ function AddressField({ list, form, set }: { readonly list: SampleList; readonly
 function FieldsPopover({ list, form, set }: { readonly list: SampleList; readonly form: TemplateForm; readonly set: SetForm }) {
   const translate = useTranslate();
   return (
-    <DetailPopover label={fieldsSummary(form.fields.length, list.count, translate)} title={translate('pages.template.fieldsTitle')} surface="data">
+    <DetailPopover label={fieldsSummary(form.fields.length, list.count, translate)} title={translate('pages.template.fieldsTitle')} surface="data" look="chip">
       <SampleTree
         list={list}
         mode={{

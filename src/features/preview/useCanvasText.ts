@@ -11,13 +11,7 @@ import { noteCanvasRichHistory, noteCanvasTextEditing } from '../../editor/canva
 import type { CanvasEditFormat, CanvasTextEdit } from './canvasTextSource';
 import type { BoundTextBlockReason } from '../../editor/boundText';
 import { useEffect, useRef, type RefObject } from 'react';
-import {
-  canvasTextUnfolded,
-  parseCanvasTextEvent,
-  type CanvasRichEditName,
-  type CanvasTextCatalog,
-  type CanvasTextRunValue,
-} from '../../../shared/properties/canvasText';
+import { canvasTextUnfolded, parseCanvasTextEvent, type CanvasRichEditName, type CanvasTextCatalog } from '../../../shared/properties/canvasText';
 import { applyCanvasText, applyCanvasTexts, canvasTextNodes, canvasTextPlans, type CanvasSourceNode } from './canvasTextSource';
 import { createCanvasTextOverlay } from './canvasTextOverlay';
 import { onCanvasTextRefresh } from './canvasTextRefresh';
@@ -43,7 +37,8 @@ export interface CanvasTextDocument {
   readonly source: string;
   readonly nodes: readonly CanvasSourceNode[];
   readonly pathFor: (id: string) => string | undefined;
-  readonly apply: (source: string, position: number) => Promise<void>;
+  /** Writes the page's source. `position` is where the edit is, whose element is then selected; undefined keeps the selection. */
+  readonly apply: (source: string, position: number | undefined) => Promise<void>;
   readonly report: (message: string) => void;
   readonly loadContent: (document: CanvasTextDocument) => Promise<readonly CanvasTextEdit[]>;
   /**
@@ -99,6 +94,8 @@ export function useCanvasText(options: Options): void {
   const translate = useTranslate();
   const current = useRef(options);
   current.current = { ...options, translate };
+  const endingRef = useRef(new Set<string>());
+  const ending = endingRef.current;
   // One for as long as the canvas lives: a save outlives the catalog it was typed under.
   const richRef = useRef<ReturnType<typeof createCanvasRichSaver>>();
   richRef.current ??= createCanvasRichSaver();
@@ -108,7 +105,7 @@ export function useCanvasText(options: Options): void {
   const source = document?.source;
   const components = document?.components;
   const settings = document?.settings;
-  useEffect(() => startCanvasText(current, richSaver), [file, source, components, settings, richSaver]);
+  useEffect(() => startCanvasText(current, richSaver, ending), [file, source, components, settings, richSaver, ending]);
   const focus = (document?.focus ?? []).join('\n');
   const occurrence = options.occurrence;
   useEffect(() => startCanvasFocus(current, focus, occurrence), [focus, occurrence]);
@@ -124,7 +121,11 @@ function startCanvasFocus(current: RefObject<Options>, focus: string, occurrence
   return current.current?.subscribeLoad(send);
 }
 
-function startCanvasText(current: RefObject<Options>, richSaver: ReturnType<typeof createCanvasRichSaver>) {
+/** How long a session that closed an open edit waits for the frame to answer: one message each way. */
+const ENDING_ANSWER_MS = 5_000;
+
+// `ending` holds the sessions that still answer for an edit they closed: their save is theirs, not a stale one.
+function startCanvasText(current: RefObject<Options>, richSaver: ReturnType<typeof createCanvasRichSaver>, ending: Set<string>) {
   const initial = current.current?.document;
   if (!initial) {
     return;
@@ -161,12 +162,15 @@ function startCanvasText(current: RefObject<Options>, richSaver: ReturnType<type
     session,
     overlay,
     richSaver,
+    ending,
     plans: () => plans,
   });
   window.addEventListener('message', receive);
   return () => {
     disposed = true;
-    overlay.close();
+    if (overlay.close()) {
+      receiveLastEdit({ current, session, ending, receive });
+    }
     clearCanvasTextDraft(session);
     clearCanvasTextSelection(session);
     // An editor that outlives this catalog says its content again under the next one.
@@ -183,12 +187,43 @@ function startCanvasText(current: RefObject<Options>, richSaver: ReturnType<type
   };
 }
 
+// The catalog is rebuilt when anything it is made from changes: a component, a setting, the page itself. An edit open at
+// that moment is closed, and its words come back under this session after its own listener is gone. While the page's
+// source is the same they are saved by the plans they were typed against; otherwise `receive` says they were not.
+function receiveLastEdit(options: {
+  readonly current: RefObject<Options>;
+  readonly session: string;
+  readonly ending: Set<string>;
+  readonly receive: (event: MessageEvent<unknown>) => void;
+}) {
+  const { session, ending, receive } = options;
+  const answer = (event: MessageEvent<unknown>) => {
+    const message = canvasTextMessage(event, options.current.current ?? undefined);
+    if (message?.type === 'avb:text-save' && message.session === session) {
+      receive(event);
+    } else if (message?.type === 'avb:text-inactive' && message.session === session) {
+      // Said here as well as by a live session, or the menu's Undo would stay with an editor that is gone.
+      noteCanvasTextEditing('inactive');
+      stop();
+    }
+  };
+  const stop = () => {
+    clearTimeout(timer);
+    ending.delete(session);
+    window.removeEventListener('message', answer);
+  };
+  const timer = setTimeout(stop, ENDING_ANSWER_MS);
+  ending.add(session);
+  window.addEventListener('message', answer);
+}
+
 interface CanvasTextReceiverOptions {
   readonly current: RefObject<Options>;
   readonly initial: CanvasTextDocument;
   readonly session: string;
   readonly overlay: ReturnType<typeof createCanvasTextOverlay>;
   readonly richSaver: ReturnType<typeof createCanvasRichSaver>;
+  readonly ending: ReadonlySet<string>;
   readonly plans: () => readonly CanvasTextEdit[];
 }
 
@@ -229,7 +264,11 @@ function createCanvasTextReceiver(options: CanvasTextReceiverOptions) {
       showRichPlus(message, options);
       return;
     }
-    if (busy || message.key === takeover.key) {
+    if (message.key === takeover.key) {
+      return;
+    }
+    if (busy) {
+      reportUnsaved(message, options, 'preview.text.sourceChanged');
       return;
     }
     if (message.type === 'avb:text-selection') {
@@ -244,6 +283,8 @@ function createCanvasTextReceiver(options: CanvasTextReceiverOptions) {
     }
     const plan = options.plans().find((entry) => entry.target.key === message.key);
     if (!plan) {
+      // CMS text is offered under new keys each time the CMS is read again.
+      reportUnsaved(message, options, 'preview.text.sourceChanged');
       return;
     }
     if (message.type === 'avb:text-draft') {
@@ -256,7 +297,10 @@ function createCanvasTextReceiver(options: CanvasTextReceiverOptions) {
     busy = true;
     const draft = canvasTextDraft.get();
     void saveCanvasText(plan, message, options)
-      .catch((error: unknown) => options.initial.report(String(error)))
+      .catch((error: unknown) => {
+        options.initial.report(String(error));
+        forgetTypedWords(message, options);
+      })
       .finally(() => {
         busy = false;
         if (canvasTextDraft.get() === draft) {
@@ -264,6 +308,23 @@ function createCanvasTextReceiver(options: CanvasTextReceiverOptions) {
         }
       });
   };
+}
+
+// Typed words that cannot be written: said, with the words to copy, since the canvas goes back to what the file says.
+// Any other message (a draft, a selection) has nothing to lose.
+function reportUnsaved(message: CanvasTextMessage, options: Pick<CanvasTextReceiverOptions, 'current'>, why: MessageKey) {
+  if (message.type !== 'avb:text-save') {
+    return;
+  }
+  const translate = options.current.current?.translate ?? ENGLISH_TRANSLATE;
+  const words = [message, ...(message.also ?? [])].map(({ value }) => value).join('\n');
+  reportErrorToast(translate(why), [{ label: translate('structure.menu.copy'), run: () => navigator.clipboard.writeText(words) }]);
+  forgetTypedWords(message, options);
+}
+
+// The frame shows typed words ahead of their rendering (frameTextNative.ts showTypedWords): none is coming for these.
+function forgetTypedWords(message: { readonly session: string; readonly key: string }, options: Pick<CanvasTextReceiverOptions, 'current'>) {
+  options.current.current?.post({ type: 'avb:text-unsaved', session: message.session, key: message.key });
 }
 
 // The images of a paste typed in the block editor, saved among the project's assets as rich text's images are: under
@@ -367,7 +428,7 @@ function showRichPlus(message: { readonly session: string; readonly rect?: Canva
 // with others, the words save as any text does, so a setting that is off changes nothing.
 function savedWithBreaks(
   plan: CanvasTextEdit,
-  message: CanvasTextRunValue & { readonly also?: readonly CanvasTextRunValue[] },
+  message: CanvasTextSave,
   options: CanvasTextReceiverOptions & { readonly nodes: ReadonlyMap<string | undefined, CanvasSourceNode> },
 ): boolean {
   const breaks = plan.target.breaks;
@@ -378,18 +439,14 @@ function savedWithBreaks(
   const written =
     node?.kind === 'text' && node.id !== undefined && options.initial.format?.breaks?.(node.id, breaks, canvasTypedText(plan.target.value, message.value));
   if (written !== true) {
-    options.initial.report((options.current.current?.translate ?? ENGLISH_TRANSLATE)('preview.text.cannotFormat'));
+    reportUnsaved(message, options, 'preview.text.cannotFormat');
   }
   return true;
 }
 
 // One text saves through its own plan. Texts one selection changed together are
 // written in one source edit, so they land together and undo as one step.
-function saveCanvasText(
-  plan: CanvasTextEdit,
-  message: CanvasTextRunValue & { readonly also?: readonly CanvasTextRunValue[] },
-  options: CanvasTextReceiverOptions,
-) {
+function saveCanvasText(plan: CanvasTextEdit, message: CanvasTextSave, options: CanvasTextReceiverOptions) {
   if (!message.also) {
     return plan.apply(message.value);
   }
@@ -398,7 +455,7 @@ function saveCanvasText(
     return edit?.plan ? [{ plan: edit.plan, value: canvasTypedText(edit.target.value, value) }] : [];
   });
   if (edits.length !== message.also.length + 1) {
-    options.initial.report((options.current.current?.translate ?? ENGLISH_TRANSLATE)('preview.text.pageChanged'));
+    reportUnsaved(message, options, 'preview.text.pageChanged');
     return Promise.resolve();
   }
   const position = Math.min(...edits.map((edit) => edit.plan.start));
@@ -452,17 +509,19 @@ function canvasTextSessionMessage(event: MessageEvent<unknown>, options: CanvasT
     saveRichText({ ...richEditOf(message.edit), html: message.html, base: message.base }, options);
     return undefined;
   }
+  if (message.session !== options.session && options.ending.has(message.session)) {
+    return undefined;
+  }
   const stale = message.session !== options.session || host.document?.source !== options.initial.source || host.document.file !== options.initial.file;
   if (stale) {
-    if (message.type === 'avb:text-save') {
-      // Typed words that cannot be saved are said to be unsaved.
-      const translate = host.translate ?? ENGLISH_TRANSLATE;
-      options.initial.report(translate('preview.text.sourceChanged'));
-    }
+    reportUnsaved(message, options, 'preview.text.sourceChanged');
     return undefined;
   }
   return message;
 }
+
+type CanvasTextMessage = NonNullable<ReturnType<typeof canvasTextMessage>>;
+type CanvasTextSave = Extract<CanvasTextMessage, { readonly type: 'avb:text-save' }>;
 
 function canvasTextMessage(event: MessageEvent<unknown>, host: Options | undefined) {
   if (!host?.url || event.source !== host.frame.current?.contentWindow || event.origin !== new URL(host.url).origin) {

@@ -627,6 +627,7 @@
 }
 .ai-model-picker-header {
   display: flex;
+  flex: none;
   flex-direction: column;
   gap: 8px;
   padding: 2px 2px 8px;
@@ -641,15 +642,31 @@
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
-/* The provider switch: the menu pill's capsule (menu.css), quiet until chosen. */
+.ai-model-picker-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* The highlight is the row Enter chooses, and it follows the pointer when that moves (ModelPickerPanel.tsx). A second
+   row lit only because it came to lie under a still pointer would say otherwise. */
+.ai-model-picker-body .menu-row:hover:not(.is-open) {
+  background: none;
+}
+/* The provider switch: the menu pill's capsule (menu.css), quiet until chosen. Many providers scroll here, three rows
+   and part of the next, so the list keeps its room in any window. */
 .ai-model-picker-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  max-height: min(92px, 22vh);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 .ai-model-picker-chip {
-  display: inline-flex;
-  align-items: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   padding: 2px 10px;
   border: 0;
   border-radius: 999px;
@@ -669,4 +686,8 @@
   background: rgba(0, 153, 255, 0.2);
   color: #7cc4ff;
   font-weight: 500;
+}
+.ai-model-picker-chip[aria-checked='true']:focus-visible {
+  background: rgba(0, 153, 255, 0.4);
+  color: var(--text);
 }

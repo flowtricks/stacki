@@ -20,7 +20,7 @@ import {
   type SelectorLayer,
 } from './selectors';
 import { spacingSides } from './spacingShorthand';
-import type { BreakpointId, ParsedRule, Specificity } from './styleTypes';
+import type { BreakpointId, ParsedDeclaration, ParsedRule, Specificity } from './styleTypes';
 import type { InlineDeclaration } from '../../../../shared/engine/inlineStyle';
 import { INLINE_STYLE_LABEL, INLINE_STYLE_SELECTOR } from './inlineTarget';
 import { queryContextImplies } from './queryWidth';
@@ -124,12 +124,18 @@ export type NativeResolveInput = {
   pseudoLayer?: string | undefined;
 };
 
+/** One declaration of the block a value comes from. */
+export type BlockDeclaration = Pick<ParsedDeclaration, 'prop' | 'value' | 'important'>;
+
 export type Contributor = {
   /** The matched selector's own text (e.g. '.a', '.parent .a', '.a:hover'). */
   selectorText: string;
   /** How a nested rule's selector reads as written (`.hero {.title}`); matching keeps `selectorText`. */
   display?: string;
   value: string;
+  /** Every declaration of the block the value is written in, in order. The browser answers for the whole
+   *  block (`gap: 1rem; row-gap: 2rem` is `gap: 2rem 1rem`), so the check against it needs the block too. */
+  block?: readonly BlockDeclaration[];
   important: boolean;
   specificity: Specificity;
   /** Document order of the owning rule (ascending = earlier in the cascade). */
@@ -766,6 +772,7 @@ function foldEmbedRule(matched: MatchedRule, view: ResolveView): FoldedRule | un
       selectorText: winner.text,
       ...(matched.rule.nestedDisplay === undefined ? {} : { display: matched.rule.nestedDisplay }),
       value: decl.value,
+      block: matched.rule.declarations,
       important: decl.important,
       specificity: winner.specificity,
       order: matched.rule.order,
@@ -845,6 +852,7 @@ function inlineContributors(inline: InlineResolveInput | undefined): ReadonlyMap
   if (inline === undefined) {
     return contributors;
   }
+  const block = inline.declarations.map((declaration) => ({ prop: declaration.property, value: declaration.value, important: declaration.important }));
   const declare = (prop: string, value: Declared): void => {
     if (contributors.get(prop)?.important === true && !value.important) {
       return;
@@ -853,6 +861,7 @@ function inlineContributors(inline: InlineResolveInput | undefined): ReadonlyMap
       selectorText: INLINE_STYLE_SELECTOR,
       display: INLINE_STYLE_LABEL,
       value: value.value,
+      block,
       important: value.important,
       specificity: INLINE_SPECIFICITY,
       order: INLINE_ORDER,

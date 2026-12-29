@@ -2,7 +2,8 @@
 // what the shell keeps about it. A page's state is src/editor/pageState.ts.
 import type { PasteSource } from '../editor/pasteDependencies';
 import type { Data } from '../../shared/core/boundary';
-import type { IpcResults, WireGitInfo, WireInjectedRoute } from '../../shared/ipc/ipcResults';
+import type { IpcResults } from '../../shared/ipc/ipcResults';
+import type { WireGitInfo, WireInjectedRoute } from '../../shared/ipc/ipcWire';
 import type { ScanResult } from '../../shared/properties/projectScan';
 import type { AssetRequest } from '../ui/assetPick';
 import type { CoalescedRun } from '../lib/coalescedRun';

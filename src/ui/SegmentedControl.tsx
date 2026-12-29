@@ -117,7 +117,7 @@ export default function SegmentedControl<T extends string>({
 
 // Arrow keys move the choice and the focus together, like a native radio group; they follow the reading direction
 // for left and right, wrap at the ends, and Home and End jump. A disabled control takes none.
-function moveWithArrowKey<T extends string>(
+export function moveWithArrowKey<T extends string>(
   event: ReactKeyboardEvent<HTMLDivElement>,
   {
     options,

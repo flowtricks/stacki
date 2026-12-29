@@ -6,22 +6,6 @@ import {
   parseSeoSetupRequest,
   parseSeoSourceRequest,
 } from '../properties/seo/seoContract';
-import { parseFontInspectRequest, parseFontRevertRequest, parseFontSetupRequest } from '../properties/fonts/fontsContract';
-import { parseFontChangeRequest, parseFontFileSampleRequest, parseFontRecoverRequest, parseFontSampleRequest } from '../properties/fonts/fontChanges';
-import { parseOnlinePreviewRequest } from '../properties/fonts/fontCatalog';
-import { parseCatalogRequest } from '../properties/fonts/fontProviderRequests';
-import { parseFontCapabilitiesRequest } from '../properties/fonts/fontCapabilities';
-import { parseLiteralEditRequest, parseTraceRequest, parseTraceRevertRequest } from '../properties/settingTrace/settingTraceContract';
-import { parseRedirectsChangeRequest, parseRedirectsRevertRequest, parseRedirectsSaveRequest } from '../properties/redirects/redirectsContract';
-import { parseConfigChangeRequest, parseConfigRevertRequest, parseConfigSaveRequest } from '../properties/configOptions/configOptionsContract';
-import {
-  parsePackagesChangeRequest,
-  parsePackagesConsentRequest,
-  parsePackagesDetailsRequest,
-  parsePackagesFlagsRequest,
-  parsePackagesSearchRequest,
-  parsePackagesStartRequest,
-} from '../properties/packages/packagesContract';
 import { parseGeneratedRequest } from '../properties/seo/seoGenerated';
 import { parseCodeFormatRequest, parseCodeIntelRequest } from './codeIntel';
 import { parseDeepLinkAnswerRequest, parseProjectOpenLinkRequest } from './deepLinkChannel';
@@ -29,6 +13,7 @@ import { parsePasteImageUse, parsePasteImportImages } from '../properties/pasteI
 import { FILE_EXPLORER_PAYLOADS } from './fileExplorer';
 import { FORMATTING_PAYLOADS } from './formattingChannels';
 import { LINT_AUDITS_PAYLOADS } from './lintAuditsChannels';
+import { SETTINGS_SCREEN_PAYLOADS } from './settingsScreenChannels';
 import { DESIGN_SESSION_PAYLOADS } from './designSession'; // Design mode (experimental): docs/design-mode/REMOVE.md
 import { parseLocaleSet } from './localeChannel';
 import { parseMergeResolution } from './mergeResolution';
@@ -470,7 +455,7 @@ export const IPC_PAYLOADS = {
   'content:renamePlan': object({ ...named, from: text, to: text }),
   // `index` is a position in getCollection's own order: the picker's entry pager
   // reads `stats[2]` as the page's code would.
-  'content:sampleEntry': object({ devUrl: maybeText, name: text, id: maybeText, index: optional(count) }),
+  'content:sampleEntry': object({ devUrl: maybeText, name: text, id: maybeText, index: optional(count), changedAtMs: optional(count) }),
   'content:sampleValue': object({
     ...project,
     devUrl: maybeText,
@@ -777,62 +762,8 @@ export const IPC_PAYLOADS = {
   'seo:revert': object({ ...project, request: parseSeoRevertRequest }),
   'seo:readSource': object({ ...project, request: parseSeoSourceRequest }),
   'seo:saveSource': object({ ...project, request: parseSeoSaveRequest }),
-  // The Fonts screen (Settings > Fonts): describe, check dropped or chosen files, preview and make a setup, undo it.
-  'fonts:read': object({ ...project }),
-  'fonts:inspect': object({ ...project, request: parseFontInspectRequest }),
-  'fonts:choose': object({ ...project }),
-  'fonts:preview': object({ ...project, request: parseFontSetupRequest }),
-  'fonts:setUp': object({ ...project, request: parseFontSetupRequest }),
-  'fonts:revert': object({ ...project, request: parseFontRevertRequest }),
-  // Changes to a font already set up (rename, weights, files, replace, remove, tag, role, move), previewed then
-  // made; recovery of a change a crash left half written; the online catalog, a preview face, a font's own files.
-  'fonts:previewChange': object({ ...project, request: parseFontChangeRequest }),
-  'fonts:change': object({ ...project, request: parseFontChangeRequest }),
-  'fonts:recover': object({ ...project, request: parseFontRecoverRequest }),
-  // Which provider's list (Fontsource's when none is named, as older callers send), and the project's font packages.
-  'fonts:catalog': object({ ...project, request: parseCatalogRequest }),
-  'fonts:packageFonts': object({ ...project }),
-  'fonts:onlinePreview': object({ ...project, request: parseOnlinePreviewRequest }),
-  'fonts:sample': object({ ...project, request: parseFontSampleRequest }),
-  // What one configured font supports, for the card's Advanced fields.
-  'fonts:capabilities': object({ ...project, request: parseFontCapabilitiesRequest }),
-  // A font file in the project that is not set up yet, drawn in itself on its row.
-  'fonts:fileSample': object({ ...project, request: parseFontFileSampleRequest }),
-  // The Redirects screen (Settings > Redirects): describe the list in _redirects or astro.config, preview and make a
-  // change, undo it, and the {} view's source.
-  'redirects:read': object({ ...project }),
-  'redirects:preview': object({ ...project, request: parseRedirectsChangeRequest }),
-  'redirects:change': object({ ...project, request: parseRedirectsChangeRequest }),
-  'redirects:revert': object({ ...project, request: parseRedirectsRevertRequest }),
-  'redirects:readSource': object({ ...project }),
-  'redirects:saveSource': object({ ...project, request: parseRedirectsSaveRequest }),
-  // The Config screen (Settings > Config): every astro.config option the installed Astro supports, by id; the same
-  // six as Site settings, with its undo and `{}` requests.
-  'config:read': object({ ...project }),
-  'config:preview': object({ ...project, request: parseConfigChangeRequest }),
-  'config:change': object({ ...project, request: parseConfigChangeRequest }),
-  'config:revert': object({ ...project, request: parseConfigRevertRequest }),
-  'config:readSource': object({ ...project }),
-  'config:saveSource': object({ ...project, request: parseConfigSaveRequest }),
-  // Where a setting written as code comes from (the "Set in code" rows of Settings > Site, Config and Redirects):
-  // the trace, then a change of the one literal it found, previewed, made and undone.
-  'trace:read': object({ ...project, request: parseTraceRequest }),
-  'trace:preview': object({ ...project, request: parseLiteralEditRequest }),
-  'trace:change': object({ ...project, request: parseLiteralEditRequest }),
-  'trace:revert': object({ ...project, request: parseTraceRevertRequest }),
-  // The Packages screen (Settings > Packages): describe the project's packages and health, the online checks the
-  // person allows, search and describe a package to add, plan one change, run it in the background, follow it and
-  // stop it.
-  'packages:read': object({ ...project }),
-  'packages:consent': object({ ...project, request: parsePackagesConsentRequest }),
-  'packages:check': object({ ...project }),
-  'packages:search': object({ ...project, request: parsePackagesSearchRequest }),
-  'packages:details': object({ ...project, request: parsePackagesDetailsRequest }),
-  'packages:flags': object({ ...project, request: parsePackagesFlagsRequest }),
-  'packages:plan': object({ ...project, request: parsePackagesChangeRequest }),
-  'packages:start': object({ ...project, request: parsePackagesStartRequest }),
-  'packages:job': object({ ...project }),
-  'packages:cancel': object({ ...project }),
+  // Settings > Fonts, Redirects, Config and Packages, and where a setting's value comes from (shared/ipc/settingsScreenChannels.ts).
+  ...SETTINGS_SCREEN_PAYLOADS,
   // What code makes of robots.txt or the sitemap (read only), a build into a temporary folder, and its cancel.
   'seo:generated': object({ ...project, request: parseGeneratedRequest }),
   'seo:build': object({ ...project, request: parseGeneratedRequest }),

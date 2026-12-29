@@ -62,7 +62,9 @@ export function studioCanvasText(
     nodes,
     projectPath: ROOT,
     loadContent: async (canvas) => [
-      ...(context.content === 'page' ? [] : await canvasContentEdits(canvas, translate('shell.canvasText.sharedContent'))),
+      ...(context.content === 'page'
+        ? []
+        : await canvasContentEdits(canvas, translate('shell.canvasText.sharedContent'), ({ undo, redo }) => document.recordCommand({ undo, redo }))),
       // The page's own frontmatter data: a data module beside the page is Desktop's to write.
       ...(await canvasBoundEdits(canvas, PAGE_ONLY, words)),
       ...(await canvasPropEdits(canvas, {

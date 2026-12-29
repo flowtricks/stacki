@@ -105,6 +105,7 @@ import {
 } from '../../../shared/properties/ai/rememberedSettings';
 import { described, noticeText } from './aiMessages';
 import { stopProcessTree } from '../../lib/nodeTools';
+import { mergeToolPaths, pathEnvironmentValue, setPathEnvironment } from '../../lib/platform';
 import { AcpConnection, METHOD_NOT_FOUND, type AcpAnswer, type AcpRequestFailure } from './acpConnection';
 import { installAdapter, runNpm, type NpmRunner } from './agentInstaller';
 import { withInstructionFiles } from './agentInstructions';
@@ -120,7 +121,7 @@ import {
   type CliFileSystem,
 } from './agentRegistry';
 import { isOlderVersion } from './cliVersion';
-import { realFileSystem, resolveWindowsCommand, runnableCliPath, type CommandLine } from './windowsCommand';
+import { realFileSystem, resolveWindowsCommand, runnableCli, type CommandFileSystem, type CommandLine, type RunnableCli } from './windowsCommand';
 import { ChangeLedger, parseLedgerTurns, serializeLedger, type LedgerDiff, type LedgerFiles, type TrackingMode } from './changeLedger';
 import { chatOption, CompactionCalls, eventsForUpdate, toolPaths } from './chatEvents';
 import { picksAfterPick, picksAfterTurn, picksInStep, withoutDangerousModes, type ChatPick } from './chatPicks';
@@ -230,6 +231,8 @@ export interface AgentHostDeps {
   readonly platform?: NodeJS.Platform;
   /** Where the CLI is looked for on PATH; tests give a fake one. */
   readonly cliFileSystem?: CliFileSystem;
+  /** Where Windows shims are read; tests give a fake one. */
+  readonly commandFileSystem?: CommandFileSystem;
   readonly version: string;
   /** Ask before agents work in a new project (Settings); when off, opening the panel allows it. */
   readonly askBeforeTrust?: () => boolean;
@@ -684,7 +687,9 @@ export class AgentHost {
     if (this.installing.has(agent)) {
       return { agent, state: 'installing' };
     }
-    if (this.cliPath(agent) === undefined) {
+    const cli = this.cliPath(agent);
+    // One that cannot start is as good as missing here; the guided setup says which of the two it is (agentSetup.ts).
+    if (cli === undefined || this.runnable(cli) === undefined) {
       return { agent, state: 'missing-cli' };
     }
     // An agent whose CLI speaks ACP has no adapter to install: a found CLI is all it needs.
@@ -1532,6 +1537,11 @@ export class AgentHost {
   private async ensureProcess(agent: AgentId, root: string): Promise<Result<AgentProcess, AiFailure>> {
     // Waited for first, so everything from "is one running?" to registering the new one stays in one step.
     const stops = this.stops;
+    const present = this.cliPath(agent);
+    if (present !== undefined && this.runnable(present) === undefined) {
+      // Before the sign-in is asked for: a CLI that cannot start cannot answer, and would read as signed out.
+      return err({ code: 'missing-cli', ...described('ai.error.cliIncomplete', { agent: AGENTS[agent].label }) });
+    }
     const permit = this.deps.permit === undefined ? 'allowed' : await this.deps.permit(agent);
     if (permit !== 'allowed') {
       return err(
@@ -1609,8 +1619,9 @@ export class AgentHost {
     const spawnedAt = this.deps.now();
     let child: ChildProcess;
     if (launch.kind === 'adapter') {
+      const runnable = this.runnable(cli) ?? { file: cli };
       const environment = {
-        ...adapterEnvironment(shell, launch.spec.cliVariable, runnableAdapterCli(cli, this.deps.environment())),
+        ...adapterEnvironment(this.withNode(shell, runnable), launch.spec.cliVariable, runnable.file),
         ...autoCompactEnvironment(agent, this.deps.autoCompactPercent?.()),
       };
       child = (this.deps.spawnAdapter ?? spawnAdapter)(entry, root, environment);
@@ -2825,7 +2836,29 @@ export class AgentHost {
       environment: this.deps.environment(),
       platform: this.deps.platform ?? process.platform,
       ...(this.deps.cliFileSystem === undefined ? {} : { fileSystem: this.deps.cliFileSystem }),
+      ...(this.deps.commandFileSystem === undefined ? {} : { commandFileSystem: this.deps.commandFileSystem }),
     });
+  }
+
+  /** What an adapter starts for `cli`: on Windows the program behind an npm shim, undefined when there is none (windowsCommand.ts). */
+  private runnable(cli: string): RunnableCli | undefined {
+    return runnableCli(cli, {
+      platform: this.deps.platform ?? process.platform,
+      environment: this.deps.environment(),
+      home: os.homedir(),
+      fileSystem: this.deps.commandFileSystem ?? realFileSystem(fs),
+    });
+  }
+
+  /** `environment` with the Node a script CLI runs on at the end of its PATH, so the person's own order still decides. */
+  private withNode(environment: Readonly<Record<string, string | undefined>>, { nodeDirectory }: RunnableCli): Readonly<Record<string, string | undefined>> {
+    if (nodeDirectory === undefined) {
+      return environment;
+    }
+    const platform = this.deps.platform ?? process.platform;
+    const extended = { ...environment };
+    setPathEnvironment(extended, mergeToolPaths(pathEnvironmentValue(environment, platform), [nodeDirectory], platform), platform);
+    return extended;
   }
 
   private forEachProcess(action: (process: AgentProcess) => void): void {
@@ -2839,14 +2872,6 @@ export class AgentHost {
 
 function processKey(agent: AgentId, root: string): string {
   return `${agent}\0${root}`;
-}
-
-/**
- * Windows: the adapter starts the person's CLI itself, and a .cmd shim would be refused (windowsCommand.ts), so the
- * native program behind it is handed over. A module function because `process` is a local name inside the host's methods.
- */
-function runnableAdapterCli(cli: string, environment: Readonly<Record<string, string | undefined>>): string {
-  return runnableCliPath(cli, { platform: process.platform, environment, home: os.homedir(), execPath: process.execPath, fileSystem: realFileSystem(fs) });
 }
 
 function spawnAdapter(entry: string, root: string, environment: Readonly<Record<string, string | undefined>>): ChildProcess {

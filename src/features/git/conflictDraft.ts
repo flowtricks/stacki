@@ -4,7 +4,7 @@ import { assert } from '../../../shared/core/assert';
 import { BOUNDARY_LIMITS } from '../../../shared/core/boundary';
 import type { MergeResolution } from '../../../shared/ipc/mergeResolution';
 import { mergeConflictSnapshot } from '../../../shared/ipc/mergeResolution';
-import type { WireMergeClash } from '../../../shared/ipc/ipcResults';
+import type { WireMergeClash } from '../../../shared/ipc/ipcWire';
 import type { Clash, ConflictChoice, ConflictChoices, Conflict } from './gitConflictModel';
 import { defaultChoice } from './gitConflictModel';
 

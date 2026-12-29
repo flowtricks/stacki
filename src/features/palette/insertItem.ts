@@ -14,6 +14,8 @@ export interface InsertCardPlace {
 export type InsertChoice =
   | { readonly type: 'component' | 'astroAsset'; readonly name: string; readonly path?: string }
   | { readonly type: 'element'; readonly tag: string }
+  /** One of the project's own SVG files (svgFiles.ts), inserted as the component importing it gives; `file` is project-relative. */
+  | { readonly type: 'svgFile'; readonly file: string }
   | {
       readonly type: 'map' | 'cond' | 'text' | 'comment' | 'expr' | 'doctype' | 'style' | 'script';
     };
@@ -26,7 +28,7 @@ export type InsertItem = InsertChoice & {
   /** Like `labelKey`, for a `sub` that is a sentence of ours. */
   readonly subKey?: MessageKey;
   readonly search?: string;
-  readonly cat: 'components' | 'elements' | 'other';
+  readonly cat: 'components' | 'elements' | 'other' | 'svgFiles';
   readonly icon: ReactNode;
   /**
    * Present on every item that is a card: components and `astro:assets` components. Its folder is the

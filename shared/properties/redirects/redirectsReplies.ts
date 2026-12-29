@@ -3,7 +3,6 @@
 import { boolean, count, digest, list, optional, record, text } from '../../core/boundary';
 import { projectFile } from '../fonts/fontsContract';
 import { parseChangePreview } from '../siteSettings/changePreview';
-import { REDIRECT_PROBLEM_CODES, type RedirectProblem } from './redirectChecks';
 import { REDIRECT_LIMITS } from './redirectLimits';
 import {
   OTHER_REDIRECT_SOURCES,
@@ -11,9 +10,11 @@ import {
   REDIRECT_ERROR_CODES,
   REDIRECT_HOSTS,
   REDIRECT_LOCKS,
+  REDIRECT_PROBLEM_CODES,
   REDIRECT_TARGET_BLOCKS,
   TRAILING_SLASHES,
   type OtherRedirects,
+  type RedirectProblem,
   type RedirectsChanged,
   type RedirectsPlan,
   type RedirectsResult,

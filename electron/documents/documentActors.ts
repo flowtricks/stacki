@@ -81,7 +81,11 @@ export {
 
 /** The app's host: the real disk, the shipping planner, the real parser, and
  * one structured telemetry line per outcome on `log`. */
-export function createNodeDocumentActors(input: { readonly log: (line: string) => void; readonly schedule: (task: () => void) => void }): DocumentActors {
+export function createNodeDocumentActors(input: {
+  readonly log: (line: string) => void;
+  readonly schedule: (task: () => void) => void;
+  readonly created?: (file: string) => void;
+}): DocumentActors {
   return new DocumentActors({
     disk: new NodeDocumentDisk(),
     projector: NODE_PROJECTOR,
@@ -90,6 +94,7 @@ export function createNodeDocumentActors(input: { readonly log: (line: string) =
     telemetry: createDocumentTelemetry(input.log),
     drain: 'immediate',
     schedule: input.schedule,
+    ...(input.created === undefined ? {} : { created: input.created }),
   });
 }
 
@@ -323,9 +328,13 @@ export class DocumentActors {
     if (!document.ok) {
       return false; // Its folder is gone: whatever happened, it was not a write of ours.
     }
-    const written = this.#entries.get(document.value.key)?.written;
+    const entry = this.#entries.get(document.value.key);
+    const written = entry?.written;
     if (written === undefined) {
       return false;
+    }
+    if (entry?.document.path !== document.value.path) {
+      return false; // The same file under another name: it was moved here, which is not a write.
     }
     const read = this.#options.disk.read(document.value.path);
     if (!read.ok) {
@@ -640,6 +649,7 @@ export class DocumentActors {
       };
     }
     entry.recordCreate(checksum);
+    this.#options.created?.(entry.document.path);
     return { tag: 'applied', checksum, inverse: [] };
   }
 

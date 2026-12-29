@@ -20,7 +20,9 @@ type CollectedStyles = {
   readonly declarations: readonly CSSStyleDeclaration[];
   readonly inline: readonly InlineStyle[];
 };
-type Declaration = { readonly value: string; readonly priority: string };
+// `text` is the declared value; `substitution` is a longhand of a shorthand that holds a `var()`
+// (`padding: var(--gap) 1rem`): the block sets it, but has no text for it until the value is used.
+type Declaration = { readonly kind: 'text' | 'substitution'; readonly name: string; readonly value: string; readonly priority: string };
 
 export type AuthoredInspection = {
   readonly values: Readonly<Record<string, string | undefined>>;
@@ -52,12 +54,14 @@ export function inspectAuthoredProperties(element: Element, properties: readonly
   const records: DeclaredRecord[] = [];
   const patches = new Map<CSSStyleDeclaration, AuthoredPatch>();
   const names = properties.map((property) => ({ property, probe: registeredProbe(property) }));
+  const logical = logicalSides(element);
+  const pending = new Map(styles.declarations.map((style) => [style, substitutedNames(style)]));
   try {
     for (const { property, probe } of names) {
       if (probe !== undefined) {
         for (const style of styles.declarations) {
-          const declaration = sourceDeclaration(style, property);
-          if (declaration.value) {
+          const declaration = sourceDeclaration(style, property, { substituted: pending.get(style) ?? NO_NAMES, logical: logical.get(property) });
+          if (declaration !== undefined) {
             const token = probeToken(declaration.value, values.length);
             values.push(declaration.value);
             records.push({ property, style, value: declaration.value, important: declaration.priority === 'important' });
@@ -111,7 +115,10 @@ function inspectProbeResults(
     const token = computed.getPropertyValue(probe.inherited).trim();
     const index = /^\d+$/.test(token) ? Number(token) : -1;
     if (Number.isSafeInteger(index) && declarations[index] !== undefined) {
-      values[property] = declarations[index];
+      // A substituted longhand has no text of its own: the caller falls back to the used value.
+      if (declarations[index] !== '') {
+        values[property] = declarations[index];
+      }
       sources[property] = probeSource(element, probe.local, token);
       const winner = records[index];
       if (winner !== undefined && sources[property] === element) {
@@ -329,27 +336,70 @@ function probeToken(value: string, index: number): string {
   }
 }
 
-function authoredDeclaration(style: CSSStyleDeclaration, property: string): Declaration {
-  return { value: style.getPropertyValue(property), priority: style.getPropertyPriority(property) };
+const NO_NAMES: ReadonlySet<string> = new Set<string>();
+
+// The longhands a block sets through a shorthand holding a `var()`. Chromium lists them and answers ''
+// for each. Read as "not set", they let a weaker rule be named the winner over the one in use.
+function substitutedNames(style: CSSStyleDeclaration): ReadonlySet<string> {
+  const names = Array.from(style).filter((name) => !name.startsWith('--') && style.getPropertyValue(name) === '');
+  return names.length === 0 ? NO_NAMES : new Set(names);
 }
 
-function sourceDeclaration(style: CSSStyleDeclaration, property: string): Declaration {
-  const declared = authoredDeclaration(style, property);
+// The logical name of each margin and padding side for this element, by its physical name. A side set
+// through either name is one property to the cascade, so both must reach the same probe. Only these
+// sides: they are the ones the panel reads from logical properties (model/spacingShorthand.ts).
+function logicalSides(element: Element): ReadonlyMap<string, string> {
+  const computed = getComputedStyle(element);
+  const mode = computed.writingMode;
+  const forward = computed.direction !== 'rtl';
+  const vertical = mode.startsWith('vertical') || mode.startsWith('sideways');
+  const block = vertical ? (mode.endsWith('-rl') ? ['right', 'left'] : ['left', 'right']) : ['top', 'bottom'];
+  // Every line starts at the top or the left, except in `sideways-lr`, which reads upward.
+  const line = vertical ? (mode === 'sideways-lr' ? ['bottom', 'top'] : ['top', 'bottom']) : ['left', 'right'];
+  const inline = forward ? line : [...line].reverse();
+  const sides = new Map<string, string>();
+  for (const box of ['margin', 'padding']) {
+    sides.set(`${box}-${block[0]}`, `${box}-block-start`);
+    sides.set(`${box}-${block[1]}`, `${box}-block-end`);
+    sides.set(`${box}-${inline[0]}`, `${box}-inline-start`);
+    sides.set(`${box}-${inline[1]}`, `${box}-inline-end`);
+  }
+  assert(sides.size === 8, 'logicalSides: each physical side has one logical name');
+  return sides;
+}
+
+function authoredDeclaration(style: CSSStyleDeclaration, name: string, substituted: ReadonlySet<string>): Declaration | undefined {
+  const value = style.getPropertyValue(name);
+  if (value !== '') {
+    return { kind: 'text', name, value, priority: style.getPropertyPriority(name) };
+  }
+  return substituted.has(name) ? { kind: 'substitution', name, value, priority: style.getPropertyPriority(name) } : undefined;
+}
+
+// Which of two declarations in one block sets the property they share: the important one, else the later.
+function strongerDeclaration(style: CSSStyleDeclaration, first: Declaration | undefined, second: Declaration | undefined): Declaration | undefined {
+  if (first === undefined || second === undefined) {
+    return first ?? second;
+  }
+  if (first.priority !== second.priority) {
+    return first.priority === 'important' ? first : second;
+  }
+  const properties = Array.from(style);
+  return properties.indexOf(first.name) > properties.indexOf(second.name) ? first : second;
+}
+
+function sourceDeclaration(
+  style: CSSStyleDeclaration,
+  property: string,
+  names: { readonly substituted: ReadonlySet<string>; readonly logical: string | undefined },
+): Declaration | undefined {
+  const physical = authoredDeclaration(style, property, names.substituted);
+  const logical = names.logical === undefined ? undefined : authoredDeclaration(style, names.logical, names.substituted);
+  const declared = strongerDeclaration(style, physical, logical);
   if (property === 'direction' || property === 'unicode-bidi' || property.startsWith('--')) {
     return declared;
   }
-  const reset = authoredDeclaration(style, 'all');
-  if (!reset.value) {
-    return declared;
-  }
-  if (!declared.value) {
-    return reset;
-  }
-  if (declared.priority !== reset.priority) {
-    return declared.priority === 'important' ? declared : reset;
-  }
-  const properties = Array.from(style);
-  return properties.indexOf(property) > properties.indexOf('all') ? declared : reset;
+  return strongerDeclaration(style, declared, authoredDeclaration(style, 'all', NO_NAMES));
 }
 
 // An inaccessible sheet could contain the winner. Fall back to computed values
@@ -588,7 +638,7 @@ function describeDeclaration(style: CSSStyleDeclaration): { readonly selector: s
   let selector = '';
   for (let depth = 0; rule !== undefined && depth < PRELOAD_LIMITS.cssRuleDepthMax; depth += 1) {
     if (rule instanceof CSSStyleRule) {
-      selector = selector === '' ? rule.selectorText : `${rule.selectorText} ${selector}`;
+      selector = selector === '' ? rule.selectorText : nestedSelector(rule.selectorText, selector);
     }
     if (rule.parentRule === null) {
       return { selector, file: sheetFile(rule.parentStyleSheet ?? undefined) };
@@ -596,6 +646,17 @@ function describeDeclaration(style: CSSStyleDeclaration): { readonly selector: s
     rule = rule.parentRule;
   }
   return { selector, file: undefined };
+}
+
+// A nested rule's selector as a flat stylesheet would write it: `& > .title` inside `.hero` is
+// `.hero > .title`, the name the panel lists the rule by. Under a list (`.a, .b`) `&` stands for all of
+// it at once, which no flat text says without `:is()`, so the two are only put side by side.
+function nestedSelector(parent: string, nested: string): string {
+  if (parent.includes(',') || !nested.includes('&')) {
+    return `${parent} ${nested}`;
+  }
+  // A quoted attribute value may hold an `&` of its own.
+  return nested.replace(/"(?:[^"\\]|\\.)*"|&/g, (part) => (part === '&' ? parent : part));
 }
 
 function sheetFile(sheet: CSSStyleSheet | undefined): string | undefined {

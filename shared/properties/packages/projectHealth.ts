@@ -148,7 +148,7 @@ function updateRows(state: PackagesState): readonly HealthRow[] {
 
 function offerRows(state: PackagesState): readonly HealthRow[] {
   const rows: HealthRow[] = [];
-  if (state.block === 'not-npm') {
+  if (state.block === 'other-manager') {
     rows.push({ kind: 'changes-other-manager', manager: state.manager.manager });
   }
   if (state.online.updates !== 'allowed' || state.online.updatesCheckedAt === undefined) {

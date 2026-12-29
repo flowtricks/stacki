@@ -1408,6 +1408,7 @@ installDocumentHost({
   documents: createNodeDocumentActors({
     log: (line) => console.info(line),
     schedule: (task) => setImmediate(task),
+    created: (file) => watcher?.created(file),
   }),
   noteWrite: noteAppWrite,
 });

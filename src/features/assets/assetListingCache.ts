@@ -2,12 +2,7 @@
 // fill it before the panel first opens (panelPrefetch.ts), and so tests that
 // stub the panel still reach it.
 import { createPanelCache, prewarmPanelCache } from '../../lib/usePanelData';
-import { readAssetListing, type AssetPanelEntry } from './assetPanelBridge';
-
-export interface AssetListing {
-  readonly entries: readonly AssetPanelEntry[];
-  readonly missing: boolean;
-}
+import { readAssetListing, type AssetListing } from './assetPanelBridge';
 
 export const assetCache = createPanelCache<AssetListing>();
 

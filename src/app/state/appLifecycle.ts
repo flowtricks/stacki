@@ -68,7 +68,7 @@ export function useCoreState() {
   const devState = useDevState();
   const dataState = useDataState();
   const panelState = usePanelState(canvasReportState, projectState);
-  const windowState = useWindowState();
+  const windowState = useWindowState(projectState.project?.path);
   const sessionRefs = useSessionRefs(projectState);
   const typedCodeRefs = useTypedCodeRefs(sessionRefs, projectState, canvasReportState, panelState);
   usePseudoPickFollowsSelection({ ...projectState, ...canvasReportState });

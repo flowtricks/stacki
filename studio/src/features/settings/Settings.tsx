@@ -8,6 +8,7 @@ import { VariantPreview } from './VariantPreview';
 import { LockedSettings } from './LockedSettings';
 import { slotOptions } from './slotOptions';
 import { useBindContext } from './bindContext';
+import { astroAsset } from '../../../vendor/stacki/src/features/palette/astroAssets';
 import PropsPanel from '../../../vendor/stacki/src/features/props/PropsPanel';
 import { ChipKindBody } from '../../../vendor/stacki/src/ui/chipKind/ChipKinds';
 import { ImagePropFields } from '../../../vendor/stacki/src/features/props/ImagePropFields';
@@ -132,7 +133,8 @@ export function Settings(props: Props) {
         <PropsPanel
           valuePolicy={isDefaultsCanvas(document.file) ? 'defaults' : 'instance'}
           node={client && !['element', 'component', 'text'].includes(current?.kind ?? '') ? undefined : current}
-          schema={component?.fields ?? []}
+          // Astro's own components (<Image>, an imported SVG file) have no file to read props from: their fields are Desktop's.
+          schema={current?.kind === 'component' && current.astroAsset ? astroAsset(current.name).schema : (component?.fields ?? [])}
           isLayout={node?.id === 'layout'}
           currentLayoutName={node?.name ?? ''}
           takesSlotText={component?.slots.includes('default') ?? false}

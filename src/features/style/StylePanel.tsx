@@ -1,7 +1,7 @@
 import { ErrorToast } from '../../ui/ErrorToast';
 import { requestSelectorFocus } from './embed/SelectorPicker';
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useStyleFiles } from './useStyleFiles';
+import { COMPONENT_STYLES, STYLESHEETS, useStyleFiles } from './useStyleFiles';
 import type { ClassOutcome, HostState, StyleBlockRequest } from './model/host';
 import type { ClassPlacement } from '../../editor/classAttr';
 import { styleableSelection } from './model/styleTarget';
@@ -15,7 +15,6 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import './tokens.css';
 import './utilities.css';
 import './embedEditor.css';
-import { readAstroStyleFiles, readStyleFiles } from './stylePanelBridge';
 import { clickNote } from '../../ui/sound';
 import { SoundHere } from '../../ui/soundScope';
 import usePopupOpen, { POPUPS } from './usePopupOpen';
@@ -72,14 +71,14 @@ export default function StylePanel(rawProps: StylePanelProps) {
   // A node that puts no element on the page (Fragment, if/else, loop, slot, expression) is no
   // selection here: the empty state shows at once, not the chips of an element beneath it.
   const props = withStyleableNode(rawProps);
-  const files = useStyleFiles(props.project?.path, undefined, readStyleFiles);
+  const files = useStyleFiles(STYLESHEETS, props.project?.path);
   const translate = useTranslate();
   const pageComponentPaths = props.pageComponentPaths ?? NO_PATHS;
   // The `.astro` files with a `<style>` are listed again when the page's components change, not only with the open
   // file: Create component puts a new one on the page, possibly with a `<style>` of its own ("Move styles"), and undo
   // takes it off. Without it, the new component's tag stays out of the list until the window next gets focus.
   const astroFilesKey = [props.openFilePath ?? '', ...pageComponentPaths].join('\u0000');
-  const astroFiles = useStyleFiles(props.project?.path, astroFilesKey, readAstroStyleFiles);
+  const astroFiles = useStyleFiles(COMPONENT_STYLES, props.project?.path, astroFilesKey);
   const lengthUnit = useStableLengthUnit(props.lengthUnit ?? PX_LENGTHS);
   const renderedClasses = useStableList(props.renderedClasses ?? NO_PATHS);
   const projectClasses = useStableList(props.projectClasses ?? NO_PATHS);

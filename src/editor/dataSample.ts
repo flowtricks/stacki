@@ -346,6 +346,10 @@ export interface TreeNode {
    */
   computedList?: boolean;
   lazy?: boolean;
+  /** A project collection known to hold no entry, with no schema to say what one would hold. */
+  noEntries?: boolean;
+  /** An entry may leave this value out, so what is read beneath it is written with `?.` (entryFields.ts). */
+  mayBeMissing?: boolean;
   /** The whole address of an image the value names: the preview is clipped. */
   image?: string;
   /** The module an imported image is read from (`../assets/hero.webp`): the picker draws its picture in the row's icon. */

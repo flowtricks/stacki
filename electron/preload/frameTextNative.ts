@@ -9,7 +9,7 @@ import { installInterceptedPointer, pointOnWords } from './frameTextPointer';
 import { holdTextEditing, isCanvasTextEditing, styleTextEditor } from './frameTextEditing';
 
 export interface NativeTextResult {
-  /** What to save: empty when nothing changed or the edit was cancelled. */
+  /** What to save: empty when nothing changed, or when the host took the words over (a format press saves them itself). */
   readonly changes: readonly TextRunChange[];
   readonly restored: boolean;
   /** Shows the typed words again: the save is on its way, so the old ones never flash. */
@@ -98,7 +98,7 @@ export function openNativeText(match: TextMatch, space: TextSpace, event: MouseE
     done({ changes, restored, keep });
   };
   const release = holdTextEditing(root);
-  const { cleanup, pressed } = installNativeTextEvents({ root, space, buffer, finish, refused, breaks });
+  const { cleanup, pressed } = installNativeTextEvents({ root, space, buffer, finish: () => finish('apply'), refused, breaks });
   const stopPointer = installInterceptedPointer(root, match.nodes);
   root.focus({ preventScroll: true });
   placeTextCaret(space, event);
@@ -135,6 +135,12 @@ interface TypedWords {
   readonly typed: string;
 }
 
+/** The save the words were posted in, as the host names it when it could not write it (`avb:text-unsaved`). */
+export interface TypedSave {
+  readonly session: string;
+  readonly key: string;
+}
+
 /**
  * Shows the typed words again while their save is on its way; `write` puts them into `nodes`.
  * They are a guess like every other instant edit: taken back just before the patch, shown again
@@ -145,7 +151,7 @@ interface TypedWords {
  * that reshapes them, a refused save) stayed on the canvas, and no later edit could replace
  * them: only a refresh did.
  */
-export function showTypedWords(nodes: readonly Text[], write: () => void): void {
+export function showTypedWords(nodes: readonly Text[], save: TypedSave, write: () => void): void {
   // Read before the words change: which source the page shows now.
   let shownFrom = sourceStamps(document);
   const rendered = nodes.map((node) => node.data);
@@ -203,12 +209,20 @@ export function showTypedWords(nodes: readonly Text[], write: () => void): void 
     (event) => {
       const data: unknown = event.data;
       const type: unknown = typeof data === 'object' && data !== null && 'type' in data ? data.type : undefined;
-      if (type === 'avb:insert-revert' || type === 'avb:move-revert') {
+      if (type === 'avb:insert-revert' || type === 'avb:move-revert' || isUnsaved(data, save)) {
         drop();
       }
     },
     listen,
   );
+}
+
+// The host's word that this save never reached the file. Another text's save is its own.
+function isUnsaved(data: unknown, save: TypedSave): boolean {
+  if (typeof data !== 'object' || data === null || !('type' in data) || data.type !== 'avb:text-unsaved') {
+    return false;
+  }
+  return 'session' in data && data.session === save.session && 'key' in data && data.key === save.key;
 }
 
 // Only a node still holding what the guess left there, or found there, is written.

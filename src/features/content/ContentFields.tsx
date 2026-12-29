@@ -5,7 +5,7 @@ import type { Translator } from '../../lib/i18n/localeContext';
 import React, { useRef, useState } from 'react';
 import type { Data, DataRecord } from '../../../shared/core/boundary';
 import { data } from '../../../shared/core/boundary';
-import type { WireValidationIssue } from '../../../shared/ipc/ipcResults';
+import type { WireValidationIssue } from '../../../shared/ipc/ipcWire';
 import { assert } from '../../../shared/core/assert';
 import { labelize, memberFor, fieldIssue, hintFor } from './contentSchema';
 import type { FieldDescriptor } from './contentSchema';

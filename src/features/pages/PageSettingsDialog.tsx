@@ -1,14 +1,16 @@
-// The Page settings dialog: one sheet per page, opened from the gear on a page row. Grouped sections, top to bottom:
-// General (the URL name, the folder with the page's address as its helper line, and the homepage action row, or the
-// Homepage badge for `/`), Rendering (built once
-// or on each visit: ./rendering/RenderingField.tsx), Layout props (the
-// layout instance's props, drawn by the host with the Properties panel's own editors) and Template (a CMS template's
-// settings, also from the host). The sections share the dialog's one surface: a heading and space set them apart,
-// never a card inside the dialog's card. The header holds Duplicate, Delete and Close. Every step that writes asks first,
-// inside the dialog, with what will happen (the plan main worked out without writing); nothing here is a native dialog.
+// The Page settings dialog: one sheet per page, opened from the gear on a page row. Three fixed parts around one scroller:
+// - The header names the page and shows its address, once; the homepage's badge stands beside it.
+// - The body holds the settings. The first group needs no heading, the title above it says what it is: URL name, Folder,
+//   Rendering (built once or on each visit: ./rendering/RenderingField.tsx) and the homepage action. Layout props (the
+//   layout instance's props, drawn by the host with the Properties panel's own editors) and Template (a CMS template's
+//   settings, also from the host) follow under a heading each. A heading and space set groups apart, never a card or a line.
+// - The footer keeps Duplicate and Delete at one end and Close at the other, so all three stay in reach however long the
+//   layout's props are and Delete is never beside Close. While a deletion is confirmed, the footer holds that choice instead.
+// Every step that writes asks first, inside the dialog, with what will happen (the plan main worked out without
+// writing); nothing here is a native dialog.
 // Host-agnostic: Desktop and Studio pass what they can do, and say why in place of what they cannot.
 import { useGrowingSlice } from '../../ui/growingSlice';
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { assert } from '../../../shared/core/assert';
 import type { Result } from '../../../shared/core/result';
@@ -30,6 +32,7 @@ import type { ScanPage } from '../../../shared/properties/projectScan';
 import { useTranslate, useTranslateDescribed } from '../../lib/i18n/useTranslate';
 import { pageDisplayLabel } from '../../lib/pageName';
 import { tooltipHost, useDelayedTooltip } from '../../ui/delayedTooltip';
+import FittedTooltip from '../../ui/FittedTooltip';
 import { CopyIcon, FolderIcon, FolderPlusIcon, HomeIcon, TrashIcon } from '../../ui/Icons';
 import { ErrorToast } from '../../ui/ErrorToast';
 import { reportErrorToast } from '../../ui/errorNotices';
@@ -91,22 +94,36 @@ export function PageSettingsDialog(props: PageSettingsDialogProps) {
       {({ close }) => (
         <>
           <div className="page-settings-header">
-            <div className="page-settings-heading">
-              <div className="page-settings-title">{title}</div>
-              <div className="page-settings-route">{props.page.route}</div>
+            <ClippedLine className="page-settings-title" text={title} />
+            <div className="page-settings-place">
+              <ClippedLine className="page-settings-route" text={props.page.route} label={translate('pages.sample.address') + ': ' + props.page.route} />
+              {isHomePage(props.page.name) && <HomeBadge />}
             </div>
-            <HeaderActions model={model} props={props} />
-            <button type="button" className="page-settings-close" disabled={model.busy} onClick={close}>
-              {translate('ui.close')}
-            </button>
           </div>
           <div className="page-settings-body">
             {inSections(model.step) ? <SettingsSections model={model} props={props} /> : <ConfirmStep model={model} props={props} />}
             <ErrorToast message={model.problem} />
           </div>
+          <div className="modal-footer modal-footer-filled page-settings-footer">
+            {inSections(model.step) ? <PageActions model={model} props={props} close={close} /> : <ConfirmButtons model={model} />}
+          </div>
         </>
       )}
     </Popup>
+  );
+}
+
+// One line that ends in an ellipsis; only while it is cut does it carry the whole text as a tip, because a tip that repeats
+// what is already readable is noise. Measured under the pointer, where it is needed, so nothing watches the layout.
+function ClippedLine({ className, text, label }: { readonly className: string; readonly text: string; readonly label?: string }) {
+  const measure = (event: MouseEvent<HTMLDivElement>) => {
+    const line = event.currentTarget;
+    line.dataset['tooltip'] = line.scrollWidth > line.clientWidth ? text : '';
+  };
+  return (
+    <div className={className} aria-label={label} onMouseEnter={measure}>
+      {text}
+    </div>
   );
 }
 
@@ -122,7 +139,21 @@ function usePageSettings(props: PageSettingsDialogProps) {
   const [step, setStep] = useState<Step>({ kind: 'settings' });
   const [problem, setProblem] = useState<Described | undefined>(undefined);
   const pending = useRef(false);
+  // The number of the question being asked. Main cannot be told to stop looking for links, so a question that is cancelled,
+  // or whose page or dialog is gone, moves this on instead: the answer that still comes finds another number and is dropped.
+  const question = useRef(0);
+  // The footer's Delete is replaced while a deletion is asked about: when the footer comes back, it takes the focus back.
+  const refocusDelete = useRef(false);
   const busy = step.kind === 'planning' || step.kind === 'applying';
+  useEffect(
+    () => () => {
+      question.current += 1;
+      pending.current = false;
+      // What is being written stays shown until it is done; anything only asked was about the page that is gone.
+      setStep((current) => (current.kind === 'applying' ? current : { kind: 'settings' }));
+    },
+    [props.page.name],
+  );
   const requestOf = (action: Action): PageSettingsRequest => {
     switch (action.kind) {
       case 'rename':
@@ -156,6 +187,9 @@ function usePageSettings(props: PageSettingsDialogProps) {
       return;
     }
     pending.current = true;
+    question.current += 1;
+    const asked = question.current;
+    refocusDelete.current = action.kind === 'remove';
     setProblem(undefined);
     try {
       const plan = props.host.plan;
@@ -165,6 +199,9 @@ function usePageSettings(props: PageSettingsDialogProps) {
       }
       setStep({ kind: 'planning', action });
       const planned = await plan(requestOf(action));
+      if (question.current !== asked) {
+        return;
+      }
       if (planned.ok) {
         setStep({ kind: 'confirm', action, summary: planned.value });
       } else {
@@ -172,8 +209,20 @@ function usePageSettings(props: PageSettingsDialogProps) {
         setStep({ kind: 'settings' });
       }
     } finally {
-      pending.current = false;
+      // A dropped question no longer holds the lock: a newer one may.
+      if (question.current === asked) {
+        pending.current = false;
+      }
     }
+  };
+  // Takes back a question, also while its links are still looked for; what is already being written cannot be taken back.
+  const cancel = (): void => {
+    if (step.kind === 'applying') {
+      return;
+    }
+    question.current += 1;
+    pending.current = false;
+    setStep({ kind: 'settings' });
   };
   const confirm = async (): Promise<void> => {
     if (step.kind !== 'confirm' || pending.current) {
@@ -192,84 +241,102 @@ function usePageSettings(props: PageSettingsDialogProps) {
     problem: problem === undefined ? undefined : translateDescribed(problem),
     begin,
     confirm,
-    cancel: () => setStep({ kind: 'settings' }),
+    cancel,
+    refocusDelete,
   };
 }
 
-function HeaderActions({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
+// The footer while the settings show: what can be done with the whole page, quiet, then Close.
+function PageActions({ model, props, close }: { readonly model: Model; readonly props: PageSettingsDialogProps; readonly close: () => void }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const home = isHomePage(props.page.name);
   const unavailable = props.host.unavailable === undefined ? undefined : translateDescribed(props.host.unavailable);
-  const deleteReason = home ? translate('pages.settings.delete.homeRefused') : unavailable;
+  const { refocusDelete } = model;
+  const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (refocusDelete.current) {
+      refocusDelete.current = false;
+      actions.current?.querySelector<HTMLButtonElement>('.page-settings-delete')?.focus();
+    }
+  }, [refocusDelete]);
   return (
-    <div className="page-settings-actions">
-      {props.allowed.create && (
-        <TipButton
-          label={translate('pages.settings.duplicate')}
-          reason={unavailable}
-          disabled={model.busy}
-          onClick={() => void model.begin({ kind: 'duplicate' })}
-        >
-          <CopyIcon size={14} />
-        </TipButton>
-      )}
-      {props.allowed.remove && (
-        <TipButton label={translate('pages.settings.delete')} reason={deleteReason} disabled={model.busy} onClick={() => void model.begin({ kind: 'remove' })}>
-          <TrashIcon size={14} />
-        </TipButton>
-      )}
-    </div>
+    <>
+      <div ref={actions} className="page-settings-actions">
+        {props.allowed.create && (
+          <PageAction
+            label={translate('pages.settings.duplicate.short')}
+            name={translate('pages.settings.duplicate')}
+            reason={unavailable}
+            disabled={model.busy}
+            onClick={() => void model.begin({ kind: 'duplicate' })}
+          >
+            <CopyIcon size={13} />
+          </PageAction>
+        )}
+        {props.allowed.remove && (
+          <PageAction
+            className="page-settings-delete"
+            label={translate('pages.select.delete')}
+            name={translate('pages.settings.delete')}
+            reason={home ? translate('pages.settings.delete.homeRefused') : unavailable}
+            disabled={model.busy}
+            onClick={() => void model.begin({ kind: 'remove' })}
+          >
+            <TrashIcon size={13} />
+          </PageAction>
+        )}
+      </div>
+      <button type="button" className="page-settings-close" disabled={model.busy} onClick={close}>
+        {translate('ui.close')}
+      </button>
+    </>
   );
 }
 
-// An icon button with the app's delayed tooltip. A reason disables it and becomes the tip: a disabled button gets no
-// pointer events, so the wrapper listens instead.
-function TipButton(props: {
+// A quiet button with an icon and one word; its name says the whole action. A reason disables it and becomes its tip.
+function PageAction(props: {
+  readonly className?: string;
   readonly label: string;
+  readonly name: string;
   readonly reason: string | undefined;
   readonly disabled: boolean;
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) {
-  const tooltip = useDelayedTooltip();
-  const host = useRef<HTMLSpanElement>(null);
-  const tip = props.reason === undefined ? props.label : props.label + ' · ' + props.reason;
   return (
-    <span ref={host} className="page-settings-tip" onMouseEnter={tooltip.show} onMouseLeave={tooltip.hide}>
+    <TipAnchor text={props.reason}>
       <button
         type="button"
-        className="ghost page-settings-icon"
-        aria-label={tip}
+        className={'ghost page-settings-action' + (props.className === undefined ? '' : ' ' + props.className)}
+        aria-label={props.reason === undefined ? props.name : props.name + ' · ' + props.reason}
         disabled={props.disabled || props.reason !== undefined}
         onClick={props.onClick}
       >
         {props.children}
+        <span>{props.label}</span>
       </button>
-      {tooltip.value !== undefined &&
-        createPortal(
-          <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
-            {tip}
-          </div>,
-          tooltipHost(host.current ?? undefined),
-        )}
-    </span>
+    </TipAnchor>
   );
 }
 
 function SettingsSections({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
   const translate = useTranslate();
   const home = isHomePage(props.page.name);
+  const general = !home || props.rendering !== undefined;
   return (
     <>
-      <section className="page-settings-section">
-        <h3>{translate('pages.settings.section.general')}</h3>
-        {home ? <HomeBadge /> : <UrlNameField key={props.page.name} model={model} props={props} />}
-      </section>
-      {props.rendering !== undefined && (
-        <section className="page-settings-section">
-          <h3>{translate('pages.rendering.label')}</h3>
-          <RenderingField page={props.page} host={props.rendering} disabled={model.busy || !props.allowed.rename} />
+      {general && (
+        <section className="page-settings-section page-settings-general" aria-label={translate('pages.settings.section.general')}>
+          {!home && <AddressFields key={props.page.name} model={model} props={props} />}
+          {props.rendering !== undefined && (
+            <div className="props-field">
+              <label>{translate('pages.rendering.label')}</label>
+              <RenderingField page={props.page} host={props.rendering} disabled={model.busy || !props.allowed.rename} />
+            </div>
+          )}
+          {/* A dynamic route cannot be the homepage, so its page is not offered it. */}
+          {!home && !props.page.name.includes('[') && <HomeButton model={model} props={props} />}
         </section>
       )}
       {props.layoutProps !== undefined && (
@@ -291,22 +358,20 @@ function SettingsSections({ model, props }: { readonly model: Model; readonly pr
 function HomeBadge() {
   const translate = useTranslate();
   return (
-    <div className="page-settings-home">
-      <TipAnchor text={translate('pages.settings.home.isHome')}>
-        <span className="page-settings-badge">
-          <HomeIcon size={12} />
-          {translate('pages.settings.homeBadge')}
-        </span>
-      </TipAnchor>
-    </div>
+    <TipAnchor text={translate('pages.settings.home.isHome')}>
+      <span className="page-settings-badge">
+        <HomeIcon size={11} />
+        {translate('pages.settings.homeBadge')}
+      </span>
+    </TipAnchor>
   );
 }
 
 // The URL name and the folder: changing either (the name committed by Enter or by leaving the field, a folder
 // picked or made in the dropdown) offers the move in a popover beside the field, with what it rewrites. Cancel puts
-// both back. The address chip shows where the page is until the move is confirmed. A dynamic route's name is its
-// pattern, so only its folder changes here. The homepage button follows, for every page that is not a template.
-function UrlNameField({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
+// both back. The header shows where the page is until the move is confirmed. A dynamic route's name is its pattern, so
+// only its folder changes here.
+function AddressFields({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   const id = useId();
@@ -352,6 +417,9 @@ function UrlNameField({ model, props }: { readonly model: Model; readonly props:
       maxLength={200}
       spellCheck={false}
       disabled={!props.allowed.rename || model.busy}
+      // Opening the dialog is not renaming the page: a stray key must not change the address, and a template's pattern would
+      // open with its explanation over the fields. The first focus goes to the next control.
+      data-no-first-focus=""
       aria-invalid={current.kind === 'invalid'}
       onChange={(event) => setName(event.currentTarget.value)}
       onBlur={() => offer(name, folder)}
@@ -375,8 +443,8 @@ function UrlNameField({ model, props }: { readonly model: Model; readonly props:
     ...folders.map((entry) => ({ value: entry, label: '/' + entry, icon: <FolderIcon size={13} /> })),
   ];
   return (
-    // Each group is a `props-field`, the Layout props' own field: one label style and one rhythm for both cards.
-    <div className="page-settings-general" ref={anchor}>
+    // Each field is a `props-field`, the Layout props' own field: one label style and one rhythm for the whole dialog.
+    <div className="page-settings-move-fields" ref={anchor}>
       <div className="props-field">
         <label htmlFor={id}>{translate('pages.rename.urlName')}</label>
         {dynamic ? <TipAnchor text={translate('pages.settings.slug.dynamic')}>{field}</TipAnchor> : field}
@@ -412,11 +480,7 @@ function UrlNameField({ model, props }: { readonly model: Model; readonly props:
             }
           }}
         />
-        <div className="page-settings-address" aria-label={translate('pages.sample.address') + ': ' + props.page.route}>
-          {translate('pages.settings.address', { url: props.page.route })}
-        </div>
       </div>
-      {!dynamic && <HomeButton model={model} props={props} />}
       {offered !== undefined && anchor.current !== null && (
         <StepPopover
           step={offered}
@@ -505,8 +569,8 @@ function StepPopover(props: {
   );
 }
 
-// "Make this page the homepage": one action row in General, a field-height button and a '?' that says what the swap
-// does. What it replaces, or why it cannot, is the button's own tooltip.
+// "Make this page the homepage": one filled row the size of a field, holding the button and a '?' that says what the swap
+// does, so it ends where the fields end. What it replaces, or why it cannot, is the button's own tooltip.
 function HomeButton({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
@@ -520,7 +584,7 @@ function HomeButton({ model, props }: { readonly model: Model; readonly props: P
   const tip = reason ?? replaces;
   const offered = model.step.kind !== 'settings' && model.step.action.kind === 'home' ? model.step : undefined;
   return (
-    <div className="props-field page-settings-home-row">
+    <div className="page-settings-home-row">
       <span ref={host} className="page-settings-tip page-settings-home-button" onMouseEnter={tooltip.show} onMouseLeave={tooltip.hide}>
         <button
           type="button"
@@ -549,9 +613,9 @@ function HomeButton({ model, props }: { readonly model: Model; readonly props: P
         {tooltip.value !== undefined &&
           tip !== undefined &&
           createPortal(
-            <div className="rail-tooltip below" role="tooltip" style={tooltip.value}>
+            <FittedTooltip role="tooltip" anchor={tooltip.value} control={host.current ?? undefined}>
               {tip}
-            </div>,
+            </FittedTooltip>,
             tooltipHost(host.current ?? undefined),
           )}
       </span>
@@ -560,16 +624,23 @@ function HomeButton({ model, props }: { readonly model: Model; readonly props: P
   );
 }
 
+// What a deletion would do, in place of the settings. It takes the focus when it opens: the button that opened it is gone
+// from the footer, and a screen reader should read the question before its answers, which come next in the tab order.
 function ConfirmStep({ model, props }: { readonly model: Model; readonly props: PageSettingsDialogProps }) {
   const translate = useTranslate();
   const { step } = model;
+  const titleId = useId();
+  const question = useRef<HTMLDivElement>(null);
+  useEffect(() => question.current?.focus(), []);
   if (step.kind === 'settings') {
     return undefined;
   }
   const summary = step.kind === 'confirm' ? step.summary : undefined;
   return (
-    <div className="page-settings-confirm">
-      <div className="page-settings-confirm-title">{confirmTitle(step.action, props, translate)}</div>
+    <div ref={question} className="page-settings-confirm" role="group" aria-labelledby={titleId} tabIndex={-1}>
+      <div id={titleId} className="page-settings-confirm-title">
+        {confirmTitle(step.action, props, translate)}
+      </div>
       {summary === undefined ? (
         <SkeletonRows count={3} />
       ) : (
@@ -582,20 +653,27 @@ function ConfirmStep({ model, props }: { readonly model: Model; readonly props: 
           <ReviewList summary={summary} />
         </>
       )}
-      <div className="page-settings-confirm-buttons">
-        <button type="button" disabled={step.kind === 'applying'} onClick={model.cancel}>
-          {translate('ui.cancel')}
-        </button>
-        <button
-          type="button"
-          className={step.action.kind === 'remove' ? 'primary danger' : 'primary'}
-          disabled={step.kind !== 'confirm'}
-          onClick={() => void model.confirm()}
-        >
-          {step.action.kind === 'remove' ? translate('pages.settings.confirm.delete') : translate('pages.settings.confirm.confirm')}
-        </button>
-      </div>
     </div>
+  );
+}
+
+// The footer while a deletion is asked about.
+function ConfirmButtons({ model }: { readonly model: Model }) {
+  const translate = useTranslate();
+  const { step } = model;
+  if (step.kind === 'settings') {
+    return undefined;
+  }
+  const removes = step.action.kind === 'remove';
+  return (
+    <>
+      <button type="button" disabled={step.kind === 'applying'} onClick={model.cancel}>
+        {translate('ui.cancel')}
+      </button>
+      <button type="button" className={removes ? 'danger' : 'primary'} disabled={step.kind !== 'confirm'} onClick={() => void model.confirm()}>
+        {removes ? translate('pages.settings.confirm.delete') : translate('pages.settings.confirm.confirm')}
+      </button>
+    </>
   );
 }
 
@@ -615,7 +693,8 @@ function ReviewList({ summary }: { readonly summary: PageSettingsSummary }) {
         {summary.reviews.slice(0, shown).map((review) => (
           <li key={review.file + ':' + review.line}>
             <span className="page-settings-review-place">
-              {review.file}:{review.line}
+              <span>{review.file}</span>
+              <span>:{review.line}</span>
             </span>
             <span className="page-settings-review-text">{review.text}</span>
           </li>

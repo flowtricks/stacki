@@ -4,6 +4,7 @@ import { menuPlacement, menuWidthMaxPx, panelBounds } from '../model/panelBox';
 import { assert } from '../../../../shared/core/assert';
 import { isHTMLElementInDocument } from '../model/dom';
 import { endDragNotes, hoverNote } from '../../../ui/sound';
+import { useHeldRow } from '../../../ui/heldRow';
 import { type SelectOption, type Props } from './selectTypes';
 import { SelectTrigger, SelectList } from './SelectViews';
 
@@ -93,6 +94,7 @@ function useSelectState<T extends string>(props: Props<T>) {
     setActiveIndex: activateIndex,
     setOpen,
   });
+  useHeldRow({ open, query, rows: displayed, index: activeIndex, setIndex: activateIndex });
   const choose = (index: number) => menu.choose(index, preview.commit);
   const runTypeahead = useTypeahead(activeIndex, displayed, activateIndex);
   useMenuResets({

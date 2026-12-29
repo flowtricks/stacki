@@ -4,7 +4,7 @@
 // the newer YAML) and Bun's text bun.lock are read; Bun's binary bun.lockb is not ("direct packages only"). Anything
 // a reader cannot place is left out and the read says it is incomplete, so a security check never claims more than
 // it saw. Bounded throughout: a lockfile is read once, whole, up to PACKAGES_LIMITS.lockfileBytesMax.
-import { parse as parseYaml } from 'yaml';
+import { parse as parseYaml, parseAllDocuments } from 'yaml';
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
 import { packageNameOf } from '../../../shared/properties/packages/packageNames';
@@ -148,8 +148,29 @@ function pnpmKey(key: string): { readonly name: string | undefined; readonly ver
   return slash === -1 ? { name: undefined, version: undefined } : { name: packageNameOf(bare.slice(0, slash)), version: pnpmVersion(bare.slice(slash + 1)) };
 }
 
+/**
+ * The project's part of pnpm-lock.yaml. A project that pins pnpm 11 or 12 gets two YAML documents in one file: first
+ * pnpm's own (`packageManagerDependencies`), then the project's packages, always last.
+ */
+function pnpmProjectLock(text: string): unknown {
+  if (!text.startsWith('---')) {
+    return parseYamlSafely(text);
+  }
+  try {
+    const documents = parseAllDocuments(text, { uniqueKeys: false, prettyErrors: false });
+    const last = Array.isArray(documents) ? documents.at(-1) : undefined;
+    if (last === undefined || last.errors.length > 0) {
+      return undefined;
+    }
+    const lock: unknown = last.toJS({ maxAliasCount: 0 });
+    return lock;
+  } catch {
+    return undefined;
+  }
+}
+
 function readPnpm(text: string, context: LockContext): LockfileRead {
-  const lock = toRecord(parseYamlSafely(text));
+  const lock = toRecord(pnpmProjectLock(text));
   if (lock === undefined) {
     return { kind: 'unreadable' };
   }

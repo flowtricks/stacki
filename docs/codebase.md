@@ -194,7 +194,8 @@ now the authoritative description:
   is an exact value, not a default).
 - `shared/properties/projectScan.ts`, `shared/ipc/ipcContract.ts` — the project scan shape and the typed
   IPC contract (`IpcContract`, per-channel request/response pairs, the
-  `AvbBridge` surface).
+  `AvbBridge` surface). The small replies several channels share, with their parsers, are in
+  `shared/ipc/smallResults.ts`.
 - `shared/core/limits.ts` — every runtime bound (parser depth/size, component
   nesting, pending intents, retained snapshots) in one importable module,
   enforced at boundaries.

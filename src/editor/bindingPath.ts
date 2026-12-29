@@ -5,8 +5,8 @@
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
 
-// A name, then `.name` and `[0]` steps. Whitespace is allowed only around the braces.
-const BINDING = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[\d{1,6}\])*$/;
+// A name, then `.name` and `[0]` steps, each optional or not (`?.name`). Whitespace is allowed only around the braces.
+const BINDING = /^[A-Za-z_$][\w$]*(?:\??\.[A-Za-z_$][\w$]*|(?:\?\.)?\[\d{1,6}\])*$/;
 
 // Words that read as names to the pattern but are values, not data.
 const LITERAL_WORDS: ReadonlySet<string> = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity', 'this']);

@@ -11,6 +11,7 @@ import { exactVersion, packageName } from '../../../shared/properties/packages/p
 import type { PackageSection, ScriptsChoice } from '../../../shared/properties/packages/packagesContract';
 import { PACKAGES_LIMITS } from '../../../shared/properties/packages/packagesLimits';
 import { PNPM_TOLERATE_IGNORED_BUILDS } from '../packageManager';
+import { PLAIN_PNPM_PROJECT, type PnpmProject } from './pnpmProject';
 
 /** `name` or `name@1.2.3`, checked. */
 export type InstallTarget = string;
@@ -28,6 +29,11 @@ export type ManagerAction =
       /** package.json keeps the exact version (it was written exact before), else a `^` range. */
       readonly exact: boolean;
     }
+  /**
+   * pnpm only: `pnpm update <name>@<version>`, which keeps each entry's own section and version style. `pnpm add` of
+   * an exact version drops the `^` from pnpm 11 on, so it is used only where no style is to be kept (pnpmProject.ts).
+   */
+  | { readonly kind: 'update'; readonly targets: readonly InstallTarget[] }
   | { readonly kind: 'remove'; readonly names: readonly string[] }
   /** Puts node_modules back in line with package.json and the lockfile (after a restore). */
   | { readonly kind: 'install' };
@@ -50,6 +56,7 @@ export function isModernYarn(installFolders: readonly string[], packageManagerFi
 function checkedTargets(action: ManagerAction): readonly string[] {
   switch (action.kind) {
     case 'add':
+    case 'update':
       return action.targets;
     case 'remove':
       return action.names.map((name) => packageName(name));
@@ -69,11 +76,15 @@ function checkedTargets(action: ManagerAction): readonly string[] {
  */
 export const COMMAND_ARGUMENT = /^[A-Za-z0-9@._~/:=+-]+$/;
 
-export function managerCommand(
-  manager: PackageManager,
-  action: ManagerAction,
-  options: { readonly scripts: ScriptsChoice; readonly modernYarn: boolean },
-): ManagerCommand {
+export interface CommandOptions {
+  readonly scripts: ScriptsChoice;
+  readonly modernYarn: boolean;
+  /** The project's own pnpm settings; a plain project when left out. */
+  readonly pnpm?: PnpmProject;
+}
+
+export function managerCommand(manager: PackageManager, action: ManagerAction, options: CommandOptions): ManagerCommand {
+  assert(action.kind !== 'update' || manager === 'pnpm', 'Only pnpm updates with a command of its own');
   const targets = checkedTargets(action);
   assert(targets.length <= Math.max(PACKAGES_LIMITS.changeNamesMax, PACKAGES_LIMITS.updateCommandNamesMax), 'One command names a bounded number of packages');
   assert(
@@ -87,12 +98,7 @@ export function managerCommand(
   return command;
 }
 
-function managerCommandUnchecked(
-  manager: PackageManager,
-  action: ManagerAction,
-  targets: readonly string[],
-  options: { readonly scripts: ScriptsChoice; readonly modernYarn: boolean },
-): ManagerCommand {
+function managerCommandUnchecked(manager: PackageManager, action: ManagerAction, targets: readonly string[], options: CommandOptions): ManagerCommand {
   const blocked = options.scripts === 'blocked';
   const ignore = blocked ? ['--ignore-scripts'] : [];
   switch (manager) {
@@ -113,20 +119,8 @@ function managerCommandUnchecked(
       }
       return { program: 'npm', args: ['install', '--prefer-offline', ...quiet, ...ignore], env: {} };
     }
-    case 'pnpm': {
-      if (action.kind === 'add') {
-        const section = action.section === 'devDependencies' ? '--save-dev' : '--save-prod';
-        return {
-          program: 'pnpm',
-          args: ['add', ...targets, section, ...(action.exact ? ['--save-exact'] : []), PNPM_TOLERATE_IGNORED_BUILDS, ...ignore],
-          env: {},
-        };
-      }
-      if (action.kind === 'remove') {
-        return { program: 'pnpm', args: ['remove', ...targets, PNPM_TOLERATE_IGNORED_BUILDS, ...ignore], env: {} };
-      }
-      return { program: 'pnpm', args: ['install', '--prefer-offline', PNPM_TOLERATE_IGNORED_BUILDS, ...ignore], env: {} };
-    }
+    case 'pnpm':
+      return pnpmCommand(action, targets, { blocked, project: options.pnpm ?? PLAIN_PNPM_PROJECT });
     case 'yarn': {
       // Newer Yarn reads its scripts switch from the environment; classic Yarn takes the flag.
       const env: Record<string, string> = options.modernYarn ? { YARN_ENABLE_SCRIPTS: blocked ? 'false' : 'true' } : {};
@@ -162,6 +156,62 @@ function managerCommandUnchecked(
     }
   }
 }
+
+/**
+ * pnpm's commands, each option tried on pnpm 9 to 12:
+ * - `--config.<setting>` sets a setting for one run and is taken by every command; a flag is refused by the commands
+ *   that do not list it (`pnpm remove --ignore-scripts` stops with "Unknown option").
+ * - The range style is pnpm's to write: an update keeps the entry's, an added version is exact (manifestPreview.ts).
+ * - Allowed scripts: since pnpm 10 leaving `--ignore-scripts` out is not enough, because pnpm blocks every package
+ *   its project has not listed. The switch for one run lifts that without writing a list into the project's files.
+ *   Emptying the workspace file's own list goes with it, only where there is one: pnpm 10 refuses
+ *   the two together, and pnpm 9 reads an empty list as "no scripts". A list in package.json
+ *   cannot be emptied that way, so there the project's own list decides which scripts run.
+ */
+function pnpmCommand(action: ManagerAction, targets: readonly string[], options: { readonly blocked: boolean; readonly project: PnpmProject }): ManagerCommand {
+  const { blocked, project } = options;
+  const allow = project.ownBuildList
+    ? []
+    : ['--config.dangerously-allow-all-builds=true', ...(project.workspaceBuildList ? ['--config.only-built-dependencies='] : [])];
+  const scripts = blocked ? ['--ignore-scripts'] : allow;
+  const settings = [PNPM_TOLERATE_IGNORED_BUILDS, ...(project.catalogMode ? ['--config.catalog-mode=manual'] : [])];
+  switch (action.kind) {
+    case 'add': {
+      const section = action.section === 'devDependencies' ? '--save-dev' : '--save-prod';
+      // The add is refused by pnpm 9 in a folder with a workspace file unless told the root is meant.
+      const root = project.workspaceFile ? ['--config.ignore-workspace-root-check=true'] : [];
+      return { program: 'pnpm', args: ['add', ...targets, section, ...(action.exact ? ['--save-exact'] : []), ...settings, ...root, ...scripts], env: {} };
+    }
+    case 'update':
+      return { program: 'pnpm', args: ['update', ...targets, ...settings, ...scripts], env: {} };
+    case 'remove':
+      return { program: 'pnpm', args: ['remove', ...targets, ...settings, ...(blocked ? ['--config.ignore-scripts=true'] : allow)], env: {} };
+    case 'install':
+      // Used to put things back. Since pnpm 11 an install with unchanged files answers "Already up to date" without
+      // looking at node_modules, which a stopped change left half done; and with CI set an install refuses a lockfile
+      // that was already behind package.json, though the kept one is written back afterwards.
+      return {
+        program: 'pnpm',
+        args: ['install', '--prefer-offline', '--no-frozen-lockfile', '--config.optimistic-repeat-install=false', ...settings, ...scripts],
+        env: {},
+      };
+    default: {
+      const exhaustive: never = action;
+      return exhaustive;
+    }
+  }
+}
+
+/**
+ * Only checks that pnpm-lock.yaml and package.json agree: it writes neither and installs nothing. pnpm 9 and 10 can
+ * update a package past the project's `overrides` and leave a lockfile that a clean install, such as the one before
+ * a deploy, then refuses.
+ */
+export const PNPM_AGREEMENT_CHECK: ManagerCommand = {
+  program: 'pnpm',
+  args: ['install', '--frozen-lockfile', '--lockfile-only', '--ignore-scripts', '--config.optimistic-repeat-install=false'],
+  env: {},
+};
 
 /** The command as the review shows it, character for character what runs. */
 export function commandText(command: ManagerCommand): string {

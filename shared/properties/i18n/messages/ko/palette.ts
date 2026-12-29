@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file}이(가) 이미 있습니다.',
   'palette.create.hint': '{label}은(는) {tag}이(가) 되며 {file}(으)로 저장됩니다',
   'palette.create.name': '이름',
+  'palette.create.styles.all': '모두 선택',
   'palette.create.styles.alsoUsed': '다른 곳에서도 사용됨',
   'palette.create.styles.checkAria': '.{name}의 스타일 이동',
   'palette.create.styles.failed': '스타일을 읽을 수 없어 아무것도 이동하지 않습니다.',

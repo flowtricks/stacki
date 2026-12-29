@@ -2,7 +2,8 @@ import type { GitIncomingState } from './useGitIncoming';
 import React, { useEffect, useState } from 'react';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { Translator } from '../../lib/i18n/localeContext';
-import type { IpcResults, WireGitInfo } from '../../../shared/ipc/ipcResults';
+import type { GitResults } from '../../../shared/ipc/gitResults';
+import type { WireGitInfo } from '../../../shared/ipc/ipcWire';
 import { gitValue, type GitHost, type GitSession, type PendingConflict, type RunAction } from './useGitSession';
 import { assert } from '../../../shared/core/assert';
 import { translateFailure, translateReference } from '../../lib/i18n/translateErrorText';
@@ -169,7 +170,7 @@ function useRepositoryState({ setConflict }: GitSession) {
   const [switchTo, setSwitchTo] = useState<SwitchTarget | undefined>(undefined);
   // The files picked for a partial commit; undefined until the picker loads them.
   const [picked, setPicked] = useState<readonly string[] | undefined>(undefined);
-  const [changed, setChanged] = useState<IpcResults['git:status']>([]);
+  const [changed, setChanged] = useState<GitResults['git:status']>([]);
   const [picking, setPicking] = useState(false);
   const [selectionRevision, setSelectionRevision] = useState(0);
   return {
@@ -194,7 +195,7 @@ function useRepositoryState({ setConflict }: GitSession) {
 interface ChangedState {
   readonly selectionRevision: number;
   readonly picking: boolean;
-  readonly setChanged: React.Dispatch<React.SetStateAction<IpcResults['git:status']>>;
+  readonly setChanged: React.Dispatch<React.SetStateAction<GitResults['git:status']>>;
   readonly setPicked: React.Dispatch<React.SetStateAction<readonly string[] | undefined>>;
 }
 
@@ -350,7 +351,7 @@ interface CommitState {
   readonly commitMessage: string;
   readonly picking: boolean;
   readonly picked: readonly string[] | undefined;
-  readonly changed: IpcResults['git:status'];
+  readonly changed: GitResults['git:status'];
   readonly setCommitMessage: React.Dispatch<React.SetStateAction<string>>;
   readonly setPicked: React.Dispatch<React.SetStateAction<readonly string[] | undefined>>;
   readonly setPicking: React.Dispatch<React.SetStateAction<boolean>>;

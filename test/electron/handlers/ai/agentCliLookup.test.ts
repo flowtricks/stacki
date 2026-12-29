@@ -77,7 +77,13 @@ test('AgentSetup finds claude.exe from a Path-only Windows environment', async (
     platform: 'win32',
     home: 'C:\\Users\\Tim',
     cliFileSystem: fakeDisk(CLAUDE_EXE),
-    fileSystem: { fileExists: (file: string) => file === CLAUDE_EXE, readText: () => undefined, listDirectory: () => [] },
+    fileSystem: {
+      fileExists: (file: string) => file === CLAUDE_EXE,
+      readText: () => undefined,
+      listDirectory: () => [],
+      isProgram: () => false,
+      realPath: () => undefined,
+    },
     spawnPipe: () => ({
       onData: () => undefined,
       onExit: (listener: (code: number) => void) => setImmediate(() => listener(0)),

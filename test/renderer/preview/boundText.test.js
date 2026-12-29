@@ -234,6 +234,8 @@ test('text from the page frontmatter is one edit of the page, a single history s
   assert.equal(writes.length, 0);
   assert.equal(applied.length, 1);
   assert.equal(applied[0].source, page.replace('"loc"', '"Local words"'));
+  // A position would select what is there, the frontmatter, and the next Delete or arrow key would not reach the element.
+  assert.equal(applied[0].position, undefined, 'the selection stays on the element typed in');
 });
 
 test('a JSON value is edited in the JSON file', async () => {

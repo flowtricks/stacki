@@ -55,6 +55,8 @@ function keptTabPassThrough() {
 
 // `options.bridge` replaces bridge calls (a bench emitting dev-server output);
 // `options.wrap` wraps the app element (a bench's React Profiler);
+// `options.realPanels` names the panels to mount for real instead of as stubs (a suite that drops onto the Navigator's rows);
+// `options.stubs` replaces more modules (stubSources), a role the project would give for one;
 // `options.keptTabs: 'held'` keeps the app's own hold on the hidden inspector tab (KEPT_TAB_PASS_THROUGH).
 async function mountApp(root, files, build, options = {}) {
   const directory = path.join(repoPath('node_modules/.stacki-test'), build);
@@ -71,11 +73,15 @@ async function mountApp(root, files, build, options = {}) {
     logLevel: 'silent',
     plugins: [
       stubPanels('capture-panels', (name) => {
+        if (options.realPanels?.includes(name) === true) {
+          return undefined;
+        }
         return {
           contents: panelStub(name),
           loader: 'jsx',
         };
       }),
+      ...(options.stubs === undefined ? [] : [stubSources('suite-stubs', options.stubs)]),
       ...(options.keptTabs === 'held' ? [] : [keptTabPassThrough()]),
     ],
   });

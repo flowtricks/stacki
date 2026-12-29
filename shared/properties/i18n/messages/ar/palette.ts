@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} موجود بالفعل.',
   'palette.create.hint': 'يصبح {label} هو {tag} ويُحفظ باسم {file}',
   'palette.create.name': 'الاسم',
+  'palette.create.styles.all': 'تحديد الكل',
   'palette.create.styles.alsoUsed': 'مستخدمة في مكان آخر أيضًا',
   'palette.create.styles.checkAria': 'نقل أنماط .{name}',
   'palette.create.styles.failed': 'تعذّرت قراءة الأنماط، لذلك لن يُنقل أي منها.',

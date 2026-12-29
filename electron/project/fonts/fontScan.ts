@@ -9,6 +9,7 @@ import { toDigest, type Digest } from '../../../shared/core/brand';
 import { ASTRO_CONFIG_FILES, pagesFolderOf, sourceDirectoryFromConfig } from '../../../shared/properties/astroSourceDirectory';
 import { formatOfName } from '../../../shared/properties/fonts/fontFormat';
 import type { FontsSupport } from '../../../shared/properties/fonts/fontsContract';
+import { installedAstro } from '../../lib/installedAstro';
 import { readConfigTree } from '../astroConfig/configAst';
 import { readConfigFonts, type ConfigFonts } from '../astroConfig/configFonts';
 import { projectPath, readWholeProjectFile } from '../seo/seoFiles';
@@ -65,18 +66,6 @@ function supportOf(version: string | undefined): FontsSupport {
   const major = Number(match?.[1]);
   const minor = Number(match?.[2]);
   return { kind: major === 7 && minor >= 3 ? 'supported' : 'untested', version };
-}
-
-/** The installed Astro's version, read from its package file; a linked install is read where it lives. */
-export function installedAstro(root: string): string | undefined {
-  try {
-    const file = fs.realpathSync(path.join(root, 'node_modules', 'astro', 'package.json'));
-    const parsed: unknown = JSON.parse(fs.readFileSync(file, 'utf8'));
-    const version = typeof parsed === 'object' && parsed !== null && 'version' in parsed ? parsed.version : undefined;
-    return typeof version === 'string' && /^\d+\.\d+\.\d+[\w.+-]{0,40}$/.test(version) ? version : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** The families one Google Fonts link asks for: every `family=` of it, without the weights after `:`. */

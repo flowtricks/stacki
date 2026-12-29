@@ -5,6 +5,7 @@
   color: var(--text-dim);
   opacity: 0.7;
 }
-.variant-condition-tip {
+/* One line per condition: doubled, because the fitted tip's own rule (styles.css) sets `white-space: normal` with three classes. */
+.rail-tooltip.variant-condition-tip.variant-condition-tip[data-fitted] {
   white-space: pre-line;
 }

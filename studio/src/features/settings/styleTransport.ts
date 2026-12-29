@@ -20,6 +20,12 @@ function announceSourceUpdated() {
     target.dispatchEvent(new Event('studio:source-updated'));
   }, SOURCE_UPDATED_QUIET_MS);
 }
+/** The window event for a style file that came, went or was renamed (useAstroFileNotifications.ts sends it). */
+export const STYLE_FILES_CHANGED = 'studio:style-files-changed';
+export function onStyleFilesChanged(callback: () => void) {
+  window.addEventListener(STYLE_FILES_CHANGED, callback);
+  return () => window.removeEventListener(STYLE_FILES_CHANGED, callback);
+}
 export const styleTransport = {
   listStyleFiles: (_project: unknown) => readStyleResource('/studio/api/styles'),
   listAstroStyleFiles: (_project: unknown) => readStyleResource('/studio/api/styles?astro=1'),

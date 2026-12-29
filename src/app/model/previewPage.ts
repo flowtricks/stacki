@@ -92,6 +92,19 @@ export function dynamicEntryIndexOf(entries: readonly { readonly route: string }
   return index;
 }
 
+/**
+ * Where the entry at `index` is once a page's entries were read again: at its own route, wherever that moved to. One
+ * that is gone leaves its place to the entry now there.
+ */
+export function entryIndexAfterReread(before: readonly { readonly route: string }[], after: readonly { readonly route: string }[], index: number): number {
+  const route = before[index]?.route;
+  const moved = route === undefined ? -1 : after.findIndex((entry) => entry.route === route);
+  if (moved >= 0) {
+    return moved;
+  }
+  return index < after.length ? index : 0;
+}
+
 /** The page a project opens on, and for a template the entry to show it at. */
 export interface OpeningPage<Page> {
   readonly page: Page;

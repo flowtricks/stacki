@@ -10,14 +10,18 @@
 // files changed or the Folders tab saved; the `@/` alias is probed once per
 // project and file, by asking the host's resolver where `@/consts` lands.
 
-import { PLATFORM_LIMITS } from '../../../shared/core/limits';
+import { pickerCollection } from './pickerCollections';
+import type { PickerCollection } from '../../editor/entryFields';
 import { useEffect, useMemo, useState } from 'react';
 import { assert } from '../../../shared/core/assert';
+import { data } from '../../../shared/core/boundary';
 import { isPickerShown, type ProjectFolders } from '../../../shared/properties/projectFolders';
 import { readCmsFiles, readContentCollections } from '../../features/cms/cmsPanelBridge';
 import { readContentEntries } from '../../features/content/contentViewBridge';
 import { readProjectFolderSettings } from '../../ipc/projectFolderSettings';
 import { cmsTransport } from '../../ipc/editorEnvironment';
+import { createCoalescedRun } from '../../lib/coalescedRun';
+import { createCollectionSampler, type SampleReader, type Samples } from '../../lib/collectionSampler';
 import type { ImportLike } from '../../editor/dataSource';
 import { entrySampleKey, type TreeNode } from '../../editor/dataSample';
 import {
@@ -149,59 +153,75 @@ const RELATIVE: ImportStyle = { kind: 'relative' };
 
 /** The project's collections read from their files, with the entries the picker has asked for. */
 export interface FileCollections {
-  readonly collections: readonly { readonly name: string; readonly count: number }[];
+  readonly collections: readonly PickerCollection[];
   /** Entries by collection (the representative, its first) or by `name[index]` (entrySampleKey). */
-  readonly samples: Record<string, unknown>;
+  readonly samples: Samples;
   readonly requestSample: (collection: string, index?: number) => void;
 }
-
-// Entries asked for in one session: a picker steps through a handful.
-const FILE_SAMPLES_MAX = PLATFORM_LIMITS.arrayLengthMax;
 
 /**
  * The content collections and their entries as the CMS reads them from the
  * project's files (content:collections, content:entries), for a host with no
  * dev server to ask (Studio). An entry reads as getCollection hands it over:
- * `{ id, collection, data }`.
+ * `{ id, collection, data }`. Both are read again whenever the CMS says its
+ * files changed, as Desktop's are (collectionSamples.ts): a field added to a
+ * collection is there to bind to at once.
  */
 export function useFileCollections(projectPath: string | undefined): FileCollections {
   const [collections, setCollections] = useState<FileCollections['collections']>([]);
-  const [samples, setSamples] = useState<Record<string, unknown>>({});
-  const [asked] = useState(() => new Set<string>());
+  const [samples, setSamples] = useState<Samples>({});
+  const [sampler] = useState(() => createCollectionSampler(setSamples));
   useEffect(() => {
+    sampler.reset();
     if (projectPath === undefined) {
       return undefined;
     }
     let live = true;
-    // A project whose collections cannot be read offers none: the picker still lists what is in scope.
-    void readContentCollections(projectPath)
-      .then((content) => {
-        if (live && content.ok) {
-          setCollections(content.value.collections.map((collection) => ({ name: collection.name, count: collection.count })));
-        }
-      })
-      .catch(() => undefined);
+    // One read at a time, and one after it for any number of changes meanwhile, so an older list never lands last.
+    const list = createCoalescedRun(async () => {
+      const content = await readContentCollections(projectPath);
+      // A project whose collections cannot be read keeps the ones shown: the picker still lists what is in scope.
+      if (live && content.ok && content.value.error === undefined) {
+        const listed = content.value.collections.map(({ name, count, loader, schema }) =>
+          pickerCollection({ name, count, ...(loader === undefined ? {} : { loaderKind: loader.kind }), ...(schema === undefined ? {} : { schema }) }),
+        );
+        setCollections(listed);
+        sampler.listed(listed);
+      }
+    });
+    const read = (): void => void list.request().catch(() => undefined);
+    read();
+    sampler.connect(fileEntryReader(projectPath));
+    const stop = cmsTransport.onCmsChanged(() => {
+      // A reader of its own per change: it reads each collection's file once, however many of its entries are shown.
+      sampler.connect(fileEntryReader(projectPath));
+      read();
+    });
     return () => {
       live = false;
+      sampler.connect(undefined);
+      stop();
     };
-  }, [projectPath]);
-  const requestSample = (collection: string, index?: number): void => {
-    const key = index === undefined ? collection : entrySampleKey(collection, index);
-    if (projectPath === undefined || asked.has(key) || asked.size >= FILE_SAMPLES_MAX) {
-      return;
-    }
-    asked.add(key);
-    // An entry that cannot be read is forgotten, so opening the row again asks again.
-    void readContentEntries(projectPath, collection)
-      .then((read) => (read.ok ? read.value.entries[index ?? 0] : undefined))
-      .catch(() => undefined)
-      .then((entry) => {
-        if (entry === undefined) {
-          asked.delete(key);
-          return;
-        }
-        setSamples((previous) => ({ ...previous, [key]: { id: entry.id, collection, data: entry.data } }));
-      });
+  }, [projectPath, sampler]);
+  const requestSample = (name: string, index?: number): void => {
+    sampler.request({ key: index === undefined ? name : entrySampleKey(name, index), name, index });
   };
   return { collections, samples, requestSample };
+}
+
+// Entries by their place in the collection, every one of a collection from one read of its files.
+function fileEntryReader(projectPath: string): SampleReader {
+  const reads = new Map<string, ReturnType<typeof readContentEntries>>();
+  return async ({ name, index }) => {
+    const reading = reads.get(name) ?? readContentEntries(projectPath, name);
+    reads.set(name, reading);
+    const read = await reading;
+    if (!read.ok) {
+      // Asked for again when its row is opened again, by a read of its own.
+      reads.delete(name);
+      return { kind: 'failed' };
+    }
+    const entry = read.value.entries[index ?? 0];
+    return entry === undefined ? { kind: 'empty' } : { kind: 'entry', entry: data({ id: entry.id, collection: name, data: entry.data }) };
+  };
 }

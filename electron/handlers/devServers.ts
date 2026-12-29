@@ -27,6 +27,7 @@ import { previewSupportFiles, renderComponentPreviewPage } from '../previewServe
 import { probeUrl } from '../preview/devProbe';
 import { checkAstroConfig, type ConfigCheck } from '../preview/configCheck';
 import { ASTRO_CONFIG_SEARCH } from '../preview/configImports';
+import { createContentChangeReader } from '../preview/contentChangeLines';
 import { inspectPreviewPage } from '../preview/previewInspect';
 import { PREVIEW_HEALTH_LIMITS, type PreviewHealth } from '../../shared/ipc/previewHealth';
 import { parsePreviewFailure } from '../../shared/ipc/previewFailure';
@@ -805,9 +806,12 @@ export class DevServers {
     let ending: DevServerEnding | undefined = undefined;
     let printed: 'nothing' | 'output' = 'nothing';
     const command = describeStartCommand(proc.spawnargs.length > 0 ? proc.spawnargs : [proc.spawnfile], [projectPath, fs.realpathSync(projectPath)]);
+    // The server says on its output when new content is in place; the app reads the fields it shows again then.
+    const contentChanges = createContentChangeReader((change) => this.host.send('dev:contentChange', change));
     const heard = (chunk: Buffer): void => {
       printed = 'output';
       this.pushLog(chunk.toString());
+      contentChanges(chunk.toString());
     };
 
     proc.stdout.on('data', heard);

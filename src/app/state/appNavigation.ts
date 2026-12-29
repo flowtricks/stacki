@@ -8,7 +8,7 @@ import { bootSnapshotFor } from '../../lib/bootSeed';
 import { useTranslate } from '../../lib/i18n/useTranslate';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScanResult } from '../../../shared/properties/projectScan';
-import type { WireCommitInfo, WireInjectedRoute } from '../../../shared/ipc/ipcResults';
+import type { WireCommitInfo, WireInjectedRoute } from '../../../shared/ipc/ipcWire';
 import { readPage } from '../../ipc/bridge';
 import { readGitInfo } from '../../features/git/gitChipBridge';
 import { assert } from '../../../shared/core/assert';

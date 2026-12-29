@@ -15,10 +15,10 @@ import { useTranslate } from '../../../vendor/stacki/src/lib/i18n/useTranslate';
 import { useStudioRole } from '../roles/useEditorRole';
 import { createPanelCache, usePanelData, type PanelData } from '../../../vendor/stacki/src/lib/usePanelData';
 import { PanelReadStatus } from '../../../vendor/stacki/src/ui/PanelReadStatus';
-import type { IpcResults } from '../../../vendor/stacki/shared/ipc/ipcResults';
+import type { GitResults } from '../../../vendor/stacki/shared/ipc/gitResults';
 import type { Project } from '../project/projectClient';
 
-const cache = createPanelCache<IpcResults['git:info']>();
+const cache = createPanelCache<GitResults['git:info']>();
 const noPreview = () => {};
 function subscribe(refresh: () => void) {
   window.addEventListener('studio:project-changed', refresh);
@@ -33,7 +33,7 @@ const NOT_READ = 'Git status is not read for a role without the Git panel';
 
 /** The project's git status and the reminder to commit, read once for the whole editor. */
 export interface StudioGit {
-  readonly state: PanelData<IpcResults['git:info']>;
+  readonly state: PanelData<GitResults['git:info']>;
   readonly refresh: () => Promise<void>;
   readonly reminder: CommitReminder;
 }

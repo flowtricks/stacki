@@ -1036,6 +1036,9 @@ export function parseSetupAction(input: unknown): SetupAction {
 export const SIGNED_OUT_REASONS = ['not-subscription', 'billed'] as const;
 export type SignedOutReason = (typeof SIGNED_OUT_REASONS)[number];
 
+export const SETUP_FAILED_STEPS = ['start', 'install', 'sign-in', 'sign-out'] as const;
+export type SetupFailedStep = (typeof SETUP_FAILED_STEPS)[number];
+
 /** Where an agent's own CLI stands, in the order a person goes through it. */
 export type SetupState =
   | { readonly agent: AgentId; readonly step: 'missing' }
@@ -1057,11 +1060,11 @@ export type SetupState =
     }
   /** `billing`: a running session said it is charged beyond the subscription, which the panel warns about. */
   | { readonly agent: AgentId; readonly step: 'ready'; readonly account: SetupAccount; readonly billing?: 'extra-usage' }
-  /** A step that did not work: what to say, and the CLI's own output for "Copy details". */
+  /** A step that did not work: what to say, and the CLI's own output for "Copy details". `start`: the installed CLI cannot start at all. */
   | {
       readonly agent: AgentId;
       readonly step: 'failed';
-      readonly during: 'install' | 'sign-in' | 'sign-out';
+      readonly during: SetupFailedStep;
       readonly message: string;
       readonly messageRef?: MessageRef | undefined;
       readonly details: string;
@@ -1122,7 +1125,7 @@ export function parseSetupState(input: unknown): SetupState {
       return value['billing'] === 'extra-usage' ? { agent, step, account: shown, billing: 'extra-usage' } : { agent, step, account: shown };
     }
     case 'failed': {
-      const during = value['during'] === 'install' || value['during'] === 'sign-in' || value['during'] === 'sign-out' ? value['during'] : undefined;
+      const during = SETUP_FAILED_STEPS.find((candidate) => candidate === value['during']);
       if (during === undefined) {
         throw new Error('setup.during: unknown step');
       }

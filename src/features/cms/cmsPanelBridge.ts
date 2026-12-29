@@ -23,6 +23,8 @@ export interface CmsPanelContentCollection {
   };
   readonly error: string | undefined;
   readonly count: number;
+  /** Its JSON Schema, for the schema reader (src/features/content/contentSchema.ts) to parse. */
+  readonly schema?: Data;
 }
 
 export interface CmsPanelContent {
@@ -32,6 +34,8 @@ export interface CmsPanelContent {
     readonly dirs: readonly string[];
   };
   readonly configPath?: string;
+  /** Why the content config could not be read; the project's collections are then not known, rather than none. */
+  readonly error?: string;
 }
 
 const emptyContent: CmsPanelContent = {
@@ -48,9 +52,9 @@ export function parseContentCollections(input: unknown): CmsPanelContent {
   const collections = list(parseContentCollection)(value['collections']);
   const coveredInput = value['covered'];
   if (coveredInput === undefined) {
-    parseUnavailableContent(value, collections.length);
-    const configPath = optional(pathText)(value['configPath']);
-    return configPath === undefined ? emptyContent : { ...emptyContent, configPath };
+    const error = parseUnavailableContent(value, collections.length);
+    const unavailable = error === undefined ? emptyContent : { ...emptyContent, error };
+    return withOptionalConfigPath(unavailable, optional(pathText)(value['configPath']));
   }
   const covered = record(coveredInput);
   const configPath = optional(pathText)(value['configPath']);
@@ -104,12 +108,14 @@ function parseCmsFile(input: unknown): CmsPanelFile {
 function parseContentCollection(input: unknown): CmsPanelContentCollection {
   const value = record(input);
   const loader = optional(parseLoader)(value['loader']);
+  const schema = optional(data)(value['schema']);
   return {
     name: text(value['name']),
     editable: value['editable'] === undefined ? false : boolean(value['editable']),
     ...(loader === undefined ? {} : { loader }),
     error: optional(text)(value['error']),
     count: count(value['count']),
+    ...(schema === undefined ? {} : { schema }),
   };
 }
 
@@ -124,15 +130,16 @@ function parseLoader(input: unknown): NonNullable<CmsPanelContentCollection['loa
   };
 }
 
-function parseUnavailableContent(value: Readonly<Record<string, unknown>>, collectionCount: number): void {
+function parseUnavailableContent(value: Readonly<Record<string, unknown>>, collectionCount: number): string | undefined {
   if (collectionCount !== 0) {
     throw new Error('Content collections: missing covered paths');
   }
-  optional(text)(value['error']);
+  const error = optional(text)(value['error']);
   const missing = optional(boolean)(value['missing']);
   if (missing === false) {
     throw new Error('Content collections: missing must be true');
   }
+  return error;
 }
 
 function withOptionalConfigPath(value: Omit<CmsPanelContent, 'configPath'>, configPath: string | undefined): CmsPanelContent {

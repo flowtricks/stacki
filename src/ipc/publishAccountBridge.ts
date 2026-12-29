@@ -1,5 +1,5 @@
 import { parseIpcPayload } from '../../shared/ipc/ipcPayloads';
-import { parseOkResult } from '../../shared/ipc/ipcContract';
+import { parseOkResult } from '../../shared/ipc/smallResults';
 import { GITHUB_DEVICE_URL } from '../../shared/ipc/publishAccount';
 import { parseAccountState, parseSignInURL, type AccountRequest, type AccountState } from '../../shared/ipc/publishAccount';
 import { described } from '../../shared/properties/i18n/messageRef';

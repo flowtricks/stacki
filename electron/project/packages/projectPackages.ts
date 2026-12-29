@@ -35,6 +35,7 @@ import { readSiteConfig } from '../siteSettings/siteSettingsState';
 import { readLockfile, LOCKFILE_NAMES, type LockfileName, type LockfileRead } from './lockfiles';
 import { shipsSubpath } from './importParts';
 import { packageUses, type PartUse } from './packageUses';
+import { pnpmWorkspaceAbove } from './pnpmProject';
 
 const MANAGER_LOCKFILES: Readonly<Record<PackageManager, readonly LockfileName[]>> = {
   npm: ['package-lock.json', 'npm-shrinkwrap.json'],
@@ -199,7 +200,8 @@ function managerFacts(
       lockfile: lockfile === undefined ? undefined : relativeTo(root, lockfile),
       lockRead: 'missing' satisfies LockRead,
       conflicts: finding.conflicts,
-      workspace: folders.length > 1,
+      // For a workspace, pnpm looks higher than Stacki does, and would write that folder's lockfile.
+      workspace: folders.length > 1 || (finding.manager === 'pnpm' && pnpmWorkspaceAbove(root)),
       installed: manifest.read && installed,
     },
     lockfile,
@@ -215,11 +217,16 @@ export function changeBlockOf(read: Pick<ProjectRead, 'manifest' | 'manager'>, t
     return 'manifest-unreadable';
   }
   const manager = read.manager;
-  if (manager.manager !== 'npm') {
-    return 'not-npm';
+  // Yarn and Bun are look only until their runs are tried end to end, as npm's and pnpm's are.
+  if (manager.manager !== 'npm' && manager.manager !== 'pnpm') {
+    return 'other-manager';
   }
   if (manager.conflicts.length > 0) {
     return 'lock-conflict';
+  }
+  if (manager.manager === 'pnpm' && manager.workspace) {
+    // Before the lockfile: this site has none of its own, and an install here would write the workspace's.
+    return 'workspace';
   }
   if (manager.lockfile === undefined) {
     return 'no-lockfile';

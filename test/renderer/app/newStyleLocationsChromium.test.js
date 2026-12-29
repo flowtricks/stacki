@@ -35,6 +35,8 @@ let source = JSON.stringify({
 });
 window.avb = {
   projectMetadata: async () => ({ ok: true, value: { source } }),
+  onCssChanged: () => () => {},
+  onFsChanged: () => () => {},
   writeProjectMetadata: async (input) => ({ ok: true, value: { source: input.write.source } }),
   listStyleFiles: async () => ({ files: ['src/styles/global.css', 'src/styles/${'x'.repeat(0)}components.css'].map((rel) => ({ rel, name: rel, path: '/p/' + rel, size: 1 })) }),
 };

@@ -28,7 +28,7 @@ import { ChangeReviewDialog } from './PackageChangeReview';
 import { PackageDetailsDialog } from './PackageDetailsDialog';
 import { PackageList } from './PackageList';
 import { rowMarks } from './packageMarks';
-import { BLOCK_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
+import { blockKeys, PACKAGES_ERROR_KEYS } from './packagesText';
 import { hasSeenRegistryNotice, rememberRegistryNotice } from './registryNotice';
 import { UpdateAllDialog } from './UpdateAllDialog';
 import { updateCandidates } from './updatePicks';
@@ -58,7 +58,9 @@ function lookReason(
   access: PackagesHost['access'],
 ): { readonly label: string; readonly help: string } | undefined {
   if (state.block !== undefined) {
-    return { label: translate(BLOCK_KEYS[state.block].label), help: translate(BLOCK_KEYS[state.block].help) };
+    const keys = blockKeys(state.block, state.manager.manager);
+    const manager = packageManagerLabel(state.manager.manager);
+    return { label: translate(keys.label, { manager }), help: translate(keys.help, { manager }) };
   }
   if (state.packageFiles === 'changed') {
     return { label: translate('packages.unsavedFiles'), help: translate('packages.unsavedFilesHelp') };

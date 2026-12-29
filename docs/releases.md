@@ -64,6 +64,83 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.37
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.37.
+- **Features**
+  - packages: change packages in pnpm projects
+- **Fixes**
+  - packages: read pnpm lockfiles that hold two documents
+  - ai: start Claude Code installed with npm on Windows
+  - preview: let a site's own click handler keep an image link
+- **Documentation**
+  - packages: say how pnpm projects are changed
+- **CI and build**
+  - deps: add pnpm 11.29.1 for the package tests
+
+## 1.4.36
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.36.
+- **Features**
+  - files: mark changes along the editor's scrollbar (#185)
+  - ai: searchable, provider-filtered model picker panel (#172)
+  - canvas: choose the canvas height apart from its width (#180)
+  - cms: list new and empty schema fields in the binding picker
+  - insert: offer <svg> and the project SVG files in quick insert
+  - navigator: keep the Navigator open after a tile is dropped in it
+  - palette: redesign the Create component dialog with select all
+  - pages: give the page settings dialog a calm, aligned layout
+  - canvas: show a set height at a glance, with a button to undo
+- **Fixes**
+  - navigator: a comment above a script or style labels it (#175)
+  - publish: count only unpushed commits on a new branch (#184)
+  - canvas: keep a closed canvas until the next one shows (#187)
+  - preview: make component canvases work with the Cloudflare adapter (#186)
+  - pages: list API routes and open them in the code editor (#174)
+  - props: list props keep their layout and show their full text (#178)
+  - canvas: keep typed text when Escape ends an edit (#182)
+  - code: keep the Code tab on the line being typed (#179)
+  - ui: size every tooltip to its words, not to its control
+  - cms: show the same empty card in the table as in the list
+  - style: grey a label only when another rule really wins
+  - ai: stop the whole process tree of the OpenCode sign-in check
+  - props: keep comments and escapes when a list prop is edited
+  - canvas: never refuse a canvas because of ones just closed
+  - ai: make the model picker work by keyboard and at any size
+  - deps: patch axios and postcss-selector-parser
+  - deps: patch domutils in Studio through css-select 7
+  - ai: patch cross-spawn and hono in the agent adapter locks
+  - canvas: show a page with no background on white, as browsers do
+  - pages: keep a cancelled page step cancelled
+  - palette: say where a component is saved without covering the form
+  - style: list a new stylesheet at once wherever styles are placed
+  - canvas: keep height drags steady and out of other projects
+  - code: scroll the Code tab to every pick made outside the code
+  - history: undo right after a save changes the open page too
+  - canvas: let Undo reach CMS text typed on the canvas
+  - canvas: never drop typed words in silence
+  - canvas: keep the element selected after editing its data
+  - studio: let Escape close only the canvas link field
+  - style: show a new rule's padding on the canvas while dragging
+  - canvas: keep an added section's stylesheet once and in order
+  - canvas: keep hot swaps working on a section added back
+  - deps: scope Studio's css-select override so npm 10 reads it
+- **Changes under the hood**
+  - editor: build the picker's schema rows without edits in place
+  - redirects: keep the problem type in the contract file
+  - shared: declare reply types in the contracts that use them
+  - ipc: split the result inventory so Studio carries its part
+  - ipc: keep the Settings screens' channels out of Studio
+  - code: share what a place in the code and an id select
+- **Documentation**
+  - editor: put the local edit comment back over its function
+- **CI and build**
+  - ui-kit: rebuild the app UI kit from the combined sources
+  - deps: take parse5 8.1.1 to close a denial of service
+  - apps: regenerate the app UI kit bundle
+- **Maintenance**
+  - check: halve lint memory, drop deprecated TS options (#183)
+
 ## 1.4.35
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.35.

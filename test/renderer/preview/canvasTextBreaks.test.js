@@ -1,6 +1,7 @@
-// Goal: on the canvas, Enter types a line break only in text whose component allows it; there ⌘/Ctrl Enter finishes,
-// Escape finishes and keeps the words, an IME composition's Enter is left to the IME, and a break typed at the end of the words keeps a
-// caret line open with a space that is never saved. Everywhere else Enter finishes editing, as it always did.
+// Goal: on the canvas, Enter types a line break only in text that allows it, with ⌘/Ctrl or without; everywhere
+// else Enter finishes editing, as it always did. Escape finishes every edit and saves it, an IME composition's Enter and
+// Escape are left to the IME, and no break left at the end of the words is saved. Words are dropped in one case only:
+// Escape over refused words nobody has changed since.
 // Method: open a real canvas text session in JSDOM over rendered markup with a catalog target that carries `breaks`
 // (or not), press keys on the editing element, and read the words and the messages the frame posts. JSDOM lays
 // nothing out; the editor's own text model is what is checked.
@@ -179,6 +180,22 @@ test('after a refused save, Escape drops the same words but saves changed ones',
       assert.equal(saves().length, changed ? 2 : 1);
     });
   }
+});
+
+test('after a save nobody answered, Escape saves the same words again', (context) => {
+  context.mock.timers.enable({ apis: ['setTimeout'] });
+  session('line', ({ press, paragraph, posted }) => {
+    const saves = () => posted.filter((message) => message.type === 'avb:rich-save').map((message) => message.html);
+    paragraph.firstChild.data = 'Unanswered words';
+    press('Escape');
+    assert.deepEqual(saves(), ['Unanswered words']);
+    context.mock.timers.tick(20_000);
+    assert.equal(paragraph.getAttribute('contenteditable'), 'true', 'the editor opens again on the words');
+    press('Escape');
+    assert.equal(paragraph.hasAttribute('contenteditable'), false);
+    assert.equal(paragraph.textContent, 'Unanswered words', 'nothing said these words cannot be saved');
+    assert.deepEqual(saves(), ['Unanswered words', 'Unanswered words']);
+  });
 });
 
 test('no break at the end is saved; breaks between words, a blank line included, are', () => {

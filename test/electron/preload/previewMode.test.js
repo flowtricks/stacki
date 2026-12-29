@@ -1,15 +1,16 @@
 // Goal: the interactive preview is the visitor's site, not an editor surface. A
 // click is never kept for selection there: a link to one of the site's pages is
-// the browser's to follow as a full load (the static demo's own guard moves a root
-// link under its base), a link that leaves the site or a download route opens in a new tab, a
-// link within the page and a button are left entirely to the page. The preview
+// the browser's to follow as a full load (the static demo moves a root link
+// under its base itself), a link that leaves the site or a download route opens in a new tab, a
+// link within the page and a button are left entirely to the page. Real clicks and the
+// order of their listeners are previewLinksChromium.test.js's. The preview
 // says which page it is on after a client-side navigation as well as after a
 // load, and the page switcher and the preview drive each other: the pure rules
 // for that are pinned on literal paths.
 // Method: build the shared frame module (frameInteraction.ts) against a jsdom
 // window at a preview address (`#avb-preview`, never `#avb-design`), with
 // `window.open` and `location.assign` recorded, the listeners installed as Studio's
-// client installs them, and a stand-in for the demo's link guard after them. The
+// client installs them, and a stand-in for the static demo's page move. The
 // built preload runs in a second jsdom frame to check its navigation reports.
 // The Desktop switcher rules (src/app/model/previewPage.ts) are pure.
 const test = require('node:test');
@@ -67,28 +68,20 @@ function previewFrame(url = DEMO_FRAME) {
   const frame = loadRenderer('electron/preload/frameInteraction.ts');
   const ran = [];
   window.document.getElementById('watch').addEventListener('click', () => ran.push('watch'));
-  // Installed first, as Studio's client does (previewLinks.ts); `guard` stands in for the
-  // static demo's link guard (staticHot.ts), which holds root links in capture after it.
   frame.installPreviewLinks();
-  const guarded = [];
-  window.addEventListener(
-    'click',
-    (event) => {
-      const link = event.target instanceof window.Element ? (event.target.closest('a[href]') ?? undefined) : undefined;
-      if (link && guard.enabled && link.origin === window.location.origin && !link.pathname.startsWith('/demo/site/')) {
-        event.preventDefault();
-        guarded.push(link.getAttribute('href'));
-      }
-    },
-    true,
-  );
-  const guard = { enabled: false };
+  // What the static demo's runtime (staticHot.ts) hands the frame: it follows page links outside its base itself.
+  const moved = [];
+  const serveUnderBase = () =>
+    frame.setPreviewPageMove({
+      moves: (link) => link.origin === window.location.origin && !link.pathname.startsWith('/demo/site/'),
+      move: (link) => moved.push(link.getAttribute('href')),
+    });
   const click = (id, init = {}) => {
     const event = new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init });
     window.document.getElementById(id).dispatchEvent(event);
     return event;
   };
-  return { frame, window, opened, assigned, ran, click, guard, guarded };
+  return { frame, window, opened, assigned, ran, click, serveUnderBase, moved };
 }
 
 test('the preview frame is not the canvas: nothing selects, and the cursor is the page own', () => {
@@ -97,14 +90,15 @@ test('the preview frame is not the canvas: nothing selects, and the cursor is th
   assert.equal(frame.canvasInert(), false);
 });
 
-test("a link to a site page is the browser's to follow, under the demo base by the demo's own guard", () => {
-  const { frame, click, assigned, opened, guard, guarded } = previewFrame();
+test("a link to a site page is the browser's to follow, under the demo base the demo's own to move", () => {
+  const { frame, click, assigned, opened, serveUnderBase, moved } = previewFrame();
   frame.setCanvasSitePages(PAGES);
-  assert.equal(click('words').defaultPrevented, false, 'without the guard, the browser follows it');
-  guard.enabled = true;
-  click('words');
+  assert.equal(click('words').defaultPrevented, false, 'without a base, the browser follows it');
+  serveUnderBase();
+  assert.equal(click('words').defaultPrevented, true, "the demo follows it in the browser's place");
   click('docs');
-  assert.deepEqual(guarded, ['/about', '/docs/intro'], "the demo's guard sees root page links, a template's entry too");
+  assert.equal(click('based').defaultPrevented, false, "a link under the base already is the browser's");
+  assert.deepEqual(moved, ['/about', '/docs/intro'], "root page links, a template's entry too");
   assert.deepEqual([...assigned, ...opened], [], 'the preview loads nothing itself');
 });
 
@@ -147,12 +141,12 @@ test("a button runs the page's own script, and a link the page took is left to i
   assert.deepEqual([...opened, ...assigned], []);
 });
 
-test("a download route never reaches the demo's link guard, which would keep it as a missing page", () => {
-  const { frame, click, opened, assigned, guard, guarded } = previewFrame();
+test("a download route is never moved under the demo's base, where the bake has no such page", () => {
+  const { frame, click, opened, assigned, serveUnderBase, moved } = previewFrame();
   frame.setCanvasSitePages(PAGES);
-  guard.enabled = true;
+  serveUnderBase();
   click('download');
-  assert.deepEqual(guarded, []);
+  assert.deepEqual(moved, []);
   assert.deepEqual(
     opened.map((entry) => entry.address),
     ['http://localhost:8787/download/mac'],

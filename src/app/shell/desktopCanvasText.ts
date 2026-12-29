@@ -40,7 +40,7 @@ export function desktopCanvasText(app: ShellView, translate: Translator): Canvas
     file: projectRelativePath(app.project.path, file, window.avb.platform),
     projectPath: app.project.path,
     loadContent: async (document) => [
-      ...(await canvasContentEdits(document, translate('shell.canvasText.sharedContent'))),
+      ...(await canvasContentEdits(document, translate('shell.canvasText.sharedContent'), app.pushCommand)),
       ...(await canvasBoundEdits(document, host, words)),
       ...(await canvasPropEdits(document, {
         label: translate('shell.canvasText.componentText'),

@@ -153,8 +153,9 @@ export function useAddComponent(
   );
 
   // target: {parentId: string | undefined, index: number} | undefined (append at end)
+  // `onInserted` is called once the page has the component, which is after its files were read.
   const addComponent = useCallback(
-    async (componentName: string, target: InsertTarget | undefined) => {
+    async (componentName: string, target: InsertTarget | undefined, onInserted?: () => void) => {
       const refusedFor = editingOffFor('insert');
       if (refusedFor !== undefined) {
         showToast(translate('studio.collab.roleCannot', { role: refusedFor }), 'error');
@@ -209,6 +210,7 @@ export function useAddComponent(
       if (imports.length === state.model.imports.length && !frontmatterChanged) {
         if (commitEdit(insert)) {
           showStandIn();
+          onInserted?.();
         }
       } else {
         // The imports, and the `getEntry` line of a required entry chosen for it: one step with the insert.
@@ -220,6 +222,7 @@ export function useAddComponent(
         const options = { coalesceKey: undefined, urgency: true };
         if (commitEdit(sequence(frontmatterGesture(state.model, options, imported), insert))) {
           showStandIn();
+          onInserted?.();
         }
       }
       setSelectedId(node.id);

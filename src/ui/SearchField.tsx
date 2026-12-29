@@ -12,6 +12,7 @@ export function SearchField({
   placeholder,
   className,
   clearLabel,
+  suggests,
   onChange,
 }: {
   /** The accessible name, and the placeholder unless one is given. */
@@ -22,6 +23,11 @@ export function SearchField({
   readonly className?: string;
   /** Names the clear button; without it the field has none, as before. */
   readonly clearLabel?: string;
+  /**
+   * The list the field moves through while it keeps the focus (arrow keys, Enter): the list's id and the highlighted
+   * row's, so a screen reader hears each row as the highlight reaches it.
+   */
+  readonly suggests?: { readonly listId: string; readonly activeId: string | undefined };
   readonly onChange: (value: string) => void;
 }) {
   const clearable = clearLabel !== undefined;
@@ -32,6 +38,15 @@ export function SearchField({
       <input
         type="search"
         aria-label={label}
+        {...(suggests === undefined
+          ? {}
+          : {
+              role: 'combobox',
+              'aria-autocomplete': 'list' as const,
+              'aria-expanded': true,
+              'aria-controls': suggests.listId,
+              'aria-activedescendant': suggests.activeId,
+            })}
         placeholder={placeholder ?? label}
         value={value}
         onChange={(event) => onChange(event.target.value)}

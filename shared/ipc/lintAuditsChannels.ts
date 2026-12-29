@@ -1,5 +1,5 @@
 // The lint-audits channels (docs/lint-audits.md, docs/contracts.md "Lint audits"): what each carries and answers.
-// ipcPayloads.ts and ipcResults.ts read only this file, so Studio, which vendors those and has no Audits panel,
+// ipcPayloads.ts and ipcResults.ts read only this file, so Studio, which vendors the payloads and has no Audits panel,
 // carries no more of the contract than the types, the request parsers and their bounds. The reply parsers are in
 // shared/properties/lintAudits/lintAuditsReplies.ts, for the renderer's bridge.
 import { object, pathText } from '../core/boundary';

@@ -63,15 +63,15 @@ export const messages = {
   'packages.block.manifestUnreadableHelp': 'package.json contiene un errore o è troppo grande. Correggilo prima come codice.',
   'packages.block.noLockfile': 'Nessun lockfile',
   'packages.block.noLockfileHelp':
-    'Le modifiche richiedono un lockfile, così ogni computer installa le stesse versioni. Esegui npm install una volta per crearne uno.',
+    'Le modifiche richiedono un lockfile, così ogni computer installa le stesse versioni. Esegui {manager} install una volta per crearne uno.',
   'packages.block.noManifest': 'Nessun package.json',
   'packages.block.noManifestHelp': 'Questa cartella non ha un package.json, quindi non ci sono pacchetti da mostrare.',
   'packages.block.notInstalled': 'Pacchetti non installati',
   'packages.block.notInstalledHelp': 'Installa prima i pacchetti del progetto. Fino ad allora questa schermata è solo da guardare.',
-  'packages.block.notNpm': 'Solo lettura con questo gestore di pacchetti',
-  'packages.block.notNpmHelp':
-    'Per ora Stacki modifica i pacchetti con npm. Questo progetto usa un altro gestore di pacchetti, quindi fai le modifiche con quello.',
-  'packages.block.toolMissing': 'npm non trovato',
+  'packages.block.otherManager': 'Solo lettura con questo gestore di pacchetti',
+  'packages.block.otherManagerHelp':
+    'Per ora Stacki modifica i pacchetti con npm e pnpm. Questo progetto usa un altro gestore di pacchetti, quindi fai le modifiche con quello.',
+  'packages.block.toolMissing': '{manager} non trovato',
   'packages.block.toolMissingHelp': 'Stacki non trova npm su questo computer. Viene installato insieme a Node.js.',
   'packages.block.workspace': 'Parte di un workspace',
   'packages.block.workspaceHelp':
@@ -144,7 +144,7 @@ export const messages = {
   'packages.done.brokenBefore': 'Il tuo sito non si costruiva nemmeno prima di questa modifica.',
   'packages.done.kept': '{subject}: fatto. Il tuo sito si costruisce ancora.',
   'packages.done.recovery':
-    '{subject} si è interrotto e questi file non è stato possibile rimetterli a posto: {files}. Esegui npm install nella cartella del progetto.',
+    '{subject} si è interrotto e questi file non è stato possibile rimetterli a posto: {files}. Esegui {manager} install nella cartella del progetto.',
   'packages.done.restored': '{subject} non ha funzionato ({reason}), quindi è stato rimesso tutto a posto.',
   'packages.done.reverted': '{subject}: fatto.',
   'packages.done.undo': 'Annulla',
@@ -224,7 +224,7 @@ export const messages = {
   'packages.health.notInstalled': 'I pacchetti non sono ancora installati',
   'packages.health.notInstalledHelp': 'Esegui {manager} install nella cartella del progetto.',
   'packages.health.otherManager': 'Questo progetto usa {manager}',
-  'packages.health.otherManagerHelp': 'Stacki mostra i suoi pacchetti, ma per ora li modifica solo con npm.',
+  'packages.health.otherManagerHelp': 'Stacki mostra i suoi pacchetti, ma per ora li modifica solo con npm e pnpm.',
   'packages.health.securityHelp': 'Dal servizio di sicurezza di npm. Un avviso non riguarda sempre il modo in cui il tuo sito usa un pacchetto.',
   'packages.health.securityUnchecked': 'Controllo di sicurezza disattivato',
   'packages.health.show': 'Mostra',

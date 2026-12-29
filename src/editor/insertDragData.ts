@@ -8,7 +8,7 @@
 // canvas drag controller (app/state), and the panel that writes it (features/palette) may not import either.
 import { assert } from '../../shared/core/assert';
 import { LIMITS } from '../../shared/core/limits';
-import { HTML_TAGS } from './elementSchemas';
+import { INSERT_TAGS } from './elementSchemas';
 
 /** The drag data type the Add elements panel sets; the canvas frame and the Navigator accept a drag that has it. */
 export const INSERT_DRAG_TYPE = 'avb/insert';
@@ -21,8 +21,8 @@ export type InsertDragConstruct = (typeof INSERT_DRAG_CONSTRUCTS)[number];
 export const INSERT_DRAG_ASSETS = ['Image', 'Picture'] as const;
 export type InsertDragAsset = (typeof INSERT_DRAG_ASSETS)[number];
 
-/** Tags beyond HTML_TAGS that are inserted as elements: inline SVG, and Astro's Fragment, Content and slot. */
-export const INSERT_DRAG_EXTRA_TAGS = ['svg', 'Fragment', 'Content', 'slot'] as const;
+/** Tags beyond INSERT_TAGS that are inserted as elements: Astro's Fragment, Content and slot. */
+export const INSERT_DRAG_EXTRA_TAGS = ['Fragment', 'Content', 'slot'] as const;
 
 /** One new node a drag or a click inserts. The shape is the insert palette's (src/features/palette/insertItem.ts), narrowed. */
 export type InsertDragChoice =
@@ -32,7 +32,7 @@ export type InsertDragChoice =
 // A drop can come from outside the app; a component’s name is never longer than its path.
 const INSERT_DRAG_CHARS_MAX = LIMITS.ipcPathCharsMax;
 
-const INSERTABLE_TAGS: ReadonlySet<string> = new Set<string>([...HTML_TAGS, ...INSERT_DRAG_EXTRA_TAGS]);
+const INSERTABLE_TAGS: ReadonlySet<string> = new Set<string>([...INSERT_TAGS, ...INSERT_DRAG_EXTRA_TAGS]);
 
 /** Whether `tag` is a tag the panel may insert: every standard HTML tag, inline SVG, and Astro's own three. */
 export function isInsertDragTag(tag: string): boolean {

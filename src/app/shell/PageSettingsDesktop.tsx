@@ -3,13 +3,12 @@
 // the same history Cmd+Z reads; after it the scan is read again and the canvas opens the page where it now lives.
 // The layout's props are drawn by the Properties panel's own editors on the layout instance, written by the same
 // handlers; a CMS template's settings are the Create page template dialog's own fields, read back from its code.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { err, ok, type Result } from '../../../shared/core/result';
 import { messageRef } from '../../../shared/properties/i18n/messageRef';
 import type { PageSettingsApplied, PageSettingsRequest } from '../../../shared/properties/pageSettings';
 import { isHomePage } from '../../../shared/properties/pageSettings';
-import type { ContentSlug } from '../../../shared/properties/pageTemplate';
-import type { TemplateReading } from '../../../shared/properties/pageTemplateReading';
+import type { ContentSlug, TemplateReading } from '../../../shared/properties/pageTemplate';
 import type { ScanPage } from '../../../shared/properties/projectScan';
 import { can } from '../../../shared/properties/projectRoles';
 import type { FieldDefinition } from '../../features/props/propRules';
@@ -26,12 +25,12 @@ import { CodeBlock } from '../../ui/CodeBlock';
 import { ErrorToast } from '../../ui/ErrorToast';
 import TipAnchor from '../../ui/TipAnchor';
 import { PlusIcon } from '../../ui/Icons';
-import { SkeletonRows } from '../../ui/Skeleton';
+import { Skeleton, SkeletonRows } from '../../ui/Skeleton';
 import type { ShellView } from '../App';
 import { settingsHandlers, settingsValues } from './AppPanes';
 import { offerRedirect, redirectFor } from './redirectOffer';
 import { useDesktopRenderingHost } from './pageRenderingDesktop';
-import { CodeBraceButton } from '../../ui/CodeBraceButton';
+import { CodeBraceMark } from '../../ui/CodeBraceButton';
 
 /** Props a layout passes to the page's head, shown first when the layout declares them; never invented. */
 const SEO_PROPS = ['title', 'description', 'image', 'ogImage', 'canonical', 'noindex', 'keywords'] as const;
@@ -187,7 +186,7 @@ function LayoutProps({ app, page, close }: { readonly app: ShellView; readonly p
   const translate = useTranslate();
   const loaded = app.currentScanPage?.path === page.path && app.model !== undefined;
   if (!loaded) {
-    return <SkeletonRows count={3} />;
+    return <FieldSkeletons count={3} />;
   }
   const node = app.layoutNode;
   if (node === undefined || node.kind !== 'component') {
@@ -198,7 +197,7 @@ function LayoutProps({ app, page, close }: { readonly app: ShellView; readonly p
   if (schema.length === 0) {
     const file = app.scan.layouts.find((layout) => layout.name === name) ?? app.layoutComponent;
     return (
-      <div className="page-settings-field">
+      <div className="page-settings-empty">
         <div className="page-settings-note">{translate('pages.settings.layout.empty', { name })}</div>
         {file !== undefined && (
           <button
@@ -213,7 +212,7 @@ function LayoutProps({ app, page, close }: { readonly app: ShellView; readonly p
             }}
           >
             <PlusIcon size={12} />
-            {translate('pages.settings.layout.add', { name })}
+            {translate('pages.settings.layout.add')}
           </button>
         )}
       </div>
@@ -222,6 +221,23 @@ function LayoutProps({ app, page, close }: { readonly app: ShellView; readonly p
   // The Properties panel's values and handlers, aimed at the layout instance instead of the selection.
   const view: ShellView = { ...app, selectedId: 'layout', selectedNode: node, selectedSchema: schema, selectedComponent: app.layoutComponent };
   return <InstancePropFields {...settingsValues(view)} {...settingsHandlers(view, translate)} node={node} />;
+}
+
+// Fields on their way: a label's bar over a field's box, in the dialog's own rhythm, so nothing moves when they arrive.
+function FieldSkeletons({ count }: { readonly count: number }) {
+  return (
+    <div className="page-settings-skeleton">
+      <SkeletonRows
+        count={count}
+        row={(widthPercent) => (
+          <div>
+            <Skeleton width={`${Math.round(widthPercent / 3)}%`} height="10px" />
+            <Skeleton height="28px" radius="6px" />
+          </div>
+        )}
+      />
+    </div>
+  );
 }
 
 type TemplateState =
@@ -242,7 +258,7 @@ function TemplateSettings({ app, page, projectPath }: { readonly app: ShellView;
   }, [page.name, projectPath, version]);
   switch (state.kind) {
     case 'reading':
-      return <SkeletonRows count={3} />;
+      return <FieldSkeletons count={2} />;
     case 'failed':
       return <ErrorToast message={state.message} />;
     case 'read':
@@ -268,14 +284,18 @@ function TemplateReadingView(props: {
   }
   if (reading.kind === 'custom') {
     return (
-      <div className="page-settings-field">
-        <TipAnchor text={translate('pages.settings.template.customBody')}>
-          <div className="page-settings-badge">{translate('pages.settings.template.custom')}</div>
-        </TipAnchor>
+      <div className="page-settings-template">
+        <div className="page-settings-empty">
+          <TipAnchor text={translate('pages.settings.template.customBody')}>
+            <span className="page-settings-badge" tabIndex={0}>
+              {translate('pages.settings.template.custom')}
+            </span>
+          </TipAnchor>
+          <button type="button" className="page-settings-add-prop" onClick={() => props.app.openCodeWindow()}>
+            {translate('pages.settings.template.editCode')}
+          </button>
+        </div>
         <CodeBlock className="page-settings-template-code" text={reading.code} language="typescript" />
-        <button type="button" className="page-settings-add-prop" onClick={() => props.app.openCodeWindow()}>
-          {translate('pages.settings.template.editCode')}
-        </button>
       </div>
     );
   }
@@ -298,6 +318,7 @@ function ContentTemplateForm(props: {
   const [showCode, setShowCode] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
+  const codeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     let live = true;
     readContentCollections(projectPath).then(
@@ -324,6 +345,8 @@ function ContentTemplateForm(props: {
       setProblem(translateDescribed(done.error));
       return;
     }
+    // The Apply button goes once nothing differs: the focus moves to its neighbour rather than falling out of the dialog.
+    codeButton.current?.focus();
     const name = pageDisplayLabel(page, translate);
     app.showToast(translate('pages.settings.done.template', { name }), 'success');
     const token = done.value.undo;
@@ -347,24 +370,26 @@ function ContentTemplateForm(props: {
     props.reread();
   };
   const applyButton = (
-    <button type="button" className="primary" disabled={!changed || slug === undefined || isNew || busy} onClick={() => void apply()}>
+    <button type="button" className="primary" disabled={slug === undefined || isNew || busy} onClick={() => void apply()}>
       {translate('pages.settings.template.apply')}
     </button>
   );
   return (
-    <div className="page-settings-field page-template-dialog">
+    <div className="page-settings-template">
       <ContentFields projectPath={projectPath} form={form} set={setForm} collections={collections} onSample={() => undefined} />
+      <div className="page-settings-template-actions">
+        <button ref={codeButton} type="button" className="ghost page-settings-action" aria-expanded={showCode} onClick={() => setShowCode((shown) => !shown)}>
+          <CodeBraceMark className={showCode ? 'on' : undefined} />
+          <span>{translate('pages.settings.template.showCode')}</span>
+        </button>
+        {/* Only this section waits to be applied, so its button appears here, and only once something in it changed. The
+            region around it is always there: a screen reader is told of the button when it arrives. */}
+        <div className="page-settings-template-apply" aria-live="polite">
+          {changed && (isNew ? <TipAnchor text={translate('pages.settings.template.newCollection')}>{applyButton}</TipAnchor> : applyButton)}
+        </div>
+      </div>
       {showCode && <CodeBlock className="page-settings-template-code" text={reading.code} language="typescript" />}
       <ErrorToast message={problem} />
-      <div className="page-settings-row">
-        <CodeBraceButton
-          className="page-template-code-toggle"
-          label={translate('pages.settings.template.showCode')}
-          pressed={showCode}
-          onClick={() => setShowCode((shown) => !shown)}
-        />
-        {isNew ? <TipAnchor text={translate('pages.settings.template.newCollection')}>{applyButton}</TipAnchor> : applyButton}
-      </div>
     </div>
   );
 }

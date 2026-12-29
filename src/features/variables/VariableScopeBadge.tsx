@@ -1,5 +1,5 @@
 import React from 'react';
-import type { WireVariableScope } from '../../../shared/ipc/ipcResults';
+import type { WireVariableScope } from '../../../shared/ipc/ipcWire';
 import { ENGLISH_TRANSLATE } from '../../../shared/properties/i18n/englishTranslator';
 import type { Translator } from '../../../shared/properties/i18n/messageRef';
 import { useTranslate } from '../../lib/i18n/useTranslate';

@@ -4,7 +4,8 @@ import type { DescribedTranslator, Translator } from '../../lib/i18n/localeConte
 import { cmsTransport } from '../../ipc/editorEnvironment';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Data } from '../../../shared/core/boundary';
-import type { IpcResults, WireValidationIssue } from '../../../shared/ipc/ipcResults';
+import type { ContentResults } from '../../../shared/ipc/contentResults';
+import type { WireValidationIssue } from '../../../shared/ipc/ipcWire';
 import { collectionFields, describeField, editsBetween, labelize } from './contentSchema';
 import type { FieldDescriptor } from './contentSchema';
 import { planContentRename, readContentEntries, renameContentEntry, validateContentEntry, writeContentEntry } from './contentViewBridge';
@@ -44,7 +45,7 @@ interface Draft {
 }
 interface RenameState {
   readonly to: string;
-  readonly plan: IpcResults['content:renamePlan'] | undefined;
+  readonly plan: ContentResults['content:renamePlan'] | undefined;
   readonly error: string | undefined;
 }
 
@@ -604,7 +605,7 @@ async function executeRename(props: EntryDetailProps, rename: RenameState, entry
   props.onSaved?.();
 }
 
-function RenamePlan({ plan, onRename }: { readonly plan: IpcResults['content:renamePlan']; readonly onRename: () => void }) {
+function RenamePlan({ plan, onRename }: { readonly plan: ContentResults['content:renamePlan']; readonly onRename: () => void }) {
   const translate = useTranslate();
   const translateDescribed = useTranslateDescribed();
   return (
@@ -627,7 +628,7 @@ function RenamePlan({ plan, onRename }: { readonly plan: IpcResults['content:ren
   );
 }
 
-function moveDescription(move: IpcResults['content:renamePlan']['move'], translate: Translator, translateDescribed: DescribedTranslator): string {
+function moveDescription(move: ContentResults['content:renamePlan']['move'], translate: Translator, translateDescribed: DescribedTranslator): string {
   switch (move.kind) {
     case 'file':
       return translate('contentUi.entry.rename.moveFile', { path: move.to });

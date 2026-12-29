@@ -1,7 +1,7 @@
 // What Enter in the URL bar opens. A typed address names a page file of the project first; failing that, a route an
 // integration injected (`injectRoute()`), which has no file here and is opened as a preview-only page. Before issue
 // #157 only the files were searched, so an injected page answered "No page matches" though the dev server served it.
-import type { WireInjectedRoute } from '../../../shared/ipc/ipcResults';
+import type { WireInjectedRoute } from '../../../shared/ipc/ipcWire';
 
 export type AddressTarget<Page> =
   | { readonly kind: 'page'; readonly page: Page }

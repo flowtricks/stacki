@@ -69,7 +69,7 @@ async function hostRun(comment) {
   const root = temporary('project');
   const userData = temporary('user');
   const bin = temporary('bin');
-  fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'claude.cmd' : 'claude'), '#!/bin/sh\n', { mode: 0o755 });
+  fs.writeFileSync(path.join(bin, process.platform === 'win32' ? 'claude.exe' : 'claude'), '#!/bin/sh\n', { mode: 0o755 });
   const store = new ChatStore(path.join(userData, 'ai'));
   const events = [];
   let done;

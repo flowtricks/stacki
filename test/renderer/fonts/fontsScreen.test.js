@@ -67,7 +67,9 @@ export default defineConfig({
 
 function copySite(parent, name) {
   const site = path.join(parent, name);
-  fs.cpSync(repoPath('studio/test/fixtures/site'), site, { recursive: true });
+  // Never its packages: where node_modules is a link (a worktree borrowing another checkout's), the copy would keep the
+  // link, and the Astro version written below would overwrite the real package.
+  fs.cpSync(repoPath('studio/test/fixtures/site'), site, { recursive: true, filter: (from) => path.basename(from) !== 'node_modules' });
   fs.mkdirSync(path.join(site, 'node_modules/astro'), { recursive: true });
   fs.writeFileSync(path.join(site, 'node_modules/astro/package.json'), '{ "version": "7.4.13" }\n');
   return site;

@@ -12,7 +12,14 @@ export const TOOLTIP_DELAY_MS = 500;
 
 // The control a tip names: its box in viewport coordinates. The tip is placed (and kept inside the window) from this
 // box once the tip's own size is measured (FittedTooltip), so every caller stores the control's box, not a point.
-export type TooltipAnchor = Pick<DOMRect, 'left' | 'width' | 'top' | 'bottom'>;
+// No field is named like a CSS property: with `left`, `width`, `top` and `bottom` the box was also a valid `style`, and six
+// callers spread it on the tip, which drew a strip as narrow as the button and as tall as the window. Now that is a type error.
+export interface TooltipAnchor {
+  readonly controlLeft: number;
+  readonly controlWidth: number;
+  readonly controlTop: number;
+  readonly controlBottom: number;
+}
 
 // Gap between the control's edge and the tip's arrow.
 const TOOLTIP_GAP_PX = 8;
@@ -89,8 +96,8 @@ export function useDelayedTooltip(): {
   const show = useCallback(
     (event: React.MouseEvent<HTMLElement>): void => {
       const control = event.currentTarget;
-      const rect = control.getBoundingClientRect();
-      wait(control, () => setValue(tooltipAnchor(rect)), hide);
+      const anchor = controlAnchor(control);
+      wait(control, () => setValue(anchor), hide);
     },
     [wait, hide],
   );
@@ -108,8 +115,20 @@ export function tooltipHost(from: Element | undefined): HTMLElement {
 }
 
 // The part of a control's box a tip needs.
-export function tooltipAnchor(rect: TooltipAnchor): TooltipAnchor {
-  return { left: rect.left, width: rect.width, top: rect.top, bottom: rect.bottom };
+export function tooltipAnchor(rect: Pick<DOMRect, 'left' | 'width' | 'top' | 'bottom'>): TooltipAnchor {
+  return { controlLeft: rect.left, controlWidth: rect.width, controlTop: rect.top, controlBottom: rect.bottom };
+}
+
+/**
+ * The anchor for `control` as it is laid out now. A `.tip-anchor` wrapper may be `display: contents`, which has no box and
+ * measures as zeros, so its tip would open in the window's corner: the tip names the first thing such a wrapper holds.
+ */
+export function controlAnchor(control: Element): TooltipAnchor {
+  const view = control.ownerDocument.defaultView;
+  assert(view !== null, 'controlAnchor: the control is in a document with a window');
+  const boxless = view.getComputedStyle(control).display === 'contents';
+  const target = boxless ? (control.firstElementChild ?? control) : control;
+  return tooltipAnchor(target.getBoundingClientRect());
 }
 
 /**
@@ -185,18 +204,18 @@ export function fitTooltip(input: TooltipFitInput): TooltipFit {
   assert(viewport.height > 0, 'fitTooltip: the viewport has a height');
   const vertical = preferred === 'below' || preferred === 'above';
   if (vertical) {
-    const spaceBelow = viewport.height - anchor.bottom - TOOLTIP_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
-    const spaceAbove = anchor.top - TOOLTIP_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
+    const spaceBelow = viewport.height - anchor.controlBottom - TOOLTIP_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
+    const spaceAbove = anchor.controlTop - TOOLTIP_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
     const side = chooseSide(preferred, 'below', 'above', tip.height, spaceBelow, spaceAbove);
-    const along = centredWithin(anchor.left + anchor.width / 2, tip.width, viewport.width);
-    const top = side === 'below' ? anchor.bottom + TOOLTIP_GAP_PX : anchor.top - TOOLTIP_GAP_PX - tip.height;
+    const along = centredWithin(anchor.controlLeft + anchor.controlWidth / 2, tip.width, viewport.width);
+    const top = side === 'below' ? anchor.controlBottom + TOOLTIP_GAP_PX : anchor.controlTop - TOOLTIP_GAP_PX - tip.height;
     return { side, left: along.start, top, arrowOffset: along.arrow };
   }
-  const spaceRight = viewport.width - anchor.left - anchor.width - TOOLTIP_SIDE_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
-  const spaceLeft = anchor.left - TOOLTIP_SIDE_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
+  const spaceRight = viewport.width - anchor.controlLeft - anchor.controlWidth - TOOLTIP_SIDE_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
+  const spaceLeft = anchor.controlLeft - TOOLTIP_SIDE_GAP_PX - TOOLTIP_EDGE_MARGIN_PX;
   const side = chooseSide(preferred, 'right', 'left', tip.width, spaceRight, spaceLeft);
-  const along = centredWithin((anchor.top + anchor.bottom) / 2, tip.height, viewport.height);
-  const left = side === 'right' ? anchor.left + anchor.width + TOOLTIP_SIDE_GAP_PX : anchor.left - TOOLTIP_SIDE_GAP_PX - tip.width;
+  const along = centredWithin((anchor.controlTop + anchor.controlBottom) / 2, tip.height, viewport.height);
+  const left = side === 'right' ? anchor.controlLeft + anchor.controlWidth + TOOLTIP_SIDE_GAP_PX : anchor.controlLeft - TOOLTIP_SIDE_GAP_PX - tip.width;
   return { side, left, top: along.start, arrowOffset: along.arrow };
 }
 

@@ -9,6 +9,8 @@ export { cmsTransport } from '../../../../src/features/cms/cmsTransport';
 export const restSourceTransport = undefined;
 export { styleTransport } from '../../../../src/features/settings/styleTransport';
 export { onVariablesChanged } from '../../../../src/features/variables/variableTransport';
+// The server says when a style file came or went (astroNotificationServer.ts), for stylesheets and components alike.
+export { onStyleFilesChanged as onStylesheetsChanged, onStyleFilesChanged as onComponentStylesChanged } from '../../../../src/features/settings/styleTransport';
 export { onPropertyFilesChanged } from '../../../../src/features/componentProperties/propertyTransport';
 export const assetDeletionMessage = 'The file will be removed from the draft.';
 export const collectionDeletionMessage = 'Removes the collection from the shared draft.';

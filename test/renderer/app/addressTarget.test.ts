@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import type * as AddressModule from '../../../src/app/state/addressTarget.ts';
-import type { WireInjectedRoute } from '../../../shared/ipc/ipcResults.ts';
+import type { WireInjectedRoute } from '../../../shared/ipc/ipcWire.ts';
 
 const loadRenderer: unknown = createRequire(import.meta.url)('../../helpers/rendererModule.js');
 const isLoader = (value: unknown): value is (file: string) => unknown => typeof value === 'function';

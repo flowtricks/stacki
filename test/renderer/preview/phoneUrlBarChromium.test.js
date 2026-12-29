@@ -53,7 +53,7 @@ function Harness() {
           React.createElement(PhonePreviewMenu, { preview, route: '/blog/post', onCopyFailed() {} }),
           React.createElement('button', { className: 'titlebar-btn url-open', 'aria-label': 'Open in browser' }, 'O'))),
       React.createElement('span', { className: 'spacer' })),
-    React.createElement(FittedTooltip, { anchor: { left: 40, width: 20, top: 500, bottom: 520 }, className: 'probe-tip' }, LONG));
+    React.createElement(FittedTooltip, { anchor: { controlLeft: 40, controlWidth: 20, controlTop: 500, controlBottom: 520 }, className: 'probe-tip' }, LONG));
 }
 createRoot(document.getElementById('root')).render(React.createElement(Harness));
 `;

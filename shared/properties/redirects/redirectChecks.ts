@@ -5,19 +5,9 @@
 // short tag with the explanation in a tip. Every rule is followed once, so a list of any length is checked in one pass.
 import { assert } from '../../core/assert';
 import { comparable, matchAddress } from './redirectMatch';
+import type { RedirectProblem } from './redirectsContract';
 
 export { comparable } from './redirectMatch';
-
-export const REDIRECT_PROBLEM_CODES = ['loop', 'chain', 'duplicate', 'page-hidden', 'no-page', 'slash', 'case'] as const;
-export type RedirectProblemCode = (typeof REDIRECT_PROBLEM_CODES)[number];
-
-export interface RedirectProblem {
-  /** The rule's position in the list checked. */
-  readonly index: number;
-  readonly code: RedirectProblemCode;
-  /** An address the problem points at: the rule it chains to, the other rule, the page. */
-  readonly detail: string;
-}
 
 export interface CheckedRule {
   readonly from: string;

@@ -15,6 +15,7 @@ export const messages = {
   'palette.create.taken': '{file} 已存在。',
   'palette.create.hint': '{label} 将成为 {tag}，保存为 {file}',
   'palette.create.name': '名称',
+  'palette.create.styles.all': '全选',
   'palette.create.styles.alsoUsed': '其他位置也在使用',
   'palette.create.styles.checkAria': '移动 .{name} 的样式',
   'palette.create.styles.failed': '无法读取样式，因此不会移动任何样式。',

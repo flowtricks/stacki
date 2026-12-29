@@ -406,7 +406,8 @@ you want, and write through `electron/documents/documentWrites.ts`. Never call `
 on project text.
 
 **…add an IPC channel?** Update all three inventories in `shared/ipc/`: `ipcPayloads.ts`,
-`ipcResults.ts` and `preloadApi.ts`. Parse the payload in the handler (`electron/handlers/`)
+`ipcResults.ts` (or the topic file it joins: `assetResults.ts`, `contentResults.ts`,
+`gitResults.ts`) and `preloadApi.ts`. Parse the payload in the handler (`electron/handlers/`)
 and the reply in the renderer bridge. Add known-good and malformed cases under
 `test/shared/ipc/`. See "IPC" in `docs/contracts.md`.
 
