@@ -14,7 +14,9 @@
 //      patterns that failed 1.4.24 on GitHub after a green local gate;
 //   3. runs the full gate (`npm test`), unless this tree already has a marker from an earlier pass
 //      (the pre-push gate writes one), and checks the marker is there afterwards;
-//   4. ends with one line: `PREFLIGHT GREEN` and the next command, or `PREFLIGHT RED` and why.
+//   4. says whether npm has a newer major of a package on the tested list than Stacki has been tested with
+//      (testedMajors.mts): a warning only, never a reason to stop, and one line without a network;
+//   5. ends with one line: `PREFLIGHT GREEN` and the next command, or `PREFLIGHT RED` and why.
 //
 // It writes nothing outside .git/stacki-gate (the gate's markers), dist/ and the gate's own output.
 
@@ -31,6 +33,8 @@ export const PREFLIGHT_LIMITS = {
   buildTimeoutMs: 300_000,
   // The full gate measured 6.4 minutes at p50 on a developer Mac; Studio's verify alone may take 25.
   gateTimeoutMs: 45 * 60_000,
+  // One small download per listed package, each with a 20-second limit of its own.
+  testedMajorsTimeoutMs: 90_000,
 } as const satisfies Record<string, number>;
 
 export type PreflightFacts = {
@@ -135,6 +139,8 @@ function main(): number {
   if (after.kind === 'missing') {
     return red(`the gate passed but left no marker for this tree (${after.reason}); was a file changed while it ran?`);
   }
+  // Its result is not read: a newer major on npm, or a check that could not run, never stops a release.
+  run(process.execPath, ['--no-warnings', '--experimental-strip-types', 'scripts/release/testedMajors.mts'], PREFLIGHT_LIMITS.testedMajorsTimeoutMs);
   console.log(`preflight: Check runs the Windows risk set on GitHub (${WINDOWS_RISK_SUITES.length} suites); the Candidate builds, signs, notarizes and starts the app on macOS, Windows and Linux.`);
   console.log(`PREFLIGHT GREEN: ${after.detail}. Next: npm run release:ship -- --confirm`);
   return 0;
