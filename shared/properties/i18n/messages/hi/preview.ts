@@ -73,6 +73,8 @@ export const messages = {
   'preview.inspector.show': 'स्टाइल और सेटिंग पैनल दिखाएँ',
   'preview.interact.label': 'कैनवास के साथ इंटरैक्ट करें',
   'preview.interact.tip': 'कैनवास के साथ इंटरैक्ट करें — लिंक, बटन और फ़ॉर्म',
+  'preview.offline.cloudflareConfig.detail': 'इस साइट का @astrojs/cloudflare वर्शन {file} नहीं, वह फ़ाइल पढ़ता है। Stacki उसे पैकेज में बना सकता है।',
+  'preview.offline.cloudflareConfig.title': 'इस साइट को cloudflare.config.ts फ़ाइल चाहिए।',
   'preview.offline.diagnostics': 'डायग्नोस्टिक दिखाएँ',
   'preview.offline.getNode': 'Node.js पाएँ',
   'preview.offline.noDeps.detail':
@@ -84,6 +86,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} को Node {requires} चाहिए। Node का नया वर्शन इंस्टॉल करें — अगर आप वर्शन मैनेजर इस्तेमाल करते हैं, तो इस प्रोजेक्ट के फ़ोल्डर में वह जो वर्शन चुनता है, Stacki वही इस्तेमाल करेगा।',
   'preview.offline.nodeOld.title': 'Node {version} इस प्रोजेक्ट के लिए बहुत पुराना है।',
+  'preview.offline.openPackages': 'पैकेज खोलें',
   'preview.offline.start': 'डेव सर्वर शुरू करें',
   'preview.offline.title': 'प्रीव्यू ऑफ़लाइन है।',
   'preview.offline.usingNode': 'Node {version} इस्तेमाल हो रहा है — {path}',

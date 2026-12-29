@@ -187,6 +187,7 @@ export const messages = {
   'packages.failure.installFailed': 'l’installation a échoué',
   'packages.failure.saveFailed': 'votre travail n’a pas pu être enregistré avant',
   'packages.failure.timeout': 'cela a pris trop de temps',
+  'packages.failure.untested': 'Stacki n’a pas encore été testé avec {name} {version}, ce qui peut être la cause.',
   'packages.files.copied': 'Chemin copié',
   'packages.files.copyFailed': 'Impossible de copier le chemin',
   'packages.files.copyHint': 'Clic droit pour copier le chemin.',
@@ -224,6 +225,10 @@ export const messages = {
   'packages.group.tools': 'Outils',
   'packages.health.astroMissing': 'Astro n’est pas installé dans ce projet',
   'packages.health.astroMissingHelp': 'package.json ne l’indique peut-être pas, ou les paquets doivent être réinstallés.',
+  'packages.health.cloudflareConfig': 'Cloudflare a besoin d’un nouveau fichier de réglages',
+  'packages.health.cloudflareConfigHelp':
+    'La version de @astrojs/cloudflare de ce site lit cloudflare.config.ts et non {file}, le site ne peut donc pas être construit. Stacki peut créer le nouveau fichier à partir de {file}.',
+  'packages.health.createFile': 'Le créer',
   'packages.health.howToFix': 'Comment corriger',
   'packages.health.managerConflict': 'Lockfiles de {managers}',
   'packages.health.managerConflictHelp': 'Gardez celui que vous utilisez et supprimez les autres, pour que chaque ordinateur installe les mêmes versions.',
@@ -327,6 +332,16 @@ export const messages = {
   'packages.node.stepManager': 'Ou, si vous utilisez un gestionnaire de versions :',
   'packages.node.stepRestart': 'Quittez Stacki et rouvrez-le.',
   'packages.notInstalledShort': 'non installé',
+  'packages.notice.cloudflareCreate':
+    'Cette version de @astrojs/cloudflare lit cloudflare.config.ts et non {file}. Stacki crée le nouveau fichier à partir de {file}, qui reste tel quel. Annuler retire le nouveau fichier.',
+  'packages.notice.cloudflareFailed':
+    'Cette version de @astrojs/cloudflare a besoin de cloudflare.config.ts, et l’outil de Cloudflare n’a pas pu le créer à partir de {file}. Vérifiez votre connexion internet et réessayez. Sans ce fichier, le site ne peut pas être construit et la modification est annulée.',
+  'packages.notice.cloudflareUnreadable':
+    'Cette version de @astrojs/cloudflare a besoin de cloudflare.config.ts, et Stacki ne peut pas le créer car {file} n’a pas pu être lu. Corrigez d’abord {file}. Sans le nouveau fichier, le site ne peut pas être construit et la modification est annulée.',
+  'packages.notice.left': 'Non repris. Ajoutez-les vous-même si le site en a besoin :',
+  'packages.notice.leftSecret': 'Contient un mot de passe ou une clé, Stacki ne l’écrit donc pas dans le nouveau fichier.',
+  'packages.notice.untested':
+    'Stacki n’a pas encore été testé avec {name} {version}. La version la plus récente testée est {tested}. Vous pouvez tout de même continuer.',
   'packages.output.buildChanged': 'Build avec la modification',
   'packages.output.buildUnchanged': 'Build sans la modification',
   'packages.output.errorChanged': 'Avec cette modification, votre site ne se construit plus à cause de cette erreur :',
@@ -405,6 +420,10 @@ export const messages = {
   'packages.suggest.zod': 'Vérifie que les données de formulaires et de contenu ont la bonne forme',
   'packages.summary.security': { one: '{count} problème de sécurité', other: '{count} problèmes de sécurité' },
   'packages.summary.updates': { one: '{count} mise à jour', other: '{count} mises à jour' },
+  'packages.tested.noneFits':
+    'Aucune version de {name} prise en charge par Stacki ne fonctionne avec Astro {astro}. Mettez Astro à jour dans Paquets, puis réessayez. Rien n’a été modifié.',
+  'packages.tested.offline':
+    'Stacki n’a pas pu joindre npm pour choisir une version de {name} adaptée à ce site. Vérifiez votre connexion internet et réessayez. Rien n’a été modifié.',
   'packages.title': 'Paquets',
   'packages.undo.label': 'Modification du paquet {name}',
   'packages.unsavedFiles': 'Fichiers de paquets non enregistrés',

@@ -73,6 +73,8 @@ export const messages = {
   'preview.inspector.show': 'إظهار لوحة النمط والإعدادات',
   'preview.interact.label': 'التفاعل مع اللوحة',
   'preview.interact.tip': 'التفاعل مع اللوحة — الروابط والأزرار والنماذج',
+  'preview.offline.cloudflareConfig.detail': 'إصدار @astrojs/cloudflare في هذا الموقع يقرأ ذلك الملف وليس {file}. يستطيع Stacki إنشاءه في الحزم.',
+  'preview.offline.cloudflareConfig.title': 'يحتاج هذا الموقع إلى ملف cloudflare.config.ts.',
   'preview.offline.diagnostics': 'عرض التشخيص',
   'preview.offline.getNode': 'الحصول على Node.js',
   'preview.offline.noDeps.detail': 'لم يُعثر على Astro في node_modules. يثبّتها تشغيل الخادم تلقائيًا — وإن استمر الفشل فاستخدم «عرض التشخيص» لمعرفة التفاصيل.',
@@ -83,6 +85,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'يحتاج astro {astroVersion} إلى Node {requires}. ثبّت إصدارًا أحدث من Node — وإن كنت تستخدم مدير إصدارات فالإصدار الذي يختاره في مجلد هذا المشروع هو الذي سيستخدمه Stacki.',
   'preview.offline.nodeOld.title': 'إصدار Node {version} قديم جدًا لهذا المشروع.',
+  'preview.offline.openPackages': 'فتح الحزم',
   'preview.offline.start': 'تشغيل خادم التطوير',
   'preview.offline.title': 'المعاينة غير متصلة.',
   'preview.offline.usingNode': 'يُستخدم Node {version} — {path}',

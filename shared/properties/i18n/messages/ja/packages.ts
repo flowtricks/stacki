@@ -179,6 +179,7 @@ export const messages = {
   'packages.failure.installFailed': 'インストールに失敗した',
   'packages.failure.saveFailed': '先に作業を保存できなかった',
   'packages.failure.timeout': '時間がかかりすぎた',
+  'packages.failure.untested': 'Stacki は {name} {version} でのテストがまだ済んでいないため、それが原因の可能性があります。',
   'packages.files.copied': 'パスをコピーしました',
   'packages.files.copyFailed': 'パスをコピーできませんでした',
   'packages.files.copyHint': '右クリックでパスをコピーできます。',
@@ -216,6 +217,10 @@ export const messages = {
   'packages.group.tools': 'ツール',
   'packages.health.astroMissing': 'このプロジェクトに Astro がインストールされていません',
   'packages.health.astroMissingHelp': 'package.json に記載がないか、パッケージの再インストールが必要かもしれません。',
+  'packages.health.cloudflareConfig': 'Cloudflare には新しい設定ファイルが必要です',
+  'packages.health.cloudflareConfigHelp':
+    'このサイトのバージョンの @astrojs/cloudflare は {file} ではなく cloudflare.config.ts を読み込むため、サイトをビルドできません。Stacki は {file} から新しいファイルを作成できます。',
+  'packages.health.createFile': '作成する',
   'packages.health.howToFix': '直し方',
   'packages.health.managerConflict': '{managers} のロックファイル',
   'packages.health.managerConflictHelp': '使うものを残して他を削除すると、どのコンピューターでも同じバージョンが入ります。',
@@ -316,6 +321,16 @@ export const messages = {
   'packages.node.stepManager': 'バージョンマネージャーを使っている場合:',
   'packages.node.stepRestart': 'Stacki を終了して開き直します。',
   'packages.notInstalledShort': '未インストール',
+  'packages.notice.cloudflareCreate':
+    'このバージョンの @astrojs/cloudflare は {file} ではなく cloudflare.config.ts を読み込みます。Stacki は {file} から新しいファイルを作成し、{file} はそのまま残します。元に戻すと新しいファイルは削除されます。',
+  'packages.notice.cloudflareFailed':
+    'このバージョンの @astrojs/cloudflare には cloudflare.config.ts が必要ですが、Cloudflare 公式のツールで {file} から作成できませんでした。インターネット接続を確認して、もう一度お試しください。このファイルがないとサイトをビルドできないため、変更は元に戻されます。',
+  'packages.notice.cloudflareUnreadable':
+    'このバージョンの @astrojs/cloudflare には cloudflare.config.ts が必要ですが、{file} を読み込めなかったため Stacki では作成できません。先に {file} を修正してください。新しいファイルがないとサイトをビルドできないため、変更は元に戻されます。',
+  'packages.notice.left': '引き継がれませんでした。サイトに必要な場合は自分で追加してください:',
+  'packages.notice.leftSecret': 'パスワードまたはキーを含むため、Stacki は新しいファイルに書き込みません。',
+  'packages.notice.untested':
+    'Stacki は {name} {version} でのテストがまだ済んでいません。テスト済みの最新バージョンは {tested} です。このまま続行することもできます。',
   'packages.output.buildChanged': '変更ありのビルド',
   'packages.output.buildUnchanged': '変更なしのビルド',
   'packages.output.errorChanged': 'この変更を加えると、次のエラーでサイトをビルドできなくなります。',
@@ -394,6 +409,10 @@ export const messages = {
   'packages.suggest.zod': 'フォームやコンテンツのデータが正しい形式か確認します',
   'packages.summary.security': { other: 'セキュリティ問題 {count} 件' },
   'packages.summary.updates': { other: 'アップデート {count} 件' },
+  'packages.tested.noneFits':
+    'Stacki が対応している {name} には、Astro {astro} で動作するバージョンがありません。パッケージで Astro を更新してから、もう一度お試しください。何も変更されていません。',
+  'packages.tested.offline':
+    'このサイトに合う {name} のバージョンを選ぶための npm への接続ができませんでした。インターネット接続を確認して、もう一度お試しください。何も変更されていません。',
   'packages.title': 'パッケージ',
   'packages.undo.label': '{name} のパッケージ変更',
   'packages.unsavedFiles': '未保存のパッケージファイル',

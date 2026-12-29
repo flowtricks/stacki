@@ -51,7 +51,18 @@ export const messages = {
   'publish.branchWarning.title': 'Opublikować z {branch}?',
   'publish.branchWarning.titleDetached': 'Opublikować stąd?',
   'publish.busy': 'Publikowanie…',
+  'publish.cloudflare.configCode':
+    'Stacki nie może ustalić na podstawie cloudflare.config.ts, którego Workera i jakich adresów używa {label}, więc nic tam nie opublikowano.',
+  'publish.cloudflare.needsConfig':
+    'Wersja @astrojs/cloudflare w tej witrynie wymaga pliku cloudflare.config.ts, a nie {file}. Stacki na Twoim komputerze może go utworzyć: otwórz Ustawienia, a potem Pakiety.',
+  'publish.cloudflare.noOutput': 'Build nie utworzył niczego, co Cloudflare mógłby opublikować. Sprawdź, czy astro.config używa adaptera Cloudflare.',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts nie ma ustawień dla {environment}.',
+  'publish.cloudflare.outputUnreadable': 'Stacki nie mogło odczytać tego, co build przygotował dla Cloudflare, więc nic nie opublikowano.',
+  'publish.cloudflare.signIn':
+    'Stacki nie mogło użyć Twojego logowania do Cloudflare, więc nic nie opublikowano. Zaloguj się ponownie w ustawieniach publikowania.',
   'publish.command.exitFailed': '{executable} zakończył się błędem (kod {code}). Sprawdź jego konfigurację.',
+  'publish.command.exitFailedUntested':
+    '{executable} zakończył się błędem (kod {code}). Stacki nie zostało jeszcze przetestowane z {name} {version}, co może być przyczyną.',
   'publish.command.installTool': 'Zainstaluj {executable} w zależnościach deweloperskich tego projektu.',
   'publish.command.outputLimit': 'Polecenie przekroczyło limit 512 MiB danych wyjściowych.',
   'publish.command.startFailed': 'Nie można uruchomić {executable}. Najpierw zainstaluj go i uwierzytelnij.',

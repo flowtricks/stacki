@@ -176,6 +176,7 @@ export const messages = {
   'packages.failure.installFailed': 'pemasangan gagal',
   'packages.failure.saveFailed': 'pekerjaan Anda tidak bisa disimpan lebih dulu',
   'packages.failure.timeout': 'terlalu lama',
+  'packages.failure.untested': 'Stacki belum diuji dengan {name} {version}, dan itu mungkin penyebabnya.',
   'packages.files.copied': 'Path disalin',
   'packages.files.copyFailed': 'Tidak dapat menyalin path',
   'packages.files.copyHint': 'Klik kanan untuk menyalin path.',
@@ -213,6 +214,10 @@ export const messages = {
   'packages.group.tools': 'Alat',
   'packages.health.astroMissing': 'Astro belum dipasang di proyek ini',
   'packages.health.astroMissingHelp': 'Mungkin package.json tidak mencantumkannya, atau paket perlu dipasang ulang.',
+  'packages.health.cloudflareConfig': 'Cloudflare memerlukan file pengaturan baru',
+  'packages.health.cloudflareConfigHelp':
+    'Versi @astrojs/cloudflare di situs ini membaca cloudflare.config.ts, bukan {file}, sehingga situs tidak bisa dibuild. Stacki dapat membuat file baru dari {file}.',
+  'packages.health.createFile': 'Buat file',
   'packages.health.howToFix': 'Cara memperbaiki',
   'packages.health.managerConflict': 'Lockfile dari {managers}',
   'packages.health.managerConflictHelp': 'Simpan yang Anda pakai dan hapus yang lain, agar setiap komputer memasang versi yang sama.',
@@ -314,6 +319,15 @@ export const messages = {
   'packages.node.stepManager': 'Atau, jika Anda memakai manajer versi:',
   'packages.node.stepRestart': 'Tutup lalu buka Stacki lagi.',
   'packages.notInstalledShort': 'belum dipasang',
+  'packages.notice.cloudflareCreate':
+    'Versi @astrojs/cloudflare ini membaca cloudflare.config.ts, bukan {file}. Stacki membuat file baru dari {file}, yang tetap seperti semula. Urungkan akan menghapus lagi file baru itu.',
+  'packages.notice.cloudflareFailed':
+    'Versi @astrojs/cloudflare ini memerlukan cloudflare.config.ts, dan alat milik Cloudflare tidak bisa membuatnya dari {file}. Periksa koneksi internet Anda dan coba lagi. Tanpanya situs tidak bisa dibuild, dan perubahan dikembalikan.',
+  'packages.notice.cloudflareUnreadable':
+    'Versi @astrojs/cloudflare ini memerlukan cloudflare.config.ts, dan Stacki tidak bisa membuatnya karena {file} tidak bisa dibaca. Perbaiki {file} dulu. Tanpa file baru itu situs tidak bisa dibuild, dan perubahan dikembalikan.',
+  'packages.notice.left': 'Tidak ikut dipindahkan. Tambahkan sendiri jika situs memerlukannya:',
+  'packages.notice.leftSecret': 'Berisi kata sandi atau kunci, jadi Stacki tidak menuliskannya ke file baru.',
+  'packages.notice.untested': 'Stacki belum diuji dengan {name} {version}. Versi terbaru yang sudah diuji adalah {tested}. Anda tetap bisa melanjutkan.',
   'packages.output.buildChanged': 'Build dengan perubahan',
   'packages.output.buildUnchanged': 'Build tanpa perubahan',
   'packages.output.errorChanged': 'Dengan perubahan ini, situs Anda tidak bisa dibangun karena kesalahan ini:',
@@ -392,6 +406,10 @@ export const messages = {
   'packages.suggest.zod': 'Memeriksa bahwa data formulir dan konten berbentuk benar',
   'packages.summary.security': { other: '{count} masalah keamanan' },
   'packages.summary.updates': { other: '{count} pembaruan' },
+  'packages.tested.noneFits':
+    'Tidak ada versi {name} yang didukung Stacki yang cocok dengan Astro {astro}. Perbarui Astro di Paket, lalu coba lagi. Tidak ada yang diubah.',
+  'packages.tested.offline':
+    'Stacki tidak bisa menjangkau npm untuk memilih versi {name} yang cocok dengan situs ini. Periksa koneksi internet Anda dan coba lagi. Tidak ada yang diubah.',
   'packages.title': 'Paket',
   'packages.undo.label': 'Perubahan paket pada {name}',
   'packages.unsavedFiles': 'File paket belum disimpan',

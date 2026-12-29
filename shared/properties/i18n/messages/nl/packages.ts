@@ -183,6 +183,7 @@ export const messages = {
   'packages.failure.installFailed': 'de installatie is mislukt',
   'packages.failure.saveFailed': 'je werk kon niet eerst worden opgeslagen',
   'packages.failure.timeout': 'het duurde te lang',
+  'packages.failure.untested': 'Stacki is nog niet getest met {name} {version}, en dat kan de oorzaak zijn.',
   'packages.files.copied': 'Pad gekopieerd',
   'packages.files.copyFailed': 'Pad kopiëren mislukt',
   'packages.files.copyHint': 'Klik met rechts om het pad te kopiëren.',
@@ -220,6 +221,10 @@ export const messages = {
   'packages.group.tools': 'Hulpmiddelen',
   'packages.health.astroMissing': 'Astro is niet geïnstalleerd in dit project',
   'packages.health.astroMissingHelp': 'Misschien staat het niet in package.json, of moeten de pakketten opnieuw worden geïnstalleerd.',
+  'packages.health.cloudflareConfig': 'Cloudflare heeft een nieuw instellingenbestand nodig',
+  'packages.health.cloudflareConfigHelp':
+    'De versie van @astrojs/cloudflare op deze site leest cloudflare.config.ts, niet {file}, dus de site kan niet worden gebouwd. Stacki kan het nieuwe bestand maken op basis van {file}.',
+  'packages.health.createFile': 'Maken',
   'packages.health.howToFix': 'Hoe los je het op',
   'packages.health.managerConflict': 'Lockfiles van {managers}',
   'packages.health.managerConflictHelp': 'Houd degene die je gebruikt en verwijder de rest, zodat elke computer dezelfde versies installeert.',
@@ -319,6 +324,15 @@ export const messages = {
   'packages.node.stepManager': 'Of, als je een versiebeheerder gebruikt:',
   'packages.node.stepRestart': 'Sluit Stacki af en open het opnieuw.',
   'packages.notInstalledShort': 'niet geïnstalleerd',
+  'packages.notice.cloudflareCreate':
+    'Deze versie van @astrojs/cloudflare leest cloudflare.config.ts, niet {file}. Stacki maakt het nieuwe bestand op basis van {file}, dat blijft zoals het is. Ongedaan maken haalt het nieuwe bestand weer weg.',
+  'packages.notice.cloudflareFailed':
+    'Deze versie van @astrojs/cloudflare heeft cloudflare.config.ts nodig, en de eigen tool van Cloudflare kon het niet maken op basis van {file}. Controleer je internetverbinding en probeer het opnieuw. Zonder dit bestand kan de site niet worden gebouwd en wordt de wijziging teruggedraaid.',
+  'packages.notice.cloudflareUnreadable':
+    'Deze versie van @astrojs/cloudflare heeft cloudflare.config.ts nodig, en Stacki kan het niet maken omdat {file} niet kon worden gelezen. Herstel eerst {file}. Zonder het nieuwe bestand kan de site niet worden gebouwd en wordt de wijziging teruggedraaid.',
+  'packages.notice.left': 'Niet overgenomen. Voeg deze zelf toe als de site ze nodig heeft:',
+  'packages.notice.leftSecret': 'Bevat een wachtwoord of sleutel, dus Stacki schrijft het niet in het nieuwe bestand.',
+  'packages.notice.untested': 'Stacki is nog niet getest met {name} {version}. De nieuwste versie waarmee het is getest, is {tested}. Je kunt toch doorgaan.',
   'packages.output.buildChanged': 'Build met de wijziging',
   'packages.output.buildUnchanged': 'Build zonder de wijziging',
   'packages.output.errorChanged': 'Met deze wijziging wordt je site niet meer gebouwd door deze fout:',
@@ -396,6 +410,10 @@ export const messages = {
   'packages.suggest.zod': 'Controleert of formulier- en inhoudsdata de juiste vorm heeft',
   'packages.summary.security': { one: '{count} beveiligingsprobleem', other: '{count} beveiligingsproblemen' },
   'packages.summary.updates': { one: '{count} update', other: '{count} updates' },
+  'packages.tested.noneFits':
+    'Geen enkele versie van {name} die Stacki ondersteunt, werkt met Astro {astro}. Werk Astro bij in Pakketten en probeer het opnieuw. Er is niets gewijzigd.',
+  'packages.tested.offline':
+    'Stacki kon npm niet bereiken om een versie van {name} te kiezen die bij deze site past. Controleer je internetverbinding en probeer het opnieuw. Er is niets gewijzigd.',
   'packages.title': 'Pakketten',
   'packages.undo.label': 'Pakketwijziging van {name}',
   'packages.unsavedFiles': 'Niet-opgeslagen pakketbestanden',

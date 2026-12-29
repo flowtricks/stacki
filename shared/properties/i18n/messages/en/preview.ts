@@ -73,6 +73,8 @@ export const messages = {
   'preview.inspector.show': 'Show style and settings panel',
   'preview.interact.label': 'Interact with canvas',
   'preview.interact.tip': 'Interact with canvas — links, buttons and forms',
+  'preview.offline.cloudflareConfig.detail': 'This site’s version of @astrojs/cloudflare reads that file, not {file}. Stacki can create it in Packages.',
+  'preview.offline.cloudflareConfig.title': 'This site needs a cloudflare.config.ts file.',
   'preview.offline.diagnostics': 'Show diagnostics',
   'preview.offline.getNode': 'Get Node.js',
   'preview.offline.noDeps.detail':
@@ -84,6 +86,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     "astro {astroVersion} needs Node {requires}. Install a newer Node — if you use a version manager, the one it picks in this project's folder is the one Stacki will use.",
   'preview.offline.nodeOld.title': 'Node {version} is too old for this project.',
+  'preview.offline.openPackages': 'Open Packages',
   'preview.offline.start': 'Start dev server',
   'preview.offline.title': 'Preview is offline.',
   'preview.offline.usingNode': 'Using Node {version} — {path}',

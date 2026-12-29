@@ -209,6 +209,7 @@ export const messages = {
   'packages.failure.installFailed': 'فشل التثبيت',
   'packages.failure.saveFailed': 'تعذّر حفظ عملك أولًا',
   'packages.failure.timeout': 'استغرق وقتًا طويلًا',
+  'packages.failure.untested': 'لم يُختبر Stacki مع {name} {version} بعد، وقد يكون هذا هو السبب.',
   'packages.files.copied': 'تم نسخ المسار',
   'packages.files.copyFailed': 'تعذّر نسخ المسار',
   'packages.files.copyHint': 'انقر بزر الفأرة الأيمن لنسخ المسار.',
@@ -246,6 +247,10 @@ export const messages = {
   'packages.group.tools': 'الأدوات',
   'packages.health.astroMissing': 'Astro غير مثبّت في هذا المشروع',
   'packages.health.astroMissingHelp': 'قد لا يذكره package.json، أو قد تحتاج الحزم إلى تثبيت من جديد.',
+  'packages.health.cloudflareConfig': 'يحتاج Cloudflare إلى ملف إعدادات جديد',
+  'packages.health.cloudflareConfigHelp':
+    'إصدار @astrojs/cloudflare في هذا الموقع يقرأ cloudflare.config.ts وليس {file}، لذلك لا يمكن بناء الموقع. يستطيع Stacki إنشاء الملف الجديد من {file}.',
+  'packages.health.createFile': 'إنشاؤه',
   'packages.health.howToFix': 'كيف تصلحه',
   'packages.health.managerConflict': 'ملفات lockfile من {managers}',
   'packages.health.managerConflictHelp': 'أبقِ الذي تستخدمه واحذف البقية، ليثبّت كل حاسوب الإصدارات نفسها.',
@@ -371,6 +376,15 @@ export const messages = {
   'packages.node.stepManager': 'أو، إذا كنت تستخدم مدير إصدارات:',
   'packages.node.stepRestart': 'أغلق Stacki ثم افتحه من جديد.',
   'packages.notInstalledShort': 'غير مثبّتة',
+  'packages.notice.cloudflareCreate':
+    'هذا الإصدار من @astrojs/cloudflare يقرأ cloudflare.config.ts وليس {file}. ينشئ Stacki الملف الجديد من {file}، ويبقى هذا الملف كما هو. التراجع يزيل الملف الجديد.',
+  'packages.notice.cloudflareFailed':
+    'هذا الإصدار من @astrojs/cloudflare يحتاج إلى cloudflare.config.ts، ولم تتمكن أداة Cloudflare نفسها من إنشائه من {file}. تحقق من اتصالك بالإنترنت وحاول مرة أخرى. من دونه لا يمكن بناء الموقع، ويُعاد كل شيء كما كان.',
+  'packages.notice.cloudflareUnreadable':
+    'هذا الإصدار من @astrojs/cloudflare يحتاج إلى cloudflare.config.ts، ولا يستطيع Stacki إنشاءه لأنه تعذّرت قراءة {file}. أصلح {file} أولًا. من دون الملف الجديد لا يمكن بناء الموقع، ويُعاد كل شيء كما كان.',
+  'packages.notice.left': 'لم تُنقل هذه العناصر. أضفها بنفسك إذا كان الموقع يحتاج إليها:',
+  'packages.notice.leftSecret': 'يحتوي على كلمة مرور أو مفتاح، لذلك لا يكتبه Stacki في الملف الجديد.',
+  'packages.notice.untested': 'لم يُختبر Stacki مع {name} {version} بعد. أحدث إصدار اختُبر معه هو {tested}. لا يزال بإمكانك المتابعة.',
   'packages.output.buildChanged': 'البناء مع التغيير',
   'packages.output.buildUnchanged': 'البناء بدون التغيير',
   'packages.output.errorChanged': 'مع هذا التغيير، يتوقف بناء موقعك بسبب هذا الخطأ:',
@@ -475,6 +489,8 @@ export const messages = {
     many: '{count} تحديثًا',
     other: '{count} تحديث',
   },
+  'packages.tested.noneFits': 'لا يوجد إصدار من {name} يدعمه Stacki ويعمل مع Astro {astro}. حدّث Astro في الحزم ثم حاول مرة أخرى. لم يتغير شيء.',
+  'packages.tested.offline': 'تعذّر على Stacki الوصول إلى npm لاختيار إصدار من {name} يناسب هذا الموقع. تحقق من اتصالك بالإنترنت وحاول مرة أخرى. لم يتغير شيء.',
   'packages.title': 'الحزم',
   'packages.undo.label': 'تغيير الحزمة {name}',
   'packages.unsavedFiles': 'ملفات حزم غير محفوظة',

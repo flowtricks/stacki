@@ -51,7 +51,17 @@ export const messages = {
   'publish.branchWarning.title': '{branch} dalından yayımlansın mı?',
   'publish.branchWarning.titleDetached': 'Buradan yayımlansın mı?',
   'publish.busy': 'Yayımlanıyor…',
+  'publish.cloudflare.configCode':
+    'Stacki, {label} için hangi Worker’ın ve adreslerin kullanıldığını cloudflare.config.ts dosyasından anlayamadığı için oraya yayımlamadı.',
+  'publish.cloudflare.needsConfig':
+    'Bu sitedeki @astrojs/cloudflare sürümü {file} dosyasını değil cloudflare.config.ts dosyasını gerektiriyor. Bilgisayarınızdaki Stacki bunu oluşturabilir: Ayarlar’ı, ardından Paketler’i açın.',
+  'publish.cloudflare.noOutput':
+    'Derleme, Cloudflare’in yayımlayabileceği bir şey üretmedi. astro.config dosyasının Cloudflare bağdaştırıcısını kullandığını kontrol edin.',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts dosyasında {environment} için ayar yok.',
+  'publish.cloudflare.outputUnreadable': 'Stacki derlemenin Cloudflare için ürettiklerini okuyamadığı için hiçbir şey yayımlanmadı.',
+  'publish.cloudflare.signIn': 'Stacki Cloudflare oturumunuzu kullanamadığı için hiçbir şey yayımlanmadı. Yayımlama ayarlarında yeniden oturum açın.',
   'publish.command.exitFailed': '{executable} başarısız oldu (çıkış {code}). Kurulumunu kontrol edin.',
+  'publish.command.exitFailedUntested': '{executable} başarısız oldu (çıkış {code}). Stacki henüz {name} {version} ile test edilmedi; neden bu olabilir.',
   'publish.command.installTool': '{executable} aracını bu projenin geliştirme bağımlılıklarına yükle.',
   'publish.command.outputLimit': 'Komut 512 MiB çıktı sınırını aştı.',
   'publish.command.startFailed': '{executable} başlatılamadı. Önce yükleyip kimlik doğrulaması yapın.',

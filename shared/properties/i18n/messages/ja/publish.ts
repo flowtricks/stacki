@@ -52,7 +52,19 @@ export const messages = {
   'publish.branchWarning.title': '{branch}から公開しますか？',
   'publish.branchWarning.titleDetached': 'ここから公開しますか？',
   'publish.busy': '公開中…',
+  'publish.cloudflare.configCode':
+    '{label} がどの Worker とアドレスを使うのか cloudflare.config.ts から判断できないため、Stacki はそこには公開しませんでした。',
+  'publish.cloudflare.needsConfig':
+    'このサイトのバージョンの @astrojs/cloudflare には、{file} ではなく cloudflare.config.ts が必要です。お使いのコンピュータの Stacki で作成できます。設定を開き、パッケージを選んでください。',
+  'publish.cloudflare.noOutput':
+    'ビルドで Cloudflare が公開できるものが何も生成されませんでした。astro.config が Cloudflare アダプタを使っているか確認してください。',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts に {environment} の設定がありません。',
+  'publish.cloudflare.outputUnreadable': 'Stacki はビルドが Cloudflare 向けに生成した内容を読み込めなかったため、何も公開されませんでした。',
+  'publish.cloudflare.signIn':
+    'Stacki は Cloudflare のサインイン情報を使用できなかったため、何も公開されませんでした。公開設定でもう一度サインインしてください。',
   'publish.command.exitFailed': '{executable}が失敗しました（終了コード{code}）。セットアップを確認してください。',
+  'publish.command.exitFailedUntested':
+    '{executable}が失敗しました（終了コード{code}）。Stacki は {name} {version} でのテストがまだ済んでいないため、それが原因の可能性があります。',
   'publish.command.installTool': 'このプロジェクトの開発依存関係に{executable}をインストールしてください。',
   'publish.command.outputLimit': 'コマンドが出力の上限（512 MiB）を超えました。',
   'publish.command.startFailed': '{executable}を開始できませんでした。先にインストールと認証を行ってください。',

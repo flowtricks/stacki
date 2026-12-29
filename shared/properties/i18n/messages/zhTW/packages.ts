@@ -165,6 +165,7 @@ export const messages = {
   'packages.failure.installFailed': '安裝失敗',
   'packages.failure.saveFailed': '無法先儲存你的工作',
   'packages.failure.timeout': '耗時過久',
+  'packages.failure.untested': 'Stacki 尚未以 {name} {version} 測試過，這可能是原因。',
   'packages.files.copied': '路徑已複製',
   'packages.files.copyFailed': '無法複製路徑',
   'packages.files.copyHint': '按一下滑鼠右鍵可複製路徑。',
@@ -202,6 +203,10 @@ export const messages = {
   'packages.group.tools': '工具',
   'packages.health.astroMissing': '此專案中未安裝 Astro',
   'packages.health.astroMissingHelp': 'package.json 可能沒有列出它，或是需要重新安裝套件。',
+  'packages.health.cloudflareConfig': 'Cloudflare 需要新的設定檔',
+  'packages.health.cloudflareConfigHelp':
+    '此網站的 @astrojs/cloudflare 版本會讀取 cloudflare.config.ts 而不是 {file}，因此網站無法建置。Stacki 可以根據 {file} 建立新檔案。',
+  'packages.health.createFile': '建立',
   'packages.health.howToFix': '如何修正',
   'packages.health.managerConflict': '來自 {managers} 的 lockfile',
   'packages.health.managerConflictHelp': '請保留你使用的那個並刪除其他的，這樣每台電腦安裝的版本才會相同。',
@@ -288,6 +293,15 @@ export const messages = {
   'packages.node.stepManager': '或者，如果你使用版本管理工具：',
   'packages.node.stepRestart': '結束並重新開啟 Stacki。',
   'packages.notInstalledShort': '未安裝',
+  'packages.notice.cloudflareCreate':
+    '此版本的 @astrojs/cloudflare 會讀取 cloudflare.config.ts 而不是 {file}。Stacki 會根據 {file} 建立新檔案，{file} 則保持原狀。復原會再次移除新檔案。',
+  'packages.notice.cloudflareFailed':
+    '此版本的 @astrojs/cloudflare 需要 cloudflare.config.ts，但 Cloudflare 自己的工具無法根據 {file} 建立它。請檢查網路連線後再試一次。沒有它網站無法建置，變更會還原。',
+  'packages.notice.cloudflareUnreadable':
+    '此版本的 @astrojs/cloudflare 需要 cloudflare.config.ts，但因為無法讀取 {file}，Stacki 無法建立它。請先修正 {file}。沒有這個新檔案網站無法建置，變更會還原。',
+  'packages.notice.left': '以下項目未移入。如果網站需要，請自行加入：',
+  'packages.notice.leftSecret': '內含密碼或金鑰，因此 Stacki 不會寫入新檔案。',
+  'packages.notice.untested': 'Stacki 尚未以 {name} {version} 測試過。已測試過的最新版本是 {tested}。你仍然可以繼續。',
   'packages.output.buildChanged': '包含這項變更的建置',
   'packages.output.buildUnchanged': '不含這項變更的建置',
   'packages.output.errorChanged': '套用這項變更後，你的網站因以下錯誤而無法建置：',
@@ -363,6 +377,8 @@ export const messages = {
   'packages.suggest.zod': '檢查表單和內容資料的結構是否正確',
   'packages.summary.security': { other: '{count} 個安全問題' },
   'packages.summary.updates': { other: '{count} 個更新' },
+  'packages.tested.noneFits': 'Stacki 支援的 {name} 版本中，沒有能搭配 Astro {astro} 的版本。請在「套件」中更新 Astro，然後再試一次。未做任何變更。',
+  'packages.tested.offline': 'Stacki 無法連上 npm 來選擇適合此網站的 {name} 版本。請檢查網路連線後再試一次。未做任何變更。',
   'packages.title': '套件',
   'packages.undo.label': '對 {name} 的套件變更',
   'packages.unsavedFiles': '未儲存的套件檔案',

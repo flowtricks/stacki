@@ -180,6 +180,7 @@ export const messages = {
   'packages.failure.installFailed': 'ההתקנה נכשלה',
   'packages.failure.saveFailed': 'אי אפשר היה לשמור קודם את העבודה שלכם',
   'packages.failure.timeout': 'זה לקח יותר מדי זמן',
+  'packages.failure.untested': 'Stacki עדיין לא נבדק עם {name} {version}, וזו עשויה להיות הסיבה.',
   'packages.files.copied': 'הנתיב הועתק',
   'packages.files.copyFailed': 'לא ניתן להעתיק את הנתיב',
   'packages.files.copyHint': 'לחיצה ימנית להעתקת הנתיב.',
@@ -217,6 +218,10 @@ export const messages = {
   'packages.group.tools': 'כלים',
   'packages.health.astroMissing': 'Astro לא מותקן בפרויקט הזה',
   'packages.health.astroMissingHelp': 'ייתכן ש-package.json לא מציין אותו, או שצריך להתקין את החבילות מחדש.',
+  'packages.health.cloudflareConfig': 'Cloudflare צריך קובץ הגדרות חדש',
+  'packages.health.cloudflareConfigHelp':
+    'הגרסה של @astrojs/cloudflare באתר הזה קוראת את cloudflare.config.ts ולא את {file}, ולכן האתר לא יכול להיבנות. Stacki יכול ליצור את הקובץ החדש מתוך {file}.',
+  'packages.health.createFile': 'יצירת הקובץ',
   'packages.health.howToFix': 'איך לתקן',
   'packages.health.managerConflict': 'קבצי נעילה מ-{managers}',
   'packages.health.managerConflictHelp': 'השאירו את זה שאתם משתמשים בו ומחקו את השאר, כדי שכל מחשב יתקין את אותן גרסאות.',
@@ -312,6 +317,15 @@ export const messages = {
   'packages.node.stepManager': 'או, אם אתם משתמשים במנהל גרסאות:',
   'packages.node.stepRestart': 'סגרו ופתחו מחדש את Stacki.',
   'packages.notInstalledShort': 'לא מותקנת',
+  'packages.notice.cloudflareCreate':
+    'הגרסה הזו של @astrojs/cloudflare קוראת את cloudflare.config.ts ולא את {file}. Stacki יוצר את הקובץ החדש מתוך {file}, שנשאר כפי שהוא. ביטול יסיר את הקובץ החדש.',
+  'packages.notice.cloudflareFailed':
+    'הגרסה הזו של @astrojs/cloudflare צריכה את cloudflare.config.ts, והכלי של Cloudflare לא הצליח ליצור אותו מתוך {file}. בדקו את החיבור לאינטרנט ונסו שוב. בלעדיו האתר לא יכול להיבנות, והשינוי מוחזר לקדמותו.',
+  'packages.notice.cloudflareUnreadable':
+    'הגרסה הזו של @astrojs/cloudflare צריכה את cloudflare.config.ts, ו-Stacki לא יכול ליצור אותו כי אי אפשר היה לקרוא את {file}. תקנו קודם את {file}. בלי הקובץ החדש האתר לא יכול להיבנות, והשינוי מוחזר לקדמותו.',
+  'packages.notice.left': 'לא הועברו. הוסיפו אותם בעצמכם אם האתר צריך אותם:',
+  'packages.notice.leftSecret': 'מכיל סיסמה או מפתח, ולכן Stacki לא כותב אותו בקובץ החדש.',
+  'packages.notice.untested': 'Stacki עדיין לא נבדק עם {name} {version}. הגרסה החדשה ביותר שנבדק איתה היא {tested}. אפשר להמשיך בכל זאת.',
   'packages.output.buildChanged': 'בנייה עם השינוי',
   'packages.output.buildUnchanged': 'בנייה בלי השינוי',
   'packages.output.errorChanged': 'עם השינוי הזה, האתר שלכם לא נבנה בגלל השגיאה הזאת:',
@@ -389,6 +403,8 @@ export const messages = {
   'packages.suggest.zod': 'בודקת שנתוני טפסים ותוכן הם בצורה הנכונה',
   'packages.summary.security': { one: 'בעיית אבטחה {count}', two: '{count} בעיות אבטחה', other: '{count} בעיות אבטחה' },
   'packages.summary.updates': { one: 'עדכון {count}', two: '{count} עדכונים', other: '{count} עדכונים' },
+  'packages.tested.noneFits': 'אין גרסה של {name} ש-Stacki תומך בה ושעובדת עם Astro {astro}. עדכנו את Astro בחבילות ונסו שוב. שום דבר לא השתנה.',
+  'packages.tested.offline': 'Stacki לא הצליח להגיע ל-npm כדי לבחור גרסה של {name} שמתאימה לאתר הזה. בדקו את החיבור לאינטרנט ונסו שוב. שום דבר לא השתנה.',
   'packages.title': 'חבילות',
   'packages.undo.label': 'שינוי חבילה ב-{name}',
   'packages.unsavedFiles': 'קבצי חבילות שלא נשמרו',

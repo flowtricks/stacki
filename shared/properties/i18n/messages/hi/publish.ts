@@ -52,7 +52,16 @@ export const messages = {
   'publish.branchWarning.title': '{branch} से प्रकाशित करें?',
   'publish.branchWarning.titleDetached': 'यहीं से प्रकाशित करें?',
   'publish.busy': 'प्रकाशित हो रहा है…',
+  'publish.cloudflare.configCode':
+    'Stacki cloudflare.config.ts से यह नहीं जान सकता कि {label} कौन-सा Worker और कौन-से पते इस्तेमाल करता है, इसलिए उसने वहाँ प्रकाशित नहीं किया।',
+  'publish.cloudflare.needsConfig':
+    'इस साइट के @astrojs/cloudflare वर्शन को {file} नहीं, cloudflare.config.ts चाहिए। आपके कंप्यूटर पर Stacki इसे बना सकता है: सेटिंग खोलें, फिर पैकेज।',
+  'publish.cloudflare.noOutput': 'बिल्ड ने ऐसा कुछ नहीं बनाया जिसे Cloudflare प्रकाशित कर सके। जाँचें कि astro.config, Cloudflare अडैप्टर इस्तेमाल करता है।',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts में {environment} के लिए कोई सेटिंग नहीं है।',
+  'publish.cloudflare.outputUnreadable': 'बिल्ड ने Cloudflare के लिए जो बनाया, उसे Stacki पढ़ नहीं सका, इसलिए कुछ भी प्रकाशित नहीं हुआ।',
+  'publish.cloudflare.signIn': 'Stacki आपका Cloudflare साइन-इन इस्तेमाल नहीं कर सका, इसलिए कुछ भी प्रकाशित नहीं हुआ। प्रकाशन सेटिंग में दोबारा साइन इन करें।',
   'publish.command.exitFailed': '{executable} विफल रहा (exit {code})। उसका सेटअप जाँचें।',
+  'publish.command.exitFailedUntested': '{executable} विफल रहा (exit {code})। Stacki को अभी {name} {version} के साथ परखा नहीं गया है, वजह यही हो सकती है।',
   'publish.command.installTool': '{executable} को इस प्रोजेक्ट की डेवलपमेंट डिपेंडेंसी में इंस्टॉल करें।',
   'publish.command.outputLimit': 'कमांड 512 MiB की आउटपुट सीमा से आगे निकल गई।',
   'publish.command.startFailed': '{executable} शुरू नहीं हो सका। पहले उसे इंस्टॉल और प्रमाणित करें।',

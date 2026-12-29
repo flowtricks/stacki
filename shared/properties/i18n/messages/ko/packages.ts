@@ -173,6 +173,7 @@ export const messages = {
   'packages.failure.installFailed': '설치에 실패했습니다',
   'packages.failure.saveFailed': '먼저 작업을 저장할 수 없었습니다',
   'packages.failure.timeout': '시간이 너무 오래 걸렸습니다',
+  'packages.failure.untested': 'Stacki는 아직 {name} {version}에서 테스트되지 않았으며, 이것이 원인일 수 있습니다.',
   'packages.files.copied': '경로를 복사했습니다',
   'packages.files.copyFailed': '경로를 복사하지 못했습니다',
   'packages.files.copyHint': '마우스 오른쪽 버튼으로 경로를 복사하세요.',
@@ -210,6 +211,10 @@ export const messages = {
   'packages.group.tools': '도구',
   'packages.health.astroMissing': '이 프로젝트에 Astro가 설치되어 있지 않습니다',
   'packages.health.astroMissingHelp': 'package.json에 없거나 패키지를 다시 설치해야 할 수 있습니다.',
+  'packages.health.cloudflareConfig': 'Cloudflare에 새 설정 파일이 필요합니다',
+  'packages.health.cloudflareConfigHelp':
+    '이 사이트의 @astrojs/cloudflare 버전은 {file}이(가) 아닌 cloudflare.config.ts를 읽으므로 사이트를 빌드할 수 없습니다. Stacki가 {file}에서 새 파일을 만들 수 있습니다.',
+  'packages.health.createFile': '만들기',
   'packages.health.howToFix': '해결 방법',
   'packages.health.managerConflict': '{managers}의 락 파일',
   'packages.health.managerConflictHelp': '사용하는 것만 두고 나머지를 지우면 모든 컴퓨터가 같은 버전을 설치합니다.',
@@ -305,6 +310,15 @@ export const messages = {
   'packages.node.stepManager': '버전 관리자를 쓰는 경우:',
   'packages.node.stepRestart': 'Stacki를 종료한 뒤 다시 여세요.',
   'packages.notInstalledShort': '설치되지 않음',
+  'packages.notice.cloudflareCreate':
+    '이 버전의 @astrojs/cloudflare는 {file}이(가) 아닌 cloudflare.config.ts를 읽습니다. Stacki는 {file}에서 새 파일을 만들며, {file}은(는) 그대로 둡니다. 실행 취소하면 새 파일이 다시 삭제됩니다.',
+  'packages.notice.cloudflareFailed':
+    '이 버전의 @astrojs/cloudflare에는 cloudflare.config.ts가 필요하지만 Cloudflare의 자체 도구가 {file}에서 만들지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요. 이 파일이 없으면 사이트를 빌드할 수 없어 변경을 되돌립니다.',
+  'packages.notice.cloudflareUnreadable':
+    '이 버전의 @astrojs/cloudflare에는 cloudflare.config.ts가 필요하지만 {file}을(를) 읽을 수 없어 Stacki가 만들 수 없습니다. 먼저 {file}을(를) 고치세요. 새 파일이 없으면 사이트를 빌드할 수 없어 변경을 되돌립니다.',
+  'packages.notice.left': '옮기지 않은 항목입니다. 사이트에 필요하면 직접 추가하세요:',
+  'packages.notice.leftSecret': '비밀번호나 키가 들어 있어 Stacki가 새 파일에 쓰지 않습니다.',
+  'packages.notice.untested': 'Stacki는 아직 {name} {version}에서 테스트되지 않았습니다. 테스트를 마친 최신 버전은 {tested}입니다. 그래도 계속할 수 있습니다.',
   'packages.output.buildChanged': '변경을 적용한 빌드',
   'packages.output.buildUnchanged': '변경을 적용하지 않은 빌드',
   'packages.output.errorChanged': '이 변경을 적용하면 다음 오류로 사이트가 빌드되지 않습니다:',
@@ -382,6 +396,10 @@ export const messages = {
   'packages.suggest.zod': '폼과 콘텐츠 데이터의 형태가 올바른지 확인합니다',
   'packages.summary.security': { other: '보안 문제 {count}건' },
   'packages.summary.updates': { other: '업데이트 {count}건' },
+  'packages.tested.noneFits':
+    'Stacki가 지원하는 {name} 버전 중에 Astro {astro}에서 작동하는 것이 없습니다. 패키지에서 Astro를 업데이트한 후 다시 시도하세요. 아무것도 변경되지 않았습니다.',
+  'packages.tested.offline':
+    'Stacki가 이 사이트에 맞는 {name} 버전을 고르기 위해 npm에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요. 아무것도 변경되지 않았습니다.',
   'packages.title': '패키지',
   'packages.undo.label': '{name} 패키지 변경',
   'packages.unsavedFiles': '저장되지 않은 패키지 파일',

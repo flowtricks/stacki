@@ -187,6 +187,7 @@ export const messages = {
   'packages.failure.installFailed': 'die Installation ist fehlgeschlagen',
   'packages.failure.saveFailed': 'deine Arbeit konnte vorher nicht gespeichert werden',
   'packages.failure.timeout': 'es dauerte zu lange',
+  'packages.failure.untested': 'Stacki wurde noch nicht mit {name} {version} getestet. Daran könnte es liegen.',
   'packages.files.copied': 'Pfad kopiert',
   'packages.files.copyFailed': 'Pfad konnte nicht kopiert werden',
   'packages.files.copyHint': 'Rechtsklick zum Kopieren des Pfads.',
@@ -224,6 +225,10 @@ export const messages = {
   'packages.group.tools': 'Werkzeuge',
   'packages.health.astroMissing': 'Astro ist in diesem Projekt nicht installiert',
   'packages.health.astroMissingHelp': 'Vielleicht führt package.json es nicht auf, oder die Pakete müssen erneut installiert werden.',
+  'packages.health.cloudflareConfig': 'Cloudflare braucht eine neue Einstellungsdatei',
+  'packages.health.cloudflareConfigHelp':
+    'Die @astrojs/cloudflare-Version dieser Website liest cloudflare.config.ts statt {file}, deshalb lässt sie sich nicht bauen. Stacki kann die neue Datei aus {file} erstellen.',
+  'packages.health.createFile': 'Erstellen',
   'packages.health.howToFix': 'So behebst du es',
   'packages.health.managerConflict': 'Lockfiles von {managers}',
   'packages.health.managerConflictHelp': 'Behalte das, das du verwendest, und lösche die anderen, damit jeder Computer dieselben Versionen installiert.',
@@ -325,6 +330,16 @@ export const messages = {
   'packages.node.stepManager': 'Oder, falls du einen Versionsmanager nutzt:',
   'packages.node.stepRestart': 'Beende Stacki und öffne es erneut.',
   'packages.notInstalledShort': 'nicht installiert',
+  'packages.notice.cloudflareCreate':
+    'Diese Version von @astrojs/cloudflare liest cloudflare.config.ts statt {file}. Stacki erstellt die neue Datei aus {file}, die unverändert bleibt. „Rückgängig“ entfernt die neue Datei wieder.',
+  'packages.notice.cloudflareFailed':
+    'Diese Version von @astrojs/cloudflare braucht cloudflare.config.ts, und Cloudflares eigenes Tool konnte sie nicht aus {file} erstellen. Prüfe deine Internetverbindung und versuche es erneut. Ohne sie lässt sich die Website nicht bauen, und die Änderung wird zurückgenommen.',
+  'packages.notice.cloudflareUnreadable':
+    'Diese Version von @astrojs/cloudflare braucht cloudflare.config.ts, und Stacki kann sie nicht erstellen, weil {file} nicht gelesen werden konnte. Repariere zuerst {file}. Ohne die neue Datei lässt sich die Website nicht bauen, und die Änderung wird zurückgenommen.',
+  'packages.notice.left': 'Nicht übernommen. Füge diese selbst hinzu, falls die Website sie braucht:',
+  'packages.notice.leftSecret': 'Enthält ein Passwort oder einen Schlüssel, deshalb schreibt Stacki es nicht in die neue Datei.',
+  'packages.notice.untested':
+    'Stacki wurde noch nicht mit {name} {version} getestet. Die neueste getestete Version ist {tested}. Du kannst trotzdem fortfahren.',
   'packages.output.buildChanged': 'Build mit der Änderung',
   'packages.output.buildUnchanged': 'Build ohne die Änderung',
   'packages.output.errorChanged': 'Mit dieser Änderung bricht der Build deiner Website mit diesem Fehler ab:',
@@ -404,6 +419,10 @@ export const messages = {
   'packages.suggest.zod': 'Prüft, ob Formular- und Inhaltsdaten die richtige Form haben',
   'packages.summary.security': { one: '{count} Sicherheitsproblem', other: '{count} Sicherheitsprobleme' },
   'packages.summary.updates': { one: '{count} Update', other: '{count} Updates' },
+  'packages.tested.noneFits':
+    'Keine von Stacki unterstützte Version von {name} funktioniert mit Astro {astro}. Aktualisiere Astro in „Pakete“ und versuche es dann erneut. Nichts wurde geändert.',
+  'packages.tested.offline':
+    'Stacki konnte npm nicht erreichen, um eine passende Version von {name} für diese Website zu wählen. Prüfe deine Internetverbindung und versuche es erneut. Nichts wurde geändert.',
   'packages.title': 'Pakete',
   'packages.undo.label': 'Paketänderung an {name}',
   'packages.unsavedFiles': 'Nicht gespeicherte Paketdateien',

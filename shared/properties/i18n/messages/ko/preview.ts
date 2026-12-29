@@ -73,6 +73,9 @@ export const messages = {
   'preview.inspector.show': '스타일 및 설정 패널 표시',
   'preview.interact.label': '캔버스와 상호작용',
   'preview.interact.tip': '캔버스와 상호작용 — 링크, 버튼, 폼',
+  'preview.offline.cloudflareConfig.detail':
+    '이 사이트의 @astrojs/cloudflare 버전은 {file}이(가) 아닌 그 파일을 읽습니다. Stacki가 패키지에서 만들 수 있습니다.',
+  'preview.offline.cloudflareConfig.title': '이 사이트에는 cloudflare.config.ts 파일이 필요합니다.',
   'preview.offline.diagnostics': '진단 정보 표시',
   'preview.offline.getNode': 'Node.js 받기',
   'preview.offline.noDeps.detail':
@@ -84,6 +87,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion}에는 Node {requires}가 필요합니다. 최신 Node를 설치하세요. 버전 관리자를 사용한다면, 이 프로젝트 폴더에서 버전 관리자가 선택하는 버전을 Stacki가 사용합니다.',
   'preview.offline.nodeOld.title': 'Node {version}은(는) 이 프로젝트에 너무 오래된 버전입니다.',
+  'preview.offline.openPackages': '패키지 열기',
   'preview.offline.start': '개발 서버 시작',
   'preview.offline.title': '미리보기가 오프라인입니다.',
   'preview.offline.usingNode': 'Node {version} 사용 중 — {path}',

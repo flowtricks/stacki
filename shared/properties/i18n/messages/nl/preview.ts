@@ -74,6 +74,9 @@ export const messages = {
   'preview.inspector.show': 'Stijl- en instellingenpaneel tonen',
   'preview.interact.label': 'Met canvas werken',
   'preview.interact.tip': 'Met canvas werken: links, knoppen en formulieren',
+  'preview.offline.cloudflareConfig.detail':
+    'De versie van @astrojs/cloudflare op deze site leest dat bestand, niet {file}. Stacki kan het maken in Pakketten.',
+  'preview.offline.cloudflareConfig.title': 'Deze site heeft een bestand cloudflare.config.ts nodig.',
   'preview.offline.diagnostics': 'Diagnostiek tonen',
   'preview.offline.getNode': 'Node.js downloaden',
   'preview.offline.noDeps.detail':
@@ -85,6 +88,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} heeft Node {requires} nodig. Installeer een nieuwere Node. Als je een versiebeheerder gebruikt, is de versie die hij in de map van dit project kiest degene die Stacki gebruikt.',
   'preview.offline.nodeOld.title': 'Node {version} is te oud voor dit project.',
+  'preview.offline.openPackages': 'Pakketten openen',
   'preview.offline.start': 'Dev-server starten',
   'preview.offline.title': 'Preview is offline.', // same
   'preview.offline.usingNode': 'Gebruikt Node {version} — {path}',

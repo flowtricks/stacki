@@ -187,6 +187,7 @@ export const messages = {
   'packages.failure.installFailed': 'l’installazione è fallita',
   'packages.failure.saveFailed': 'non è stato possibile salvare prima il tuo lavoro',
   'packages.failure.timeout': 'ci ha messo troppo',
+  'packages.failure.untested': 'Stacki non è ancora stato testato con {name} {version}, e questa potrebbe essere la causa.',
   'packages.files.copied': 'Percorso copiato',
   'packages.files.copyFailed': 'Impossibile copiare il percorso',
   'packages.files.copyHint': 'Clic destro per copiare il percorso.',
@@ -224,6 +225,10 @@ export const messages = {
   'packages.group.tools': 'Strumenti',
   'packages.health.astroMissing': 'Astro non è installato in questo progetto',
   'packages.health.astroMissingHelp': 'Forse package.json non lo elenca, oppure i pacchetti vanno installati di nuovo.',
+  'packages.health.cloudflareConfig': 'Cloudflare ha bisogno di un nuovo file di impostazioni',
+  'packages.health.cloudflareConfigHelp':
+    'La versione di @astrojs/cloudflare di questo sito legge cloudflare.config.ts, non {file}, quindi il sito non può essere compilato. Stacki può creare il nuovo file a partire da {file}.',
+  'packages.health.createFile': 'Crealo',
   'packages.health.howToFix': 'Come risolvere',
   'packages.health.managerConflict': 'Lockfile di {managers}',
   'packages.health.managerConflictHelp': 'Tieni quello che usi ed elimina gli altri, così ogni computer installa le stesse versioni.',
@@ -323,6 +328,16 @@ export const messages = {
   'packages.node.stepManager': 'Oppure, se usi un gestore di versioni:',
   'packages.node.stepRestart': 'Chiudi e riapri Stacki.',
   'packages.notInstalledShort': 'non installato',
+  'packages.notice.cloudflareCreate':
+    'Questa versione di @astrojs/cloudflare legge cloudflare.config.ts, non {file}. Stacki crea il nuovo file a partire da {file}, che resta com’è. Annulla elimina di nuovo il file nuovo.',
+  'packages.notice.cloudflareFailed':
+    'Questa versione di @astrojs/cloudflare richiede cloudflare.config.ts, e lo strumento di Cloudflare non è riuscito a crearlo da {file}. Controlla la connessione a internet e riprova. Senza questo file il sito non può essere compilato, e la modifica viene annullata.',
+  'packages.notice.cloudflareUnreadable':
+    'Questa versione di @astrojs/cloudflare richiede cloudflare.config.ts, e Stacki non può crearlo perché non è stato possibile leggere {file}. Prima correggi {file}. Senza il nuovo file il sito non può essere compilato, e la modifica viene annullata.',
+  'packages.notice.left': 'Non riportati. Aggiungili tu se il sito ne ha bisogno:',
+  'packages.notice.leftSecret': 'Contiene una password o una chiave, quindi Stacki non la scrive nel nuovo file.',
+  'packages.notice.untested':
+    'Stacki non è ancora stato testato con {name} {version}. La versione più recente con cui è stato testato è {tested}. Puoi comunque continuare.',
   'packages.output.buildChanged': 'Build con la modifica',
   'packages.output.buildUnchanged': 'Build senza la modifica',
   'packages.output.errorChanged': 'Con questa modifica, il tuo sito non si costruisce più per questo errore:',
@@ -401,6 +416,10 @@ export const messages = {
   'packages.suggest.zod': 'Verifica che i dati di moduli e contenuti abbiano la forma giusta',
   'packages.summary.security': { one: '{count} problema di sicurezza', other: '{count} problemi di sicurezza' },
   'packages.summary.updates': { one: '{count} aggiornamento', other: '{count} aggiornamenti' },
+  'packages.tested.noneFits':
+    'Nessuna versione di {name} supportata da Stacki funziona con Astro {astro}. Aggiorna Astro in Pacchetti e riprova. Non è stato modificato nulla.',
+  'packages.tested.offline':
+    'Stacki non è riuscito a raggiungere npm per scegliere una versione di {name} adatta a questo sito. Controlla la connessione a internet e riprova. Non è stato modificato nulla.',
   'packages.title': 'Pacchetti',
   'packages.undo.label': 'Modifica del pacchetto {name}',
   'packages.unsavedFiles': 'File dei pacchetti non salvati',

@@ -51,7 +51,16 @@ export const messages = {
   'publish.branchWarning.title': '{branch}에서 게시할까요?',
   'publish.branchWarning.titleDetached': '여기에서 게시할까요?',
   'publish.busy': '게시 중…',
+  'publish.cloudflare.configCode': 'Stacki가 cloudflare.config.ts에서 {label}이(가) 어떤 Worker와 주소를 사용하는지 알 수 없어 그곳에는 게시하지 않았습니다.',
+  'publish.cloudflare.needsConfig':
+    '이 사이트의 @astrojs/cloudflare 버전에는 {file}이(가) 아닌 cloudflare.config.ts가 필요합니다. 내 컴퓨터의 Stacki에서 만들 수 있습니다. 설정을 연 다음 패키지를 여세요.',
+  'publish.cloudflare.noOutput': '빌드 결과에 Cloudflare가 게시할 수 있는 것이 없습니다. astro.config가 Cloudflare 어댑터를 사용하는지 확인하세요.',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts에 {environment} 설정이 없습니다.',
+  'publish.cloudflare.outputUnreadable': 'Stacki가 Cloudflare용 빌드 결과를 읽지 못해 아무것도 게시되지 않았습니다.',
+  'publish.cloudflare.signIn': 'Stacki가 Cloudflare 로그인 정보를 사용하지 못해 아무것도 게시되지 않았습니다. 게시 설정에서 다시 로그인하세요.',
   'publish.command.exitFailed': '{executable}이(가) 실패했습니다(종료 코드 {code}). 설정을 확인하세요.',
+  'publish.command.exitFailedUntested':
+    '{executable}이(가) 실패했습니다(종료 코드 {code}). Stacki는 아직 {name} {version}에서 테스트되지 않았으며, 이것이 원인일 수 있습니다.',
   'publish.command.installTool': '이 프로젝트의 개발 의존성에 {executable}을(를) 설치하세요.',
   'publish.command.outputLimit': '명령이 512 MiB 출력 제한을 초과했습니다.',
   'publish.command.startFailed': '{executable}을(를) 시작할 수 없습니다. 먼저 설치하고 인증하세요.',

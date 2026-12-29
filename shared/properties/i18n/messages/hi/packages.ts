@@ -182,6 +182,7 @@ export const messages = {
   'packages.failure.installFailed': 'इंस्टॉल नहीं हो सका',
   'packages.failure.saveFailed': 'आपका काम पहले सेव नहीं हो सका',
   'packages.failure.timeout': 'इसमें बहुत ज़्यादा समय लगा',
+  'packages.failure.untested': 'Stacki को अभी {name} {version} के साथ परखा नहीं गया है, वजह यही हो सकती है।',
   'packages.files.copied': 'पाथ कॉपी हो गया',
   'packages.files.copyFailed': 'पाथ कॉपी नहीं हो सका',
   'packages.files.copyHint': 'पाथ कॉपी करने के लिए राइट-क्लिक करें।',
@@ -219,6 +220,10 @@ export const messages = {
   'packages.group.tools': 'टूल',
   'packages.health.astroMissing': 'इस प्रोजेक्ट में Astro इंस्टॉल नहीं है',
   'packages.health.astroMissingHelp': 'हो सकता है package.json में वह सूचीबद्ध न हो, या पैकेज दोबारा इंस्टॉल करने हों।',
+  'packages.health.cloudflareConfig': 'Cloudflare को एक नई सेटिंग फ़ाइल चाहिए',
+  'packages.health.cloudflareConfigHelp':
+    'इस साइट का @astrojs/cloudflare वर्शन {file} नहीं, cloudflare.config.ts पढ़ता है, इसलिए साइट बन नहीं सकती। Stacki, {file} से नई फ़ाइल बना सकता है।',
+  'packages.health.createFile': 'बनाएँ',
   'packages.health.howToFix': 'कैसे ठीक करें',
   'packages.health.managerConflict': '{managers} की लॉकफ़ाइलें',
   'packages.health.managerConflictHelp': 'जिसे आप इस्तेमाल करते हैं उसे रखें और बाकी मिटा दें, ताकि हर कंप्यूटर पर वही वर्शन इंस्टॉल हों।',
@@ -318,6 +323,16 @@ export const messages = {
   'packages.node.stepManager': 'या, अगर आप वर्शन मैनेजर इस्तेमाल करते हैं:',
   'packages.node.stepRestart': 'Stacki बंद करके दोबारा खोलें।',
   'packages.notInstalledShort': 'इंस्टॉल नहीं',
+  'packages.notice.cloudflareCreate':
+    '@astrojs/cloudflare का यह वर्शन {file} नहीं, cloudflare.config.ts पढ़ता है। Stacki नई फ़ाइल {file} से बनाता है, जो जैसी है वैसी रहती है। पूर्ववत करने से नई फ़ाइल हट जाती है।',
+  'packages.notice.cloudflareFailed':
+    '@astrojs/cloudflare के इस वर्शन को cloudflare.config.ts चाहिए, और Cloudflare का अपना टूल इसे {file} से नहीं बना सका। अपना इंटरनेट कनेक्शन जाँचें और दोबारा कोशिश करें। इसके बिना साइट बन नहीं सकती, और बदलाव वापस कर दिया जाता है।',
+  'packages.notice.cloudflareUnreadable':
+    '@astrojs/cloudflare के इस वर्शन को cloudflare.config.ts चाहिए, और Stacki इसे नहीं बना सकता क्योंकि {file} पढ़ी नहीं जा सकी। पहले {file} ठीक करें। नई फ़ाइल के बिना साइट बन नहीं सकती, और बदलाव वापस कर दिया जाता है।',
+  'packages.notice.left': 'इन्हें साथ नहीं लाया गया। साइट को ज़रूरत हो तो इन्हें खुद जोड़ें:',
+  'packages.notice.leftSecret': 'इसमें पासवर्ड या कुंजी है, इसलिए Stacki इसे नई फ़ाइल में नहीं लिखता।',
+  'packages.notice.untested':
+    'Stacki को अभी {name} {version} के साथ परखा नहीं गया है। जिस सबसे नए वर्शन के साथ इसे परखा गया है, वह {tested} है। आप फिर भी आगे बढ़ सकते हैं।',
   'packages.output.buildChanged': 'बदलाव के साथ बिल्ड',
   'packages.output.buildUnchanged': 'बदलाव के बिना बिल्ड',
   'packages.output.errorChanged': 'इस बदलाव के साथ आपकी साइट इस त्रुटि की वजह से नहीं बनती:',
@@ -396,6 +411,10 @@ export const messages = {
   'packages.suggest.zod': 'जाँचता है कि फ़ॉर्म और कंटेंट डेटा का आकार सही है',
   'packages.summary.security': { one: '{count} सुरक्षा समस्या', other: '{count} सुरक्षा समस्याएँ' },
   'packages.summary.updates': { one: '{count} अपडेट', other: '{count} अपडेट' },
+  'packages.tested.noneFits':
+    'Stacki के समर्थन वाला {name} का कोई भी वर्शन Astro {astro} के साथ काम नहीं करता। पैकेज में Astro अपडेट करें, फिर दोबारा कोशिश करें। कुछ नहीं बदला गया।',
+  'packages.tested.offline':
+    'इस साइट के लिए सही {name} वर्शन चुनने को Stacki, npm तक नहीं पहुँच सका। अपना इंटरनेट कनेक्शन जाँचें और दोबारा कोशिश करें। कुछ नहीं बदला गया।',
   'packages.title': 'पैकेज',
   'packages.undo.label': '{name} में पैकेज बदलाव',
   'packages.unsavedFiles': 'बिना सेव की पैकेज फ़ाइलें',

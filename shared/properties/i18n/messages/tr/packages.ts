@@ -183,6 +183,7 @@ export const messages = {
   'packages.failure.installFailed': 'kurulum başarısız oldu',
   'packages.failure.saveFailed': 'çalışmanız önce kaydedilemedi',
   'packages.failure.timeout': 'çok uzun sürdü',
+  'packages.failure.untested': 'Stacki henüz {name} {version} ile test edilmedi; neden bu olabilir.',
   'packages.files.copied': 'Yol kopyalandı',
   'packages.files.copyFailed': 'Yol kopyalanamadı',
   'packages.files.copyHint': 'Yolu kopyalamak için sağ tıklayın.',
@@ -220,6 +221,10 @@ export const messages = {
   'packages.group.tools': 'Araçlar',
   'packages.health.astroMissing': 'Astro bu projede kurulu değil',
   'packages.health.astroMissingHelp': 'package.json onu listelemiyor olabilir ya da paketlerin yeniden kurulması gerekiyor.',
+  'packages.health.cloudflareConfig': 'Cloudflare yeni bir ayar dosyası istiyor',
+  'packages.health.cloudflareConfigHelp':
+    'Bu sitedeki @astrojs/cloudflare sürümü {file} dosyasını değil cloudflare.config.ts dosyasını okuyor, bu yüzden site derlenemiyor. Stacki yeni dosyayı {file} dosyasından oluşturabilir.',
+  'packages.health.createFile': 'Oluştur',
   'packages.health.howToFix': 'Nasıl düzeltilir',
   'packages.health.managerConflict': '{managers} lockfile dosyaları',
   'packages.health.managerConflictHelp': 'Kullandığınızı tutup diğerlerini silin, böylece her bilgisayar aynı sürümleri kurar.',
@@ -321,6 +326,15 @@ export const messages = {
   'packages.node.stepManager': 'Ya da bir sürüm yöneticisi kullanıyorsanız:',
   'packages.node.stepRestart': 'Stacki’den çıkıp yeniden açın.',
   'packages.notInstalledShort': 'kurulu değil',
+  'packages.notice.cloudflareCreate':
+    '@astrojs/cloudflare paketinin bu sürümü {file} dosyasını değil cloudflare.config.ts dosyasını okur. Stacki yeni dosyayı {file} dosyasından oluşturur; {file} olduğu gibi kalır. Geri al, yeni dosyayı tekrar kaldırır.',
+  'packages.notice.cloudflareFailed':
+    '@astrojs/cloudflare paketinin bu sürümü cloudflare.config.ts dosyasını gerektiriyor ve Cloudflare’in kendi aracı bunu {file} dosyasından oluşturamadı. İnternet bağlantınızı kontrol edip tekrar deneyin. Bu dosya olmadan site derlenemez ve değişiklik geri alınır.',
+  'packages.notice.cloudflareUnreadable':
+    '@astrojs/cloudflare paketinin bu sürümü cloudflare.config.ts dosyasını gerektiriyor ve {file} okunamadığı için Stacki bunu oluşturamıyor. Önce {file} dosyasını düzeltin. Yeni dosya olmadan site derlenemez ve değişiklik geri alınır.',
+  'packages.notice.left': 'Aktarılmadı. Site bunlara ihtiyaç duyuyorsa kendiniz ekleyin:',
+  'packages.notice.leftSecret': 'Parola veya anahtar içerdiği için Stacki bunu yeni dosyaya yazmaz.',
+  'packages.notice.untested': 'Stacki henüz {name} {version} ile test edilmedi. Test edildiği en yeni sürüm {tested}. Yine de devam edebilirsiniz.',
   'packages.output.buildChanged': 'Değişiklikle derleme',
   'packages.output.buildUnchanged': 'Değişiklik olmadan derleme',
   'packages.output.errorChanged': 'Bu değişiklikle siteniz şu hata nedeniyle derlenmiyor:',
@@ -398,6 +412,10 @@ export const messages = {
   'packages.suggest.zod': 'Form ve içerik verisinin doğru biçimde olduğunu denetler',
   'packages.summary.security': { one: '{count} güvenlik sorunu', other: '{count} güvenlik sorunu' },
   'packages.summary.updates': { one: '{count} güncelleme', other: '{count} güncelleme' },
+  'packages.tested.noneFits':
+    'Stacki’nin desteklediği hiçbir {name} sürümü Astro {astro} ile çalışmıyor. Paketler’de Astro’yu güncelleyip tekrar deneyin. Hiçbir şey değiştirilmedi.',
+  'packages.tested.offline':
+    'Stacki bu siteye uygun bir {name} sürümü seçmek için npm’e ulaşamadı. İnternet bağlantınızı kontrol edip tekrar deneyin. Hiçbir şey değiştirilmedi.',
   'packages.title': 'Paketler',
   'packages.undo.label': '{name} için paket değişikliği',
   'packages.unsavedFiles': 'Kaydedilmemiş paket dosyaları',

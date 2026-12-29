@@ -74,6 +74,9 @@ export const messages = {
   'preview.inspector.show': 'Stil ve ayarlar panelini göster',
   'preview.interact.label': 'Tuvalle etkileşime geç',
   'preview.interact.tip': 'Tuvalle etkileşime geç — bağlantılar, düğmeler ve formlar',
+  'preview.offline.cloudflareConfig.detail':
+    'Bu sitedeki @astrojs/cloudflare sürümü {file} dosyasını değil o dosyayı okuyor. Stacki onu Paketler’de oluşturabilir.',
+  'preview.offline.cloudflareConfig.title': 'Bu site bir cloudflare.config.ts dosyası gerektiriyor.',
   'preview.offline.diagnostics': 'Tanılamayı göster',
   'preview.offline.getNode': 'Node.js’i edinin',
   'preview.offline.noDeps.detail':
@@ -85,6 +88,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} için Node {requires} gerekir. Daha yeni bir Node yükleyin; bir sürüm yöneticisi kullanıyorsanız, bu projenin klasöründe seçtiği sürüm Stacki’nin kullanacağı sürümdür.',
   'preview.offline.nodeOld.title': 'Node {version} bu proje için çok eski.',
+  'preview.offline.openPackages': 'Paketler’i aç',
   'preview.offline.start': 'Geliştirme sunucusunu başlat',
   'preview.offline.title': 'Önizleme çevrimdışı.',
   'preview.offline.usingNode': 'Node {version} kullanılıyor — {path}',

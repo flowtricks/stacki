@@ -55,7 +55,17 @@ export const messages = {
   'publish.branchWarning.title': 'Publiceren vanaf {branch}?',
   'publish.branchWarning.titleDetached': 'Vanaf hier publiceren?',
   'publish.busy': 'Publiceren…',
+  'publish.cloudflare.configCode': 'Stacki kan uit cloudflare.config.ts niet opmaken welke Worker en adressen {label} gebruikt, dus is daar niet gepubliceerd.',
+  'publish.cloudflare.needsConfig':
+    'De versie van @astrojs/cloudflare op deze site heeft cloudflare.config.ts nodig, niet {file}. Stacki op je computer kan het maken: open Instellingen en dan Pakketten.',
+  'publish.cloudflare.noOutput': 'De build heeft niets opgeleverd dat Cloudflare kan publiceren. Controleer of astro.config de Cloudflare-adapter gebruikt.',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts heeft geen instellingen voor {environment}.',
+  'publish.cloudflare.outputUnreadable': 'Stacki kon niet lezen wat de build voor Cloudflare heeft gemaakt, dus is er niets gepubliceerd.',
+  'publish.cloudflare.signIn':
+    'Stacki kon je Cloudflare-aanmelding niet gebruiken, dus is er niets gepubliceerd. Meld je opnieuw aan in de publicatie-instellingen.',
   'publish.command.exitFailed': '{executable} is mislukt (exitcode {code}). Controleer de configuratie.',
+  'publish.command.exitFailedUntested':
+    '{executable} is mislukt (exitcode {code}). Stacki is nog niet getest met {name} {version}, en dat kan de oorzaak zijn.',
   'publish.command.installTool': 'Installeer {executable} in de ontwikkelafhankelijkheden van dit project.',
   'publish.command.outputLimit': 'Het commando overschreed de uitvoerlimiet van 512 MiB.',
   'publish.command.startFailed': '{executable} kon niet worden gestart. Installeer het eerst en log in.',

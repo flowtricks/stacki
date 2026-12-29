@@ -74,6 +74,8 @@ export const messages = {
   'preview.inspector.show': 'Tampilkan panel gaya dan pengaturan',
   'preview.interact.label': 'Berinteraksi dengan kanvas',
   'preview.interact.tip': 'Berinteraksi dengan kanvas — tautan, tombol, dan formulir',
+  'preview.offline.cloudflareConfig.detail': 'Versi @astrojs/cloudflare di situs ini membaca file itu, bukan {file}. Stacki dapat membuatnya di Paket.',
+  'preview.offline.cloudflareConfig.title': 'Situs ini memerlukan file cloudflare.config.ts.',
   'preview.offline.diagnostics': 'Tampilkan diagnostik',
   'preview.offline.getNode': 'Dapatkan Node.js',
   'preview.offline.noDeps.detail':
@@ -85,6 +87,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} membutuhkan Node {requires}. Instal Node yang lebih baru — jika Anda memakai pengelola versi, versi yang dipilihnya di folder proyek ini adalah yang akan dipakai Stacki.',
   'preview.offline.nodeOld.title': 'Node {version} terlalu lama untuk proyek ini.',
+  'preview.offline.openPackages': 'Buka Paket',
   'preview.offline.start': 'Mulai server pengembangan',
   'preview.offline.title': 'Pratinjau offline.',
   'preview.offline.usingNode': 'Memakai Node {version} — {path}',

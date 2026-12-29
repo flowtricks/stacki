@@ -73,6 +73,8 @@ export const messages = {
   'preview.inspector.show': 'Показать панель стиля и настроек',
   'preview.interact.label': 'Взаимодействие с холстом',
   'preview.interact.tip': 'Взаимодействие с холстом — ссылки, кнопки и формы',
+  'preview.offline.cloudflareConfig.detail': 'Версия @astrojs/cloudflare на этом сайте читает этот файл, а не {file}. Stacki может создать его в «Пакетах».',
+  'preview.offline.cloudflareConfig.title': 'Этому сайту нужен файл cloudflare.config.ts.',
   'preview.offline.diagnostics': 'Показать диагностику',
   'preview.offline.getNode': 'Скачать Node.js',
   'preview.offline.noDeps.detail':
@@ -84,6 +86,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} требует Node {requires}. Установите более новый Node — если вы используете менеджер версий, Stacki возьмёт ту версию, которую он выбирает в папке этого проекта.',
   'preview.offline.nodeOld.title': 'Node {version} слишком старый для этого проекта.',
+  'preview.offline.openPackages': 'Открыть «Пакеты»',
   'preview.offline.start': 'Запустить сервер разработки',
   'preview.offline.title': 'Предпросмотр не в сети.',
   'preview.offline.usingNode': 'Используется Node {version} — {path}',

@@ -56,7 +56,18 @@ export const messages = {
   'publish.branchWarning.title': 'Von {branch} veröffentlichen?',
   'publish.branchWarning.titleDetached': 'Von hier veröffentlichen?',
   'publish.busy': 'Wird veröffentlicht …',
+  'publish.cloudflare.configCode':
+    'Stacki kann aus cloudflare.config.ts nicht erkennen, welchen Worker und welche Adressen {label} verwendet, deshalb wurde dort nicht veröffentlicht.',
+  'publish.cloudflare.needsConfig':
+    'Die @astrojs/cloudflare-Version dieser Website braucht cloudflare.config.ts statt {file}. Stacki auf deinem Computer kann sie erstellen: Öffne die Einstellungen und dann „Pakete“.',
+  'publish.cloudflare.noOutput': 'Der Build hat nichts erzeugt, was Cloudflare veröffentlichen kann. Prüfe, ob astro.config den Cloudflare-Adapter verwendet.',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts hat keine Einstellungen für {environment}.',
+  'publish.cloudflare.outputUnreadable': 'Stacki konnte nicht lesen, was der Build für Cloudflare erzeugt hat, deshalb wurde nichts veröffentlicht.',
+  'publish.cloudflare.signIn':
+    'Stacki konnte deine Cloudflare-Anmeldung nicht verwenden, deshalb wurde nichts veröffentlicht. Melde dich in den Veröffentlichungseinstellungen erneut an.',
   'publish.command.exitFailed': '{executable} ist fehlgeschlagen (Exit-Code {code}). Prüfe die Einrichtung.',
+  'publish.command.exitFailedUntested':
+    '{executable} ist fehlgeschlagen (Exit-Code {code}). Stacki wurde noch nicht mit {name} {version} getestet. Daran könnte es liegen.',
   'publish.command.installTool': 'Installiere {executable} in den Entwicklungsabhängigkeiten dieses Projekts.',
   'publish.command.outputLimit': 'Der Befehl hat das Ausgabelimit von 512 MiB überschritten.',
   'publish.command.startFailed': '{executable} konnte nicht gestartet werden. Installiere es und melde dich zuerst an.',

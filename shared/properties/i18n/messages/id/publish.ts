@@ -50,7 +50,17 @@ export const messages = {
   'publish.branchWarning.title': 'Publikasikan dari {branch}?',
   'publish.branchWarning.titleDetached': 'Publikasikan dari sini?',
   'publish.busy': 'Memublikasikan…',
+  'publish.cloudflare.configCode':
+    'Stacki tidak bisa mengetahui dari cloudflare.config.ts Worker dan alamat mana yang dipakai {label}, jadi tidak dipublikasikan ke sana.',
+  'publish.cloudflare.needsConfig':
+    'Versi @astrojs/cloudflare di situs ini memerlukan cloudflare.config.ts, bukan {file}. Stacki di komputer Anda dapat membuatnya: buka Pengaturan, lalu Paket.',
+  'publish.cloudflare.noOutput': 'Build tidak menghasilkan apa pun yang bisa dipublikasikan Cloudflare. Pastikan astro.config memakai adaptor Cloudflare.',
+  'publish.cloudflare.noSettings': '{label}: cloudflare.config.ts tidak punya pengaturan untuk {environment}.',
+  'publish.cloudflare.outputUnreadable': 'Stacki tidak bisa membaca hasil build untuk Cloudflare, jadi tidak ada yang dipublikasikan.',
+  'publish.cloudflare.signIn':
+    'Stacki tidak bisa memakai proses masuk Cloudflare Anda, jadi tidak ada yang dipublikasikan. Masuk lagi di pengaturan Publikasi.',
   'publish.command.exitFailed': '{executable} gagal (kode keluar {code}). Periksa penyiapannya.',
+  'publish.command.exitFailedUntested': '{executable} gagal (kode keluar {code}). Stacki belum diuji dengan {name} {version}, dan itu mungkin penyebabnya.',
   'publish.command.installTool': 'Instal {executable} di dependensi pengembangan proyek ini.',
   'publish.command.outputLimit': 'Perintah melebihi batas output 512 MiB.',
   'publish.command.startFailed': 'Tidak dapat memulai {executable}. Instal dan autentikasi terlebih dahulu.',

@@ -73,6 +73,8 @@ export const messages = {
   'preview.inspector.show': '显示样式和设置面板',
   'preview.interact.label': '与画布交互',
   'preview.interact.tip': '与画布交互 — 链接、按钮和表单',
+  'preview.offline.cloudflareConfig.detail': '此站点的 @astrojs/cloudflare 版本读取该文件而不是 {file}。Stacki 可以在“软件包”中创建它。',
+  'preview.offline.cloudflareConfig.title': '此站点需要一个 cloudflare.config.ts 文件。',
   'preview.offline.diagnostics': '显示诊断信息',
   'preview.offline.getNode': '获取 Node.js',
   'preview.offline.noDeps.detail': '在 node_modules 中未找到 Astro。启动服务器时会自动安装依赖；如果一直失败，请使用“显示诊断信息”查看详情。',
@@ -83,6 +85,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} 需要 Node {requires}。请安装更新版本的 Node；如果你使用版本管理器，它在此项目文件夹中选择的版本就是 Stacki 将使用的版本。',
   'preview.offline.nodeOld.title': 'Node {version} 对此项目来说版本过旧。',
+  'preview.offline.openPackages': '打开软件包',
   'preview.offline.start': '启动开发服务器',
   'preview.offline.title': '预览已离线。',
   'preview.offline.usingNode': '正在使用 Node {version} — {path}',

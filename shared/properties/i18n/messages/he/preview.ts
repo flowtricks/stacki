@@ -73,6 +73,8 @@ export const messages = {
   'preview.inspector.show': 'הצגת לוח הסגנון וההגדרות',
   'preview.interact.label': 'אינטראקציה עם הקנבס',
   'preview.interact.tip': 'אינטראקציה עם הקנבס — קישורים, כפתורים וטפסים',
+  'preview.offline.cloudflareConfig.detail': 'הגרסה של @astrojs/cloudflare באתר הזה קוראת את הקובץ הזה ולא את {file}. Stacki יכול ליצור אותו בחבילות.',
+  'preview.offline.cloudflareConfig.title': 'האתר הזה צריך קובץ cloudflare.config.ts.',
   'preview.offline.diagnostics': 'הצגת אבחון',
   'preview.offline.getNode': 'הורדת Node.js',
   'preview.offline.noDeps.detail': 'Astro לא נמצא ב-node_modules. הפעלת השרת מתקינה אותן אוטומטית — אם זה ממשיך להיכשל, אפשר להשתמש ב״הצגת אבחון״ לפרטים.',
@@ -83,6 +85,7 @@ export const messages = {
   'preview.offline.nodeOld.detail':
     'astro {astroVersion} דורש Node {requires}. יש להתקין Node חדש יותר — אם משתמשים במנהל גרסאות, הגרסה שהוא בוחר בתיקיית הפרויקט הזה היא זו ש-Stacki ישתמש בה.',
   'preview.offline.nodeOld.title': 'Node {version} ישן מדי לפרויקט הזה.',
+  'preview.offline.openPackages': 'פתיחת החבילות',
   'preview.offline.start': 'הפעלת שרת הפיתוח',
   'preview.offline.title': 'התצוגה המקדימה במצב לא מקוון.',
   'preview.offline.usingNode': 'משתמשים ב-Node {version} — {path}',
