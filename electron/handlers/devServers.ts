@@ -721,6 +721,7 @@ export class DevServers {
     // without the app's marker config) — pass --force so ours replaces it.
     const configPresent = hasContentConfig(projectPath);
     let lastError: unknown = undefined;
+    let printed = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       const force = attempt > 0 || !!readAstroLock(projectPath);
       try {
@@ -732,6 +733,7 @@ export class DevServers {
       } catch (error: unknown) {
         assertActive();
         lastError = error;
+        printed = this.recentLog(Number.MAX_SAFE_INTEGER);
         this.stop(false);
         // Another dev server already running for this project?
         const existing = parseExistingServer(this.recentLog());
@@ -768,7 +770,7 @@ export class DevServers {
     } catch {
       assertActive();
       this.stop(false);
-      throw this.startFailure(projectPath, lastError); // Report the first failure: it is the one that explains it.
+      throw this.startFailure(projectPath, lastError, printed); // Report the first failure: it is the one that explains it.
     }
   }
 
@@ -781,10 +783,11 @@ export class DevServers {
   }
 
   /** Why a preview would not start, in words a designer can act on where Stacki knows the cause; else as it was printed. */
-  private startFailure(projectPath: string, error: unknown): unknown {
+  private startFailure(projectPath: string, error: unknown, printed: string): unknown {
     const message = errorMessage(error);
-    // The adapter names the file it misses. A site can hold the adapter without using it, so the files alone say nothing.
-    const file = message.includes(CLOUDFLARE_CONFIG) ? unmovedWranglerFile(projectPath) : undefined;
+    // The adapter names the file it misses, above a stack trace longer than the end of the log a message keeps. A site
+    // can hold the adapter without using it, so the files alone say nothing.
+    const file = `${printed}\n${message}`.includes(CLOUDFLARE_CONFIG) ? unmovedWranglerFile(projectPath) : undefined;
     if (file !== undefined) {
       this.unmoved = { projectPath, file };
       return new Error(translateMain('error.preview.cloudflareConfig', { file }), { cause: error });

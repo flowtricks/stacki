@@ -84,7 +84,8 @@ test('exhausted startup attempts fail through the start reply', async (context) 
   assert.equal(servers.current(), undefined);
 });
 
-const ADAPTER_SAYS = 'Found `wrangler.jsonc` but no `cloudflare.config.ts`.';
+// As the adapter prints it: the reason first, then a stack trace longer than the end of the log a message keeps.
+const ADAPTER_SAYS = `Found \`wrangler.jsonc\` but no \`cloudflare.config.ts\`.\n${'    at hookFn (astro/dist/integrations/hooks.js:39:18)\n'.repeat(60)}`;
 
 /** Installs an adapter in the site by its package.json alone, beside a Wrangler file. */
 async function adapterSite(directory, version) {
