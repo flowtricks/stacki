@@ -12,8 +12,9 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
-import { runPublishScripts } from '#dist/electron/project/publishCommands.js';
-import { packageManagerInstalled, resolvePublishExecutable } from '#dist/electron/project/publishExecutable.js';
+import { wranglerInstallArguments } from '#dist/electron/project/publishAccount.js';
+import { runPublishCommandOutput, runPublishScripts } from '#dist/electron/project/publishCommands.js';
+import { packageManagerInstalled, projectHasWrangler, resolvePublishExecutable } from '#dist/electron/project/publishExecutable.js';
 import { siteScriptCommand } from '#dist/electron/project/publishScript.js';
 import { createPublishSnapshot, type PublishSnapshot } from '#dist/electron/project/publishSnapshot.js';
 import { BUN_LAYOUTS, bunSite } from '../../helpers/bunSite.ts';
@@ -186,6 +187,20 @@ test('a pnpm site that npm refuses to run is built by pnpm, and its installed pa
   await runPublishScripts(snapshot.root, ['build']);
   assert.equal(fs.readFileSync(path.join(snapshot.root, 'steps.txt'), 'utf8'), 'before 1.0.0\nbuilt 1.0.0\n');
   assert.equal(fs.statSync(record).mtimeMs, past.getTime(), 'the publish ran no install in the person’s node_modules');
+});
+
+test('Wrangler is added by pnpm to a site that is also the root of a workspace', async (context) => {
+  // Every pnpm-workspace.yaml makes one, and pnpm 11 writes its settings there. pnpm 10 and earlier refuse to add to
+  // that folder unless told; the pnpm of these tests may be newer, so the option is checked by name as well.
+  const site = await pnpmSite(context, {
+    library: { tiny: { '1.0.0': {} }, wrangler: { '4.0.0': {} } },
+    manifest: { dependencies: { tiny: '1.0.0' } },
+    files: { 'pnpm-workspace.yaml': "packages:\n  - 'packages/*'\n" },
+  });
+  const list = wranglerInstallArguments('pnpm');
+  assert.ok(list.includes('--config.ignore-workspace-root-check=true'));
+  await runPublishCommandOutput(site.root, { executable: 'pnpm', arguments: list, environment: {} });
+  assert.ok(projectHasWrangler(site.root));
 });
 
 /** Runs `check` with PATH holding only `folder`, where a manager was put. */
