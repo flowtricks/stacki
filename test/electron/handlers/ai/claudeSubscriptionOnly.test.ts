@@ -446,7 +446,7 @@ test('the adapter has no other route, and every session it opens or reopens carr
   const settings = { ...CLAUDE_SUBSCRIPTION_SETTINGS, permissions: { allow: [rule] } };
   const emitRawSDKMessages = [{ type: 'system', subtype: 'init' }, { type: 'rate_limit_event' }];
   for (const request of it.sessions()) {
-    assert.deepEqual(request.params['_meta'], { claudeCode: { options: { settings }, emitRawSDKMessages } }, request.method);
+    assert.deepEqual(request.params['_meta'], { claudeCode: { options: { settings, settingsDelivery: 'argv' }, emitRawSDKMessages } }, request.method);
   }
 });
 
@@ -531,7 +531,10 @@ test(
     for (const request of it.sessions()) {
       assert.deepEqual(request.params['_meta'], {
         claudeCode: {
-          options: { settings: { ...CLAUDE_API_KEY_SETTINGS, permissions: { allow: [new PinPictures(path.join(it.bin, 'user')).readRule(it.root)] } } },
+          options: {
+            settings: { ...CLAUDE_API_KEY_SETTINGS, permissions: { allow: [new PinPictures(path.join(it.bin, 'user')).readRule(it.root)] } },
+            settingsDelivery: 'argv',
+          },
           emitRawSDKMessages: [{ type: 'system', subtype: 'init' }, { type: 'rate_limit_event' }],
         },
       });

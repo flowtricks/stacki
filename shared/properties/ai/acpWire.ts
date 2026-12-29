@@ -380,7 +380,7 @@ export function parseSessionResult(input: unknown, sessionId: string | undefined
 export function parseSteerResult(input: unknown): Result<{ readonly outcome: SteerOutcome }, AcpWireError> {
   return guarded(() => {
     const value = required(input, 'steering');
-    // The Claude adapter (0.105.0, acp-agent.js `steer`) answers `injected` when it pushed the message into the running
+    // The adapters (Claude's 0.120.1, Codex's 2.18.0) answer `injected` when they pushed the message into the running
     // turn; that is this panel's `steered`. Reading only `steered` made every successful steer look unreadable.
     const raw = value['outcome'] === 'injected' ? 'steered' : value['outcome'];
     const outcome = oneOf(raw, STEER_OUTCOMES, 'steering.outcome');

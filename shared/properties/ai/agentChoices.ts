@@ -5,7 +5,7 @@
 //
 // How a choice is applied, per provider:
 // - Claude: the ACP adapter offers the project's agents as the session option `agent`
-//   (claude-agent-acp 0.105.0, `session-config-options.js`), so a new chat carries the setting
+//   (claude-agent-acp 0.120.1, `session-config-options.js`), so a new chat carries the setting
 //   `{ option: 'agent', value: <name> }` and main applies it once the session exists.
 // - Codex: neither the Codex CLI nor its ACP adapter documents a way to run a session as a custom
 //   agent (OpenAI's subagents page: an agent is spawned by naming it in a prompt), so a Codex agent

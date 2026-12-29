@@ -2,12 +2,12 @@
 //
 // Why: an agent holds a picked setting in its adapter's memory, and a session is reopened more often than it looks:
 // after an idle stop, an app restart, or a catch-up with work done elsewhere, which a message runs before it is sent.
-// What a reopened session reports is not what was picked. Read in the shipped adapters (2026-12-23):
+// What a reopened session reports is not what was picked. Run with the shipped adapters (2026-12-29):
 //
-// - codex-acp 2.6.0 sends a picked model and effort to Codex only with the next prompt. Until then `session/resume`
+// - codex-acp 2.18.0 sends a picked model and effort to Codex only with the next prompt. Until then `session/resume`
 //   and `session/load` report the last turn's, so "GPT 6, then 6.2 Sol, then a message" went out on GPT 6.
-// - claude-agent-acp 0.105.0 takes the model from the person's `settings.model`, else from the last answer in the
-//   transcript, and never restores the effort. A model that was already used in the chat can be lost too.
+// - claude-agent-acp 0.120.1 reopens with the model of the last answer, so a model picked since is lost, and never
+//   restores the effort.
 //
 // So picks are kept for good, not only until a message has carried them. `used` says whether one has: it settles a
 // chat that was continued elsewhere, where the turns made there are newer than a used pick and older than an unused one.

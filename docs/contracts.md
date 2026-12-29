@@ -1992,7 +1992,7 @@ Docs sections are remembered per project in `src/lib/settingsSections.ts`)
   `chat` (new chats), `auditFix` ("Fix with AI", `AgentTask.surface`), `appBuild` ("Build an app"). Kept per
   project in browser storage (`stacki.ai.agentChoices`, at most 50 projects, parsed totally). A usable Claude
   choice rides on `ai:chatCreate` as the setting `{ option: 'agent', value: <name> }`, the session option
-  claude-agent-acp 0.105.0 offers for the project's agents, applied like every chat setting once the session
+  claude-agent-acp 0.120.1 offers for the project's agents, applied like every chat setting once the session
   exists. Codex agents are listed but disabled with the reason: neither Codex nor its adapter documents a way to
   run a session as a custom agent. A choice whose agent is gone or broken resolves as `missing` (or
   `unsupported`), sends nothing, and the open chat shows a notice. A task with a chosen agent always opens a new
@@ -3378,16 +3378,23 @@ or Codex offers, with its own names; Stacki holds no list of model versions. Bef
 is a fallback (`FALLBACK_OPTIONS` in agentRegistry.ts) that for Claude names only the CLI's aliases
 (`opus`, `fable`, `sonnet`, `haiku`), without versions.
 
-**Which Claude Code, and an old one.** The model list is the CLI's, so an old copy lists old models
+**Which CLI, and an old one.** The model list is the CLI's, so an old copy lists old models
 (2.1.261 stops at Opus 5, Sonnet 5 and Haiku 4.5). Stacki's search path is not in the terminal's
-order, so when the first Claude Code on it has a known version and a later one is newer, the newest is
+order, so when the first Claude Code or Codex on it has a known version and a later one is newer, the newest is
 used (`findCli`; versions are read from the install without running it, `cliVersion.ts`). A running
 adapter is replaced when idle if the CLI is now another file. When the version in use is older than
-`cliVersionMin` (the Claude Code the pinned adapter's SDK was made for; a test holds it to the
-lockfile), the `ready` availability carries `outdatedCli` and the model menu offers "Update Claude
-Code" (`ai:setup` `update`: `claude update`, only on that press). Success is read from the installed
-version afterwards; an unchanged one is a warning toast linking the install guide. A version that
-cannot be read (the native Windows `.exe`, a wrapper script) is never called old. The
+`cliVersionMin` (Claude: the Claude Code the pinned adapter's SDK was made for, which a test holds to
+the lockfile; Codex: the first version that lists its default model), the `ready` availability carries
+`outdatedCli` and the model menu offers "Update Claude Code" or "Update Codex" (`ai:setup` `update`, only
+on that press). Claude runs `claude update`. Codex runs what its installation needs (`codexUpdate.ts`):
+npm into the folder that copy is in, else `codex update`, which knows Homebrew, pnpm, Bun and OpenAI's
+installer; for a Codex inside an app, or one too old to have `update`, nothing runs. Success is read from
+the installed version afterwards; an unchanged one is a warning toast linking the agent's guide. A
+version that cannot be read (Claude's native Windows `.exe`, a wrapper script) is never called old.
+Settings are handed to Claude Code on its command line (`settingsDelivery: 'argv'`): the adapter's own
+way needs 2.1.327, and an older one would open no chat at all. Codex's Fast mode is `off` and `fast`, and
+`ultrafast` for some accounts (a submenu then); a stored `on` from before codex-acp 2.16.0 reads as `fast`.
+The
 choices ride on `ai:chatCreate` (`settings`) and are applied with `session/set_config_option` once
 the chat's session exists, after the asking mode; a setting the agent no longer offers is skipped.
 The AI channels accept the open project's root itself (`MainHost.openProject`, compared through
@@ -3629,7 +3636,7 @@ characters, else JPEG at 90, 75, 60, 45; a failed, empty or too detailed capture
 **Privacy.** Capturing and drafting write nothing to disk and the bytes are never logged: a NativeImage in main's
 memory, the invoke reply, the draft's in-memory attachment (browser-stored drafts keep no attachments), then the
 `ai:prompt` payload and the ACP `image` block (base64 `data`) on the adapter's stdin. No temporary file carries it
-to the agent, so there is none to sweep; only a sent image is kept (**Sent images** below): the Claude adapter passes the block to the CLI as a base64 `source` (read in the installed 0.105.0 adapter); the Codex adapter
+to the agent, so there is none to sweep; only a sent image is kept (**Sent images** below): the Claude adapter passes the block to the CLI as a base64 `source` (read in the installed 0.120.1 adapter); the Codex adapter
 is not installed here, so its handling of the block is unverified. The transcript stores the attachment's name (`Screenshot 2 (1600×900)`) and, for an image, a small preview. What the
 person's own CLI keeps in its own session history (`~/.claude/projects`, `~/.codex/sessions`) is the CLI's,
 outside Stacki's control. **Note.** An image attachment may carry `note` (one line, at most

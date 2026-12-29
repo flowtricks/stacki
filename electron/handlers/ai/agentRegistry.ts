@@ -26,7 +26,7 @@ import { AGENTS, AGENT_IDS, type AgentId } from '../../../shared/properties/ai/a
 import type { ChatOption } from '../../../shared/properties/ai/chatModel';
 import { pathEnvironmentValue } from '../../lib/platform';
 import { resourcePath } from '../../lib/runtimePaths';
-import { claudeInstalledVersion, isOlderVersion } from './cliVersion';
+import { claudeInstalledVersion, codexInstalledVersion, isOlderVersion } from './cliVersion';
 import { pathExtensions, realFileSystem, runnableCli, type CommandFileSystem } from './windowsCommand';
 
 /** The agents Stacki reaches through an ACP adapter. */
@@ -52,39 +52,42 @@ export interface AdapterSpec {
   /** The mode a new chat starts in: the one that asks before every edit and command. */
   readonly askMode: string;
   /**
-   * The oldest CLI that lists today's models: the one this adapter's agent SDK was made for. The model list is the
-   * CLI's own, so an older one shows older models, and the panel then offers to update it. It moves only with the
-   * adapter's version (the test holds it to the lockfile). undefined: the CLI is not checked.
+   * The oldest CLI that lists today's models. The model list is the CLI's own, so an older one shows older models, and
+   * the panel then offers to update it. Claude: the Claude Code this adapter's agent SDK was made for, so it moves with
+   * the adapter (the test holds it to the lockfile). Codex: the first version whose own list has its default model.
+   * `npm run release:preflight` says when either trails what is published (scripts/release/agentPins.mts).
    */
-  readonly cliVersionMin: string | undefined;
+  readonly cliVersionMin: string;
 }
 
 export const ADAPTERS: Readonly<Record<AdapterAgentId, AdapterSpec>> = {
   claude: {
     agent: 'claude',
     packageName: '@agentclientprotocol/claude-agent-acp',
-    version: '0.105.0',
+    version: '0.120.1',
     lockResource: 'agents/claude-agent-acp.lock.json',
-    lockSha256: 'ce6bae2f26622dbc1c55e1afe4362055828e7253dc5d06a08b78cb55badd2113',
+    lockSha256: '29be13098ab5ec158b696021f858452b1b5b49ddd8651f84b32a140584434c56',
     entry: 'node_modules/@agentclientprotocol/claude-agent-acp/dist/index.js',
     entrySha256: 'f766071bfb432f79036ca90c67efc5306373be6b5129a240820d03146d2f4cb9',
-    installMegabytes: 75,
+    installMegabytes: 83,
     cliVariable: 'CLAUDE_CODE_EXECUTABLE',
     askMode: 'default',
-    cliVersionMin: '2.1.322',
+    cliVersionMin: '2.1.355',
   },
   codex: {
     agent: 'codex',
     packageName: '@agentclientprotocol/codex-acp',
-    version: '2.6.0',
+    version: '2.18.0',
     lockResource: 'agents/codex-acp.lock.json',
-    lockSha256: '007e39d2caa2e00f0ddb51fe059754396b9aa9051abeb7b277834ee943a419cb',
+    lockSha256: '466766eb35dabb9d9c64e943ffce80a496505a71d165e2eaa89f495847a331b0',
     entry: 'node_modules/@agentclientprotocol/codex-acp/dist/index.js',
-    entrySha256: '733b7521c2a437a34ed016d45a6f46bebff2bac123a172467574ee827db98b99',
-    installMegabytes: 21,
+    entrySha256: '7ea64affa5f661e208d8a13edc14283d557331ccc0ca0f67daa721d1e787301f',
+    installMegabytes: 19,
     cliVariable: 'CODEX_PATH',
     askMode: 'read-only',
-    cliVersionMin: undefined,
+    // The first release whose bundled list has GPT-6.3 Astra, today's default (codex-rs/models-manager/models.json):
+    // 0.177.0 and 0.177.1 do not have it.
+    cliVersionMin: '0.177.3',
   },
 };
 
@@ -240,10 +243,26 @@ export const realCliFileSystem: CliFileSystem = {
   },
 };
 
-/** The version of the CLI at `file` (as `findCli` answered it), when its install says it. Only Claude Code's is read. */
+/** The version of the CLI at `file` (as `findCli` answered it), when its install says it. Only Claude Code's and Codex's are read. */
 export function installedCliVersion(agent: AgentId, file: string, fileSystem: CliFileSystem = realCliFileSystem): string | undefined {
   const readText = fileSystem.readText;
-  return agent !== 'claude' || readText === undefined ? undefined : claudeInstalledVersion(file, readText);
+  if (readText === undefined) {
+    return undefined;
+  }
+  switch (agent) {
+    case 'claude':
+      return claudeInstalledVersion(file, readText);
+    case 'codex':
+      return codexInstalledVersion(file, readText);
+    case 'gemini':
+    case 'antigravity':
+    case 'opencode':
+      return undefined;
+    default: {
+      const exhaustive: never = agent;
+      return exhaustive;
+    }
+  }
 }
 
 /**
@@ -258,8 +277,8 @@ export function installedCliVersion(agent: AgentId, file: string, fileSystem: Cl
  * The first one on the PATH is used, with one exception: when its version is known and a later one is newer, the
  * newest is used. Why: an app opened from the Dock searches the usual tool folders in its own order
  * (lib/shellEnvironment.ts), not the order the person's terminal uses, so a copy left behind by an earlier way of
- * installing Claude Code (npm, ~/.claude/local) could win over the up to date one, and the panel then showed that
- * copy's old models. A first one whose version cannot be read (a wrapper of the person's own) is kept.
+ * installing Claude Code or Codex (npm, ~/.claude/local) could win over the up to date one, and the panel then showed
+ * that copy's old models. A first one whose version cannot be read (a wrapper of the person's own) is kept.
  *
  * On Windows a shim with nothing behind it that can start (`runnableCli`) is passed over while the PATH holds another
  * CLI. Why: it would win over the working copy the person installs to repair it. With no other, it is the answer, so

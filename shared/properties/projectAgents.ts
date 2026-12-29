@@ -7,7 +7,7 @@
 //
 // - Claude Code: `.claude/agents/<name>.md`, Markdown whose YAML frontmatter holds `name` and
 //   `description` (required) and `tools`, `model` and more (optional); the body is the system prompt.
-//   The ACP adapter offers them as the session's `agent` option (claude-agent-acp 0.105.0).
+//   The ACP adapter offers them as the session's `agent` option (claude-agent-acp 0.120.1).
 // - Codex: `.codex/agents/<name>.toml`, one standalone TOML file per agent with `name`,
 //   `description` and `developer_instructions` (required) and `model`, `model_reasoning_effort` and
 //   other config keys (optional), per OpenAI's Codex subagents documentation. Codex reads `name`, not

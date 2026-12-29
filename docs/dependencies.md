@@ -325,17 +325,23 @@ version, the lockfile Stacki ships in `resources/agents/` with its SHA-256, and 
 installed entry file. `npm ci --omit=optional --ignore-scripts` verifies every tarball against the
 lockfile's integrity; install scripts never run.
 
-**`@agentclientprotocol/claude-agent-acp` 0.105.0.** **Does:** speaks the Agent Client Protocol on
+**`@agentclientprotocol/claude-agent-acp` 0.120.1.** **Does:** speaks the Agent Client Protocol on
 stdio for Claude, by driving the Claude Agent SDK, which runs the person's own `claude` binary
 (`CLAUDE_CODE_EXECUTABLE`) with their own sign-in. **Why not the platform:** the agent's session
 handling, tools, permissions and streaming live in Anthropic's SDK; reimplementing them would mean
 reimplementing Claude Code. Stacki's side, the ACP client, is hand-written (`shared/properties/ai/acpWire.ts`).
-**Cost:** about 75 MB on disk once connected (the SDK's own platform binary is left out); a new
+**Cost:** about 83 MB on disk once connected (the SDK's own platform binary is left out); a new
 version is a deliberate pin bump. Runs as Electron-as-Node, so no Node install is needed.
 
-**`@agentclientprotocol/codex-acp` 2.6.0.** **Does:** the same for Codex, driving the person's own
+**`@agentclientprotocol/codex-acp` 2.18.0.** **Does:** the same for Codex, driving the person's own
 `codex` CLI (`CODEX_PATH`, signed in with `codex login`). **Why not the platform:** as above, for
-OpenAI's app server protocol. **Cost:** about 21 MB on disk; the bundled Codex binary is left out.
+OpenAI's app server protocol. **Cost:** about 19 MB on disk; the bundled Codex binary is left out.
+
+**Moving an adapter pin.** Make the lock again for the new version, keeping patched transitive versions
+(`npm audit` on it must be clean), then change the version, both digests, the size and `cliVersionMin` in
+`agentRegistry.ts` together. Run the new adapter with the oldest Claude Code still in use too: 0.109.0 began to
+need 2.1.327 (`SETTINGS_DELIVERY` in `electron/lib/claudeSubscriptionOnly.ts`). `npm run release:preflight`
+warns when a pin trails the latest models.
 
 **Gemini CLI, Antigravity CLI and OpenCode: no dependency.** All three speak ACP themselves
 (`gemini --acp`, `agy acp`, `opencode acp`), so Stacki starts the person's own CLI from their PATH and

@@ -119,6 +119,14 @@ export function claudeBillingEnvironment(agent: AgentId, environment: Environmen
 const RAW_MESSAGES = [{ type: 'system', subtype: 'init' }, { type: 'rate_limit_event' }] as const;
 
 /**
+ * How the adapter hands the settings to Claude Code: on its command line, which every version reads. Why said here:
+ * left out, adapters since 0.109.0 send them over standard input, which only Claude Code 2.1.327 and later take, and
+ * with an older one no chat opens at all (measured: 2.1.322 and 2.1.326 fail, and start with this). The command line
+ * can be read by other programs on the computer, which is fine for these settings: they never hold a key or a token.
+ */
+const SETTINGS_DELIVERY = 'argv';
+
+/**
  * What the adapter is asked with when it opens or reopens a session (`session/new`, resume, load and fork): the
  * settings above, the messages above, and `allow`, the permission rules the session has besides the person's own
  * (permission lists merge with their files', so nothing of theirs is replaced).
@@ -132,5 +140,5 @@ export function claudeSessionMeta(
     ...(billing.kind === 'api-key' ? CLAUDE_API_KEY_SETTINGS : CLAUDE_SUBSCRIPTION_SETTINGS),
     ...(allow.length === 0 ? {} : { permissions: { allow } }),
   };
-  return agent === 'claude' ? { _meta: { claudeCode: { options: { settings }, emitRawSDKMessages: RAW_MESSAGES } } } : {};
+  return agent === 'claude' ? { _meta: { claudeCode: { options: { settings, settingsDelivery: SETTINGS_DELIVERY }, emitRawSDKMessages: RAW_MESSAGES } } } : {};
 }

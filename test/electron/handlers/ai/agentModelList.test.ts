@@ -1,12 +1,12 @@
 // Goal: a subscriber sees the models of today in the AI panel. A user on Pro saw only the previous generation
 // (Sonnet 4.6, Opus 4.8). The list is whatever the person's own Claude Code reports, so these hold that: the newest
 // installed copy is the one used when an older one comes first on Stacki's search path; the version is read from
-// each way Claude Code installs; one too old to list today's models is said to be so, and `claude update` runs only
-// when asked; a saved list is read again once a run and after an update, with the adapter replaced when the update
+// each way Claude Code and Codex install; one too old to list today's models is said to be so, and the update, matched
+// for Codex to how that copy was installed, runs only when asked; a saved list is read again once a run and after an update, with the adapter replaced when the update
 // moved the CLI; and the list shown before any report names only the CLI's own aliases, never a model or a version.
 // Methodology: findCli with an in-memory disk; AgentHost against the stand-in adapter process (fakeAdapter.mjs)
 // with real stand-in CLI files laid out as the native installer lays them; AgentSetup with fake processes. No real
-// Claude Code runs and nothing is signed in.
+// Claude Code or Codex runs and nothing is signed in.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -16,7 +16,8 @@ import { test } from 'node:test';
 import { AgentHost } from '#dist/electron/handlers/ai/agentHost.js';
 import { AgentSetup, type SetupCommand, type SetupProcess } from '#dist/electron/handlers/ai/agentSetup.js';
 import { ADAPTERS, FALLBACK_OPTIONS, findCli, type CliFileSystem } from '#dist/electron/handlers/ai/agentRegistry.js';
-import { claudeInstalledVersion, isOlderVersion } from '#dist/electron/handlers/ai/cliVersion.js';
+import { claudeInstalledVersion, codexInstalledVersion, isOlderVersion } from '#dist/electron/handlers/ai/cliVersion.js';
+import { codexUpdate } from '#dist/electron/handlers/ai/codexUpdate.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 import { parseAgentAvailability, parseSetupAction } from '#dist/shared/ipc/aiChat.js';
 
@@ -75,6 +76,69 @@ test('a Claude Code version is read from every way it installs, and only from th
   assert.ok(!isOlderVersion('3.0.0', '2.1.322'));
 });
 
+const CODEX_NPM = '/usr/local/lib/node_modules/@openai/codex';
+const CODEX_SHIM = 'C:\\Users\\a\\AppData\\Roaming\\npm\\codex.cmd';
+const CODEX_SHIM_MANIFEST = 'C:\\Users\\a\\AppData\\Roaming\\npm\\node_modules\\@openai\\codex\\package.json';
+
+test('a Codex version is read from every way it installs, and only from those', () => {
+  const only =
+    (wanted: string, text: string) =>
+    (file: string): string | undefined =>
+      file === wanted ? text : undefined;
+  const nothing = (): undefined => undefined;
+  const manifest = '{"name":"@openai/codex","version":"0.150.0"}';
+  assert.equal(codexInstalledVersion('/Users/a/.codex/packages/standalone/releases/0.177.3-aarch64-apple-darwin/bin/codex', nothing), '0.177.3');
+  assert.equal(
+    codexInstalledVersion('C:\\Users\\a\\.codex\\packages\\standalone\\releases\\0.180.0-x86_64-pc-windows-msvc\\bin\\codex.exe', nothing),
+    '0.180.0',
+  );
+  assert.equal(codexInstalledVersion('/opt/homebrew/Caskroom/codex/0.176.0/codex-aarch64-apple-darwin', nothing), '0.176.0');
+  assert.equal(codexInstalledVersion(`${CODEX_NPM}/bin/codex.js`, only(`${CODEX_NPM}/package.json`, manifest)), '0.150.0');
+  const vendor = `${CODEX_NPM}/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex`;
+  assert.equal(codexInstalledVersion(vendor, only(`${CODEX_NPM}/package.json`, manifest)), '0.150.0');
+  assert.equal(codexInstalledVersion(CODEX_SHIM, only(CODEX_SHIM_MANIFEST, manifest)), '0.150.0');
+  const inApp = '/Applications/ChatGPT.app/Contents/Resources/codex-cli';
+  assert.equal(codexInstalledVersion(`${inApp}/bin/codex`, only(`${inApp}/codex-package.json`, '{"version":"0.180.0-alpha.5"}')), '0.180.0');
+  assert.equal(codexInstalledVersion('/Users/a/bin/codex', nothing), undefined);
+  assert.equal(
+    codexInstalledVersion('/Users/a/bin/codex', () => 'not json'),
+    undefined,
+  );
+});
+
+test('Codex is updated the way that copy was installed, and not at all when no way is safe', () => {
+  const readText = (file: string): string | undefined =>
+    ({
+      [`${CODEX_NPM}/package.json`]: '{"version":"0.100.0"}',
+      [CODEX_SHIM_MANIFEST]: '{"version":"0.150.0"}',
+      '/Users/a/.bun/install/global/node_modules/@openai/codex/package.json': '{"version":"0.150.0"}',
+      '/Applications/ChatGPT.app/Contents/Resources/codex-cli/codex-package.json': '{"version":"0.150.0"}',
+    })[file];
+  const updateOf = (file: string, platform: NodeJS.Platform = 'darwin') => codexUpdate({ file, platform, readText });
+  // npm: the folder this copy is in, whatever npm's own global folder is, and whatever the version.
+  assert.deepEqual(updateOf(`${CODEX_NPM}/bin/codex.js`), {
+    by: 'installer',
+    command: { command: 'npm', args: ['install', '--global', '--prefix', '/usr/local', '@openai/codex@latest'] },
+  });
+  assert.deepEqual(updateOf(CODEX_SHIM, 'win32'), {
+    by: 'installer',
+    command: { command: 'npm.cmd', args: ['install', '--global', '--prefix', 'C:\\Users\\a\\AppData\\Roaming\\npm', '@openai/codex@latest'] },
+  });
+  // Everything else is Codex's own update, which knows its installer.
+  for (const file of [
+    '/opt/homebrew/Caskroom/codex/0.176.0/codex-aarch64-apple-darwin',
+    '/Users/a/.codex/packages/standalone/releases/0.150.0-aarch64-apple-darwin/bin/codex',
+    '/Users/a/.bun/install/global/node_modules/@openai/codex/bin/codex.js',
+  ]) {
+    assert.deepEqual(updateOf(file), { by: 'agent', command: { command: file, args: ['update'] } });
+  }
+  // Too old to have `update` (it would be sent to the agent as a message), part of an app, or of an unknown version.
+  assert.equal(updateOf('/opt/homebrew/Caskroom/codex/0.125.0/codex'), undefined);
+  assert.equal(updateOf('/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'), undefined);
+  assert.equal(updateOf('/Users/a/bin/codex'), undefined);
+  assert.equal(updateOf('C:\\tools\\codex.cmd', 'win32'), undefined);
+});
+
 test('an older copy earlier on the search path no longer hides the up to date Claude Code', () => {
   // Stacki searches /usr/local/bin before ~/.local/bin, whatever the person's terminal does.
   const environment = { PATH: '/usr/local/bin:/home/a/.local/bin' };
@@ -89,9 +153,14 @@ test('an older copy earlier on the search path no longer hides the up to date Cl
   // A first one whose version cannot be read (the person's own wrapper) is kept.
   const wrapped = { '/usr/local/bin/claude': '/usr/local/bin/claude', '/home/a/.local/bin/claude': current };
   assert.equal(findCli('claude', { environment, platform: 'darwin', fileSystem: disk(wrapped) }), '/usr/local/bin/claude');
-  // Codex keeps the PATH's order.
-  const codex = { '/usr/local/bin/codex': '/a/claude/versions/1.0.0', '/home/a/.local/bin/codex': '/b/claude/versions/2.0.0' };
-  assert.equal(findCli('codex', { environment, platform: 'darwin', fileSystem: disk(codex) }), '/a/claude/versions/1.0.0');
+  // Codex the same: a copy npm left behind does not hide the one Homebrew keeps up to date.
+  const cask = '/opt/homebrew/Caskroom/codex/0.180.0/codex';
+  const codex = { '/usr/local/bin/codex': `${CODEX_NPM}/bin/codex.js`, '/home/a/.local/bin/codex': cask };
+  const codexTexts = { [`${CODEX_NPM}/package.json`]: '{"version":"0.150.0"}' };
+  assert.equal(findCli('codex', { environment, platform: 'darwin', fileSystem: disk(codex, codexTexts) }), cask);
+  // An agent whose version is never read keeps the PATH's order.
+  const gemini = { '/usr/local/bin/gemini': '/a/gemini', '/home/a/.local/bin/gemini': '/b/gemini' };
+  assert.equal(findCli('gemini', { environment, platform: 'darwin', fileSystem: disk(gemini) }), '/a/gemini');
 });
 
 test('before any report the list names only Claude Code’s aliases, and the version needed follows the pinned adapter', () => {
@@ -109,7 +178,9 @@ test('before any report the list names only Claude Code’s aliases, and the ver
   assert.ok(typeof sdk === 'string');
   // The SDK 0.3.N is made for Claude Code 2.1.N: bumping the adapter moves the minimum with it.
   assert.equal(ADAPTERS.claude.cliVersionMin, `2.1.${sdk.split('.')[2]}`);
-  assert.equal(ADAPTERS.codex.cliVersionMin, undefined);
+  // Codex's is a fact of its releases: 0.177.3 is the first that lists today's default model.
+  assert.match(ADAPTERS.codex.cliVersionMin, /^\d+\.\d+\.\d+$/);
+  assert.ok(isOlderVersion('0.177.1', ADAPTERS.codex.cliVersionMin));
 });
 
 test('the wire carries an old CLI’s version and the update action', () => {
@@ -180,7 +251,7 @@ test('POSIX: a saved list is read again each run and after an update, which also
   assert.match(JSON.stringify(claude().options[0]), /"Small"/);
   assert.equal(started.length, 1, 'one adapter for the CLI in use');
 
-  const updated = install(ADAPTERS.claude.cliVersionMin ?? '');
+  const updated = install(ADAPTERS.claude.cliVersionMin);
   const after = claude().agents[0];
   assert.ok(after?.state === 'ready');
   assert.equal(after.outdatedCli, undefined, 'up to date after the update');
@@ -188,10 +259,20 @@ test('POSIX: a saved list is read again each run and after an update, which also
   assert.equal(started[1], updated);
 });
 
-test('`claude update` runs only when asked, once for presses made together, and the CLI is checked again', async () => {
+test('an update runs only when asked, once for presses made together, and the CLI is checked again', async () => {
   const commands: string[] = [];
+  const codexCommands: string[] = [];
   let finish: (() => void) | undefined;
   const spawnPipe = (command: SetupCommand): SetupProcess => {
+    if (command.args.includes('@openai/codex@latest') || command.command.endsWith('codex.js')) {
+      codexCommands.push([command.command, ...command.args].join(' '));
+      return {
+        onData: () => undefined,
+        onExit: (listener) => queueMicrotask(() => listener(0)),
+        write: () => undefined,
+        kill: () => undefined,
+      };
+    }
     const words = command.args.filter((word, index) => word !== '--settings' && command.args[index - 1] !== '--settings').join(' ');
     commands.push(words);
     let exit: (code: number) => void = () => undefined;
@@ -215,7 +296,10 @@ test('`claude update` runs only when asked, once for presses made together, and 
     environment: () => ({ PATH: '/tools' }),
     cliPlatform: 'darwin',
     platform: 'darwin',
-    cliFileSystem: disk({ '/tools/claude': '/tools/claude', '/tools/codex': '/tools/codex' }),
+    cliFileSystem: disk(
+      { '/tools/claude': '/tools/claude', '/tools/codex': `${CODEX_NPM}/bin/codex.js` },
+      { [`${CODEX_NPM}/package.json`]: '{"version":"0.150.0"}' },
+    ),
     openExternal: () => undefined,
     publish: () => undefined,
     spawnPipe,
@@ -229,6 +313,9 @@ test('`claude update` runs only when asked, once for presses made together, and 
   assert.equal((await one).step, 'ready');
   assert.equal((await two).step, 'ready');
   assert.deepEqual(commands, ['auth status', 'update', 'auth status']);
+  await setup.act('codex', { kind: 'detect' });
+  assert.deepEqual(codexCommands, [`${CODEX_NPM}/bin/codex.js login status`], 'a status check never updates Codex');
   await setup.act('codex', { kind: 'update' });
-  assert.deepEqual(commands, ['auth status', 'update', 'auth status'], 'Codex has no update here');
+  assert.deepEqual(codexCommands.slice(1), ['npm install --global --prefix /usr/local @openai/codex@latest', `${CODEX_NPM}/bin/codex.js login status`]);
+  assert.deepEqual(commands, ['auth status', 'update', 'auth status'], 'and Claude Code is left alone');
 });
