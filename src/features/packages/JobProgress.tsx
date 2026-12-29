@@ -88,8 +88,8 @@ const COPY_WORDS = {
   failed: 'workspace.notifications.copyFailed',
 } as const satisfies Record<CopyState, MessageKey>;
 
-/** One failed build's whole output, with its Copy button. */
-function BuildOutput({ build }: { readonly build: FailedBuild }) {
+/** One failed build's whole output, or its error alone, with a button that copies the whole output. */
+export function BuildOutput({ build, shown }: { readonly build: FailedBuild; readonly shown: 'error' | 'output' }) {
   const translate = useTranslate();
   const { state, copy } = useCopy();
   const title = translate(BUILD_TITLES[build.site]);
@@ -101,7 +101,7 @@ function BuildOutput({ build }: { readonly build: FailedBuild }) {
           {translate(COPY_WORDS[state])}
         </button>
       </div>
-      <LogBlock text={build.output} charsMax={16_000} label={title} />
+      <LogBlock text={build[shown]} charsMax={16_000} label={title} />
     </section>
   );
 }
@@ -124,7 +124,7 @@ function FailedBuilds({ builds }: { readonly builds: readonly FailedBuild[] }) {
         <LogBlock text={cause.error} charsMax={16_000} label={words} />
       </div>
       {builds.map((build) => (
-        <BuildOutput key={build.site} build={build} />
+        <BuildOutput key={build.site} build={build} shown="output" />
       ))}
     </>
   );

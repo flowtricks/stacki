@@ -345,12 +345,14 @@ const FAILURES = ['install-failed', 'build-failed', 'config-failed', 'cancelled'
 
 function parseOutcome(input: unknown): JobOutcome {
   const value = record(input);
-  const kind = oneOf(['kept', 'restored', 'recovery', 'reverted'] as const, value['kind']);
+  const kind = oneOf(['kept', 'restored', 'broken-before', 'recovery', 'reverted'] as const, value['kind']);
   switch (kind) {
     case 'kept':
-      return { kind, undo: optional(parseUndoToken)(value['undo']), build: oneOf(['passed', 'skipped'] as const, value['build']) };
+      return { kind, undo: optional(parseUndoToken)(value['undo']), build: oneOf(['passed', 'failed'] as const, value['build']) };
     case 'restored':
       return { kind, reason: oneOf(FAILURES, value['reason']), buildBefore: oneOf(['passed', 'failed', 'not-checked'] as const, value['buildBefore']) };
+    case 'broken-before':
+      return { kind, offer: parseUndoToken(value['offer']), error: oneOf(['same', 'different'] as const, value['error']) };
     case 'recovery':
       return { kind, reason: oneOf(FAILURES, value['reason']), files: bounded(value['files'], 16, shortText(500)) };
     case 'reverted':

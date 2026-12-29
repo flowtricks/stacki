@@ -512,8 +512,45 @@ app.whenReady().then(async () => { try {
   const failedOutput = await js('({ why: document.querySelector("dialog[open] .packages-output-why").textContent, error: document.querySelector("dialog[open] [data-build-error]").textContent, builds: [...document.querySelectorAll("dialog[open] section[data-build]")].map((b) => ({ site: b.dataset.build, text: b.querySelector(".log-block").textContent, copy: b.querySelector("button").textContent })) })');
   await shot('dialog-failed-build', 'dialog[open] .modal');
   await close();
+  // The question on a site that was already broken: said in a toast when the screen was left, asked when it is opened,
+  // still there after leaving and coming back, and answered by Undo or Keep.
+  const question = {};
+  const TOASTS = '[...document.querySelectorAll(".toast")].map((toast) => toast.textContent)';
+  await js('window.packagesQuestion.open()');
+  await until('document.querySelector("[data-question] [data-job=checking]")');
+  await js('window.packagesQuestion.close(); window.packagesQuestion.ask()');
+  question.away = await until(TOASTS + '.find((text) => text.includes("Open Packages"))');
+  await js('window.packagesQuestion.open()');
+  await until('document.querySelector("dialog[open] [data-keep-question]")');
+  await motionSettled();
+  question.dialog = await steady(DIALOG);
+  question.builds = await js('[...document.querySelectorAll("dialog[open] section[data-build]")].map((b) => ({ site: b.dataset.build, text: b.querySelector(".log-block").textContent }))');
+  question.borders = await js('[...document.querySelectorAll("dialog[open] .modal-body *")].filter((e) => !e.closest("button, .prop-tip-icon")).filter((e) => parseFloat(getComputedStyle(e).borderTopWidth) > 0).map((e) => e.className)');
+  await shot('dialog-already-broken', 'dialog[open] .modal');
+  await js('[...document.querySelectorAll("dialog[open] button")].find((b) => b.textContent === "Show output").click()');
+  question.output = await until('(() => { const text = document.querySelector("dialog[open] section[data-build=unchanged] .log-block").textContent; return text.includes("Stack trace") && text; })()');
+  await js('window.packagesQuestion.close()');
+  await until('!document.querySelector("dialog[open]")');
+  await js('window.packagesQuestion.open()');
+  question.back = await until('document.querySelector("dialog[open] [data-keep-question]")?.dataset.keepQuestion');
+  await motionSettled();
+  await js('document.querySelector("dialog[open] [data-action=undo-broken]").click()');
+  question.closed = await until('!document.querySelector("dialog[open]")');
+  await motionSettled();
+  // A change with something to say first opens its review, on the card that otherwise updates at once.
+  await js('document.querySelector("[data-question] [data-card=astro] .packages-card-action").click()');
+  question.reviewed = await until('document.querySelector("dialog[open] [data-review]") !== null');
+  question.startedAlone = await js('window.packagesAsked.some((entry) => entry.startsWith("start:"))');
+  await motionSettled();
+  await close();
+  await js('window.packagesQuestion.close(); window.packagesQuestion.ask(); window.packagesQuestion.open()');
+  await until('document.querySelector("dialog[open] [data-keep-question]")');
+  await motionSettled();
+  await js('document.querySelector("dialog[open] [data-action=keep-broken]").click()');
+  question.kept = await until(TOASTS + '.find((text) => text.includes("kept"))');
+  question.gone = await until('!document.querySelector("dialog[open]")');
   const asked = await js('window.packagesAsked');
-  console.log('RESULT ' + JSON.stringify({ measured, dialogs, failedDialog, failedOutput, failureToast, asked, shots }));
+  console.log('RESULT ' + JSON.stringify({ measured, dialogs, question, failedDialog, failedOutput, failureToast, asked, shots }));
   win.destroy();
   app.exit(0);
   } catch (error) { console.log('RESULT ' + JSON.stringify({ error: String(error && error.stack || error), logs })); app.exit(0); }
@@ -673,6 +710,7 @@ app.whenReady().then(async () => { try {
         add: dialogs.add,
         output: dialogs.output,
         failedBuild: seen.failedDialog,
+        alreadyBroken: seen.question.dialog,
       })) {
         check(`${name} window: every control has a help topic or a plain reason`, dialog.unexplained.length === 0, JSON.stringify(dialog.unexplained));
         check(`${name} window: every scroll box keeps a stable gutter`, dialog.scrollers.length === 0, JSON.stringify(dialog.scrollers));
@@ -740,6 +778,34 @@ app.whenReady().then(async () => { try {
             ['unchanged', 'Copy', true],
           ]),
         JSON.stringify(seen.failedOutput.builds),
+      );
+      const { question } = seen;
+      check('already broken: a toast says so when the screen was left', typeof question.away === 'string', String(question.away));
+      check(
+        'already broken: the error it had comes first, then the one with the change, said to differ',
+        JSON.stringify(question.builds.map((build) => build.site)) === JSON.stringify(['unchanged', 'changed']) &&
+          question.builds[0].text.startsWith('[CompilerError]') &&
+          question.builds[1].text === "Cannot find module 'gsap/all'" &&
+          question.dialog.text.includes('already broken before') &&
+          question.dialog.text.includes('A different error'),
+        JSON.stringify(question),
+      );
+      check(
+        'already broken: the whole output is a click away, and nothing draws a border',
+        typeof question.output === 'string' && question.borders.length === 0,
+        JSON.stringify(question.borders),
+      );
+      check('already broken: coming back to the screen asks again', question.back === 'different', String(question.back));
+      check('already broken: Undo closes it', question.closed === true && seen.asked.includes('undo-broken'), JSON.stringify(seen.asked));
+      check(
+        'a change with a notice opens its review and starts nothing',
+        question.reviewed === true && question.startedAlone === false,
+        JSON.stringify(question),
+      );
+      check(
+        'already broken: Keep starts the change by its offer, and never says that the site builds',
+        seen.asked.includes('start:keep:offer-1') && /still doesn’t build/.test(question.kept ?? '') && question.gone === true,
+        JSON.stringify([seen.asked, question.kept]),
       );
       check('a failed change is a toast that says everything was put back', typeof seen.failureToast === 'string', String(seen.failureToast));
       if (seen.shots.length > 0) {

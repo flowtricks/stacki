@@ -24,6 +24,7 @@ import { healthChecks } from '../../../shared/properties/packages/healthChecks';
 import { AddPackageDialog } from './AddPackageDialog';
 import { helped, PackagesHelp, plain } from './helpTopics';
 import { JobProgress, OutputDialog } from './JobProgress';
+import { KeepBrokenDialog } from './KeepBrokenDialog';
 import { KeepUpToDate } from './KeepUpToDate';
 import { ChangeReviewDialog } from './PackageChangeReview';
 import { PackageDetailsDialog } from './PackageDetailsDialog';
@@ -378,7 +379,10 @@ export default function PackagesScreen({ host }: { readonly host: PackagesHost }
           }}
         />
       )}
-      {screen.outputOpen && job !== undefined && <OutputDialog status={job} onClose={() => screen.setOutputOpen(false)} />}
+      {screen.question !== undefined && (
+        <KeepBrokenDialog question={screen.question} onKeep={(token) => screen.start({ kind: 'keep', token })} onUndo={() => void screen.undoBroken()} />
+      )}
+      {screen.outputOpen && screen.question === undefined && job !== undefined && <OutputDialog status={job} onClose={() => screen.setOutputOpen(false)} />}
     </div>
   );
 }

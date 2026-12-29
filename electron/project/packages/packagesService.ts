@@ -29,12 +29,13 @@ import { updateKindOf, versionMeets } from '../../../shared/properties/packages/
 import { clearTestBuilds } from './buildFolder';
 import { planChange, type PlannedChange } from './packageChange';
 import { PackageJobs } from './packageJobs';
-import { PackageUndoStore, runChange, runRevert } from './packageRun';
+import { KeepOffers } from './keepOffers';
+import { PackageUndoStore, runChange, runKeep, runRevert } from './packageRun';
 import type { PackagesHostDeps } from './packagesHost';
 import { EMPTY_RECORD, type LatestRecord, type OnlineRecord } from './packagesMemory';
 import { changeBlockOf, readProjectPackages, type ProjectRead } from './projectPackages';
 import { REGISTRY_LIMITS, RegistryClient } from './registryClient';
-import type { InstallerContext } from './packageInstaller';
+import { changedSince, type InstallerContext } from './packageInstaller';
 
 export interface PackagesCaller {
   readonly packages: boolean;
@@ -71,6 +72,7 @@ function latestOf(row: PackageRow, record: OnlineRecord): LatestState {
 export class PackagesService {
   private readonly jobs: PackageJobs;
   private readonly undo = new PackageUndoStore();
+  private readonly offers = new KeepOffers();
   private readonly registry: RegistryClient;
   private readonly versions = new Map<string, { readonly at: number; readonly version: string | undefined }>();
 
@@ -368,10 +370,14 @@ export class PackagesService {
       if (step === undefined || step.root !== root) {
         return err({ code: 'undo-gone' });
       }
+      this.offers.close(root);
       const id = this.jobs.start(root, request.direction, { name: step.name, count: step.count }, (control) =>
         runRevert(step, request.direction, this.deps, control),
       );
       return id === undefined ? err({ code: 'busy' }) : ok({ id });
+    }
+    if (request.kind === 'keep') {
+      return this.keep(root, request.token);
     }
     const planned = await this.planFor(root, request.request, caller);
     if (!planned.ok) {
@@ -393,24 +399,63 @@ export class PackagesService {
     const names = changeNames(change);
     const first = names[0];
     assert(first !== undefined, 'start: a change names a package');
+    this.offers.close(root); // A new change is an answer to an open question about an earlier one.
     const id = this.jobs.start(root, change.kind, { name: first, count: names.length }, (control) =>
-      runChange(planned.value.planned, { installer, unsaved, deps: this.deps, undo: this.undo }, control),
+      runChange(planned.value.planned, { installer, unsaved, deps: this.deps, undo: this.undo, offers: this.offers }, control),
     );
     assert(id !== undefined || this.jobs.busy(), 'A start is refused only while another run is out');
     return id === undefined ? err({ code: 'busy' }) : ok({ id });
+  }
+
+  /** Makes the change again that the person was asked about, while the package files are still as they were then. */
+  private async keep(root: string, token: string): Promise<PackagesResult<{ readonly id: string }>> {
+    const offer = this.offers.get(root);
+    if (offer?.token !== token) {
+      return err({ code: 'undo-gone' });
+    }
+    if (changedSince(offer.before).length > 0) {
+      this.offers.close(root);
+      return err({ code: 'changed' });
+    }
+    const unsaved = await this.deps.history.unsaved(root); // The site may have been edited since the question.
+    if (this.offers.get(root) !== offer) {
+      return err({ code: 'undo-gone' }); // Answered with no while history was read.
+    }
+    const names = changeNames(offer.planned.plan.change);
+    const first = names[0];
+    assert(first !== undefined, 'keep: a change names a package');
+    const id = this.jobs.start(root, 'keep', { name: first, count: names.length }, (control) =>
+      runKeep(offer, { installer: offer.installer, unsaved, deps: this.deps, undo: this.undo, offers: this.offers }, control),
+    );
+    if (id === undefined) {
+      return err({ code: 'busy' });
+    }
+    this.offers.close(root);
+    return ok({ id });
   }
 
   job(root: string, caller: PackagesCaller): PackagesResult<JobStatus> {
     if (!caller.packages) {
       return err({ code: 'needs-permission' });
     }
-    return ok(this.jobs.status(root));
+    const status = this.jobs.status(root);
+    const job = status.job;
+    if (job?.state !== 'finished' || job.outcome.kind !== 'broken-before') {
+      return ok(status);
+    }
+    if (job.outcome.offer === this.offers.get(root)?.token) {
+      return ok(status);
+    }
+    // The question was answered or is out of date: what remains is that everything was put back.
+    return ok({ ...status, job: { ...job, outcome: { kind: 'restored', reason: 'build-failed', buildBefore: 'failed' } } });
   }
 
+  /** Stops the run that is out, or answers an open question with no: either way everything stays, or goes, back. */
   cancel(root: string, caller: PackagesCaller): PackagesResult<{ readonly cancelled: true }> {
     if (!caller.packages || !caller.code) {
       return err({ code: 'needs-permission' });
     }
+    this.offers.close(root);
     this.jobs.cancel(root);
     return ok({ cancelled: true });
   }

@@ -6,11 +6,12 @@
 // (its job is mid-install, with output) or one that failed (its job ends put back, so the failure toast shows). The
 // help topics and plain reasons the screen accepts are handed back on `window.packagesHelp` for the help check.
 // Nothing here reaches a project or the network.
-import { createRoot } from 'react-dom/client';
+import { createRoot, type Root } from 'react-dom/client';
 import PackagesScreen from '../../src/features/packages/PackagesScreen';
 import { HELP_KEYS, HELP_TOPICS, PLAIN_REASONS } from '../../src/features/packages/helpTopics';
 import type { PackagesHost } from '../../src/lib/packagesHost';
-import { changeNames, type JobStatus } from '../../shared/properties/packages/packagesContract';
+import { toRecord } from '../../shared/core/record';
+import { changeNames, type JobOutcome, type JobStatus } from '../../shared/properties/packages/packagesContract';
 import { parsePackageDetails, parsePackagesPlan, parsePackagesState, parseSearchHits } from '../../shared/properties/packages/packagesReplies';
 import { ConfirmHost } from '../../src/ui/ConfirmDialog';
 import { ToastStack } from '../../src/features/notifications/ToastStack';
@@ -165,4 +166,59 @@ if (root === null) {
   throw new Error('Assertion failed: the page has a root');
 }
 createRoot(root).render(<Panels />);
+
+// The question whether to keep a change on a site that was already broken, on a panel of its own that the test opens
+// and closes: a run goes on, ends in the question, and is answered as the real host answers it.
+const QUESTION = {
+  id: 'question-1',
+  kind: 'update',
+  name: 'gsap',
+  count: 1,
+  startedAt: 1,
+} as const;
+const QUESTION_BUILDS = jobOf('failed').failedBuilds;
+let questionJob: JobStatus = { job: { ...QUESTION, state: 'running', phase: 'checking' }, log: LOG, failedBuilds: [] };
+const endQuestion = (id: string, outcome: JobOutcome): void => {
+  questionJob = { job: { ...QUESTION, id, state: 'finished', outcome }, log: LOG, failedBuilds: outcome.kind === 'kept' ? [] : QUESTION_BUILDS };
+};
+const panelState = (name: string): unknown =>
+  panelList
+    .map((entry) => new Map(Object.entries(toRecord(entry) ?? {})))
+    .find((panel) => panel.get('name') === name)
+    ?.get('state');
+let questionRoot: Root | undefined;
+Reflect.set(window, 'packagesQuestion', {
+  open: () => {
+    const element = document.createElement('div');
+    element.dataset['question'] = '';
+    element.style.width = '380px';
+    document.body.append(element);
+    questionRoot = createRoot(element);
+    questionRoot.render(
+      <PackagesScreen
+        host={{
+          ...host(panelState('astro-380'), 'normal'),
+          project: 'packages-question',
+          job: () => Promise.resolve({ ok: true, value: questionJob }),
+          plan: () => Promise.resolve({ ok: true, value: { ...plan, notices: [{ kind: 'untested-version', name: 'astro', version: '7.5.0', tested: '7' }] } }),
+          start: (request) => {
+            asked.push(`start:${request.kind}:${request.kind === 'keep' ? request.token : ''}`);
+            endQuestion('question-kept', { kind: 'kept', undo: undefined, build: 'failed' });
+            return Promise.resolve({ ok: true, value: { id: 'question-kept' } });
+          },
+          cancel: () => {
+            asked.push('undo-broken');
+            endQuestion(QUESTION.id, { kind: 'restored', reason: 'build-failed', buildBefore: 'failed' });
+            return Promise.resolve({ ok: true, value: { cancelled: true } });
+          },
+        }}
+      />,
+    );
+  },
+  close: () => {
+    questionRoot?.unmount();
+    document.querySelector('[data-question]')?.remove();
+  },
+  ask: () => endQuestion(QUESTION.id, { kind: 'broken-before', offer: 'offer-1', error: 'different' }),
+});
 Reflect.set(window, 'packagesHostReady', true);

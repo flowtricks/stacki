@@ -105,6 +105,7 @@ export const JOB_KEYS: Readonly<Record<JobKind, MessageKey>> = {
   remove: 'packages.job.remove',
   undo: 'packages.job.undo',
   redo: 'packages.job.redo',
+  keep: 'packages.job.keep',
 };
 
 export const FAILURE_KEYS: Readonly<Record<FailureReason, MessageKey>> = {

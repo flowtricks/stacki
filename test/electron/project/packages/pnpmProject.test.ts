@@ -28,6 +28,7 @@ const ASTRO_CLI = `import * as fs from 'node:fs';
 import * as path from 'node:path';
 const lib = path.join(process.cwd(), 'node_modules', 'tiny-lib', 'BROKEN');
 if (fs.existsSync(lib)) { console.error('[vite] Build failed: tiny-lib'); process.exit(1); }
+if (fs.existsSync('src/BROKEN_SITE')) { console.error('Could not resolve ./Missing.astro'); process.exit(1); }
 fs.writeFileSync(path.join(process.argv[process.argv.indexOf('--outDir') + 1], 'index.html'), '<h1>ok</h1>');
 console.log('Complete!');
 `;
@@ -400,6 +401,30 @@ async function blockOf(site: Harness): Promise<string | undefined> {
   assert.ok(state.ok);
   return state.value.block;
 }
+
+test('on a site that was already broken, a change is asked about, kept whole and undone whole', async (context) => {
+  const site = await harness(context, { files: { 'src/BROKEN_SITE': 'yes' } });
+  await installedAt(site, { 'tiny-lib': '1.0.0' });
+  const before = projectFiles(site.root);
+  for (const wanted of [{ kind: 'update', name: 'tiny-lib', version: '1.1.0' } as const, { kind: 'remove', name: 'tiny-lib' } as const]) {
+    const { outcome, log } = await change(site, wanted);
+    assert.ok(outcome.kind === 'broken-before', log);
+    assert.equal(outcome.error, 'same');
+    assert.deepEqual(projectFiles(site.root), before, 'the site is as it was while the question is open');
+    assert.equal(installed(site.root, 'tiny-lib'), '1.0.0');
+    await assertAgrees(site);
+    const started = await site.service.start(site.root, { kind: 'keep', token: outcome.offer }, ALL);
+    assert.ok(started.ok, started.ok ? '' : started.error.code);
+    const kept = await finished(site);
+    assert.ok(kept.outcome.kind === 'kept', kept.log);
+    assert.equal(kept.outcome.build, 'failed');
+    assert.equal(installed(site.root, 'tiny-lib'), wanted.kind === 'remove' ? undefined : '1.1.0');
+    await assertAgrees(site);
+    await revert(site, kept.outcome, 'undo');
+    assert.deepEqual(projectFiles(site.root), before);
+    assert.equal(installed(site.root, 'tiny-lib'), '1.0.0');
+  }
+});
 
 test('a package from a folder or a link stays as it is, and other packages can still be changed', async (context) => {
   const site = await harness(context, {

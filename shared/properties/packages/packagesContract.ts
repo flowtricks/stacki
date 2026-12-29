@@ -259,14 +259,20 @@ export function changeNames(change: PackageChange): readonly string[] {
 
 export const JOB_PHASES = ['saving', 'installing', 'configuring', 'building', 'restoring', 'checking'] as const;
 export type JobPhase = (typeof JOB_PHASES)[number];
-export const JOB_KINDS = ['add', 'update', 'update-many', 'remove', 'undo', 'redo'] as const;
+export const JOB_KINDS = ['add', 'update', 'update-many', 'remove', 'undo', 'redo', 'keep'] as const;
 export type JobKind = (typeof JOB_KINDS)[number];
 export type FailureReason = 'install-failed' | 'build-failed' | 'config-failed' | 'cancelled' | 'timeout' | 'save-failed';
 
 export type JobOutcome =
-  | { readonly kind: 'kept'; readonly undo: string | undefined; readonly build: 'passed' | 'skipped' }
+  /** `failed`: the person kept it knowing that the site builds neither with nor without it. */
+  | { readonly kind: 'kept'; readonly undo: string | undefined; readonly build: 'passed' | 'failed' }
   /** Everything was put back as it was; `buildBefore` says whether the site built without the change either. */
   | { readonly kind: 'restored'; readonly reason: FailureReason; readonly buildBefore: 'passed' | 'failed' | 'not-checked' }
+  /**
+   * The site failed to build with the change and, once it was put back, without it too: both were really built. The
+   * person is asked whether to keep the change; until `offer` is started with `keep`, the site is as it was before.
+   */
+  | { readonly kind: 'broken-before'; readonly offer: string; readonly error: 'same' | 'different' }
   /** Putting things back did not finish: the files named differ, and the person is shown what to run. */
   | { readonly kind: 'recovery'; readonly reason: FailureReason; readonly files: readonly string[] }
   | { readonly kind: 'reverted' };
@@ -439,7 +445,9 @@ export interface PackagesChangeRequest {
 
 export type PackagesStartRequest =
   | { readonly kind: 'change'; readonly request: PackagesChangeRequest; readonly plan: Digest }
-  | { readonly kind: 'revert'; readonly token: string; readonly direction: 'undo' | 'redo' };
+  | { readonly kind: 'revert'; readonly token: string; readonly direction: 'undo' | 'redo' }
+  /** Keeps a change the person was asked about (`broken-before`); a cancel says no. */
+  | { readonly kind: 'keep'; readonly token: string };
 
 // ---------------------------------------------------------------------------
 // Request parsers
@@ -522,9 +530,12 @@ export function parseUndoToken(input: unknown): string {
 
 export function parsePackagesStartRequest(input: unknown): PackagesStartRequest {
   const value = record(input);
-  const kind = oneOf(['change', 'revert'] as const, value['kind'], 'start');
+  const kind = oneOf(['change', 'revert', 'keep'] as const, value['kind'], 'start');
   if (kind === 'change') {
     return { kind, request: parsePackagesChangeRequest(value['request']), plan: digest(value['plan']) };
+  }
+  if (kind === 'keep') {
+    return { kind, token: parseUndoToken(value['token']) };
   }
   return { kind, token: parseUndoToken(value['token']), direction: oneOf(['undo', 'redo'] as const, value['direction'], 'direction') };
 }

@@ -83,6 +83,8 @@ test('requests: a change, a start, a consent and a search parse; every bad shape
   assert.deepEqual(parsePackagesChangeRequest(change), change);
   assert.deepEqual(parsePackagesStartRequest({ kind: 'revert', token: 'abc-1', direction: 'undo' }), { kind: 'revert', token: 'abc-1', direction: 'undo' });
   assert.equal(parsePackagesStartRequest({ kind: 'change', request: change, plan: REVISION }).kind, 'change');
+  assert.deepEqual(parsePackagesStartRequest({ kind: 'keep', token: 'offer-1', plan: REVISION }), { kind: 'keep', token: 'offer-1' });
+  assert.throws(() => parsePackagesStartRequest({ kind: 'keep', token: '../x' }));
   const bads: readonly unknown[] = [
     { ...change, scripts: 'sometimes' },
     { ...change, revision: 'nope' },
@@ -150,6 +152,13 @@ test('replies: a plan, a job status and an error parse; hostile or oversized one
   assert.throws(() => parseJobStatus({ ...ended, failedBuilds: [failedBuild, failedBuild, failedBuild] }), 'a run builds twice at most');
   assert.throws(() => parseJobStatus({ ...ended, failedBuilds: [{ ...failedBuild, site: 'other' }] }));
   assert.throws(() => parseJobStatus({ ...ended, failedBuilds: [{ ...failedBuild, output: 'x'.repeat(16 * 1024 + 1) }] }));
+  const question = (outcome: unknown) => parseJobStatus({ ...ended, failedBuilds: [], job: { ...status.job, outcome } }).job;
+  const asked = { kind: 'broken-before', offer: 'offer-1', error: 'different' };
+  const parsed = question(asked);
+  assert.ok(parsed?.state === 'finished');
+  assert.deepEqual(parsed.outcome, asked);
+  assert.throws(() => question({ ...asked, error: undefined }), 'whether the error is the same is always said');
+  assert.throws(() => question({ kind: 'kept', undo: undefined, build: 'skipped' }));
   assert.throws(() => parseJobStatus(ended), 'a reply always says which builds failed');
   assert.throws(() =>
     parseJobStatus({ job: { id: 'j', kind: 'update', name: 'astro', state: 'running', phase: 'dancing', startedAt: 1 }, log: '', failedBuilds: [] }),

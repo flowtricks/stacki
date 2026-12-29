@@ -30,6 +30,7 @@ test('a real Astro build keeps a working update and puts back one that breaks th
       'tiny-lib': {
         '1.0.0': { manifest: ESM, files: { 'index.js': 'export const hello = () => "one";\n' } },
         '1.1.0': { manifest: ESM, files: { 'index.js': 'export const hello = () => "one point one";\n' } },
+        '1.2.0': { manifest: ESM, files: { 'index.js': 'export const hello = () => "one point two";\n' } },
         '2.0.0': { manifest: ESM, files: { 'index.js': 'export const goodbye = () => "two";\n' } },
       },
     },
@@ -101,4 +102,16 @@ test('a real Astro build keeps a working update and puts back one that breaks th
   assert.doesNotMatch(broken.failedBuilds[0]?.error ?? '', /Stack trace|\[build\]/);
   assert.deepEqual(snapshotFolder(path.join(site.root, 'node_modules', 'tiny-lib')), before);
   assert.equal(fs.readFileSync(path.join(site.root, 'package.json'), 'utf8'), manifest);
+  // The same site, now broken by its own code: Astro's own words are told to be the same error or another.
+  const page = path.join(site.root, 'src', 'pages', 'index.astro');
+  const working = fs.readFileSync(page, 'utf8');
+  fs.writeFileSync(page, "---\nimport { hello } from 'tiny-lib';\nhello();\nthrow new Error('No menu found');\n---\n<h1>{hello()}</h1>\n");
+  const same = await update('1.2.0');
+  assert.ok(same.outcome.kind === 'broken-before', same.log);
+  assert.equal(same.outcome.error, 'same', JSON.stringify(same.failedBuilds.map((build) => build.error)));
+  assert.match(same.failedBuilds[1]?.error ?? '', /No menu found/);
+  const different = await update('2.0.0');
+  assert.ok(different.outcome.kind === 'broken-before', different.log);
+  assert.equal(different.outcome.error, 'different', JSON.stringify(different.failedBuilds.map((build) => build.error)));
+  fs.writeFileSync(page, working);
 });

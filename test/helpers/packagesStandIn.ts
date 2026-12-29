@@ -5,7 +5,7 @@
 // cmd.exe looks only for PATHEXT names, so a bare `npm` file is never found and the real npm reached the registry. The stand-in npm records its arguments, adds, updates and removes packages from a fixed library (writing
 // package.json, package-lock.json and node_modules the way npm does), reinstalls from the lockfile, runs a package's
 // install script only when `--ignore-scripts` is absent, and can be told to fail, hang or fail to restore. A
-// stand-in `astro` in node_modules/.bin builds or fails on cue. Nothing here touches a real project.
+// stand-in `astro` in node_modules/.bin builds or fails on cue (a broken tiny-lib, or `src/BROKEN_SITE` with the error). Nothing here touches a real project.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -115,6 +115,13 @@ const path = require('path');
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 if (process.env.STANDIN_BUILD === 'hang') { sleep(60000); }
 if (fs.existsSync(path.join(process.cwd(), 'node_modules', 'tiny-lib', 'BROKEN'))) { console.error('[vite] Build failed: tiny-lib'); process.exit(1); }
+const broken = path.join(process.cwd(), 'src', 'BROKEN_SITE');
+if (fs.existsSync(broken)) {
+  const error = fs.readFileSync(broken, 'utf8');
+  if (error === 'HANG') { sleep(60000); }
+  console.error(error);
+  process.exit(1);
+}
 const out = process.argv[process.argv.indexOf('--outDir') + 1];
 fs.writeFileSync(path.join(out, 'index.html'), '<h1>ok</h1>');
 console.log('Complete!');

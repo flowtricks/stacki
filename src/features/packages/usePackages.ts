@@ -1,7 +1,8 @@
 // The Packages screen's life: the description (drawn at once from what was last read for this project, then
 // corrected), the online check the person allowed, and the one background run at a time — followed by asking the
 // host for its status on a bounded schedule, with a status toast that can cancel it and say how it ended. A kept
-// change joins the app's undo; undo and redo are runs of their own. Failures are toasts.
+// change joins the app's undo; undo and redo are runs of their own. Failures are toasts. A run that ends in the
+// question whether to keep a change on a site that was already broken is asked on the screen (KeepBrokenDialog.tsx).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { packageManagerLabel } from '../../../shared/properties/packageManager';
 import type { JobOutcome, JobStatus, OnlineCheck, PackageJob, PackagesStartRequest, PackagesState } from '../../../shared/properties/packages/packagesContract';
@@ -10,6 +11,7 @@ import { useTranslate } from '../../lib/i18n/useTranslate';
 import type { PackagesHost } from '../../lib/packagesHost';
 import { dismissErrorToast, reportActionToast, reportErrorToast } from '../../ui/errorNotices';
 import { ScreenCache, type ScreenLoad } from '../../ui/settingsSource/useHostScreen';
+import type { KeepQuestion } from './KeepBrokenDialog';
 import { FAILURE_KEYS, JOB_KEYS, PACKAGES_ERROR_KEYS } from './packagesText';
 
 const CACHE = new ScreenCache<PackagesState>();
@@ -36,6 +38,10 @@ export interface PackagesScreen {
   /** Starts a run; true when it started. */
   readonly start: (request: PackagesStartRequest) => Promise<boolean>;
   readonly cancel: () => void;
+  /** The open question whether to keep a change on a site that was already broken; undefined when there is none. */
+  readonly question: KeepQuestion | undefined;
+  /** Answers it with no: the change stays put back. */
+  readonly undoBroken: () => Promise<void>;
   readonly outputOpen: boolean;
   readonly setOutputOpen: (open: boolean) => void;
   /** The computer is offline, or the last online check could not reach the registry. */
@@ -45,6 +51,8 @@ export interface PackagesScreen {
 interface AnnounceActions {
   /** Undoes a kept change; undefined when it cannot be undone. */
   readonly undo: (() => Promise<void>) | undefined;
+  /** The screen is open, so a question is asked there and needs no toast. */
+  readonly asked: boolean;
   /** Opens the run's output. */
   readonly output: () => void;
   /** The project's package manager by name, for the command that finishes putting things back. */
@@ -64,7 +72,7 @@ function announce(translate: Translator, job: Extract<PackageJob, { readonly sta
     case 'kept': {
       const undo = actions.undo;
       reportActionToast(
-        translate('packages.done.kept', { subject }),
+        translate(outcome.build === 'passed' ? 'packages.done.kept' : 'packages.done.keptBroken', { subject }),
         'success',
         undo === undefined ? [] : [{ label: translate('packages.done.undo'), run: undo }],
       );
@@ -79,6 +87,11 @@ function announce(translate: Translator, job: Extract<PackageJob, { readonly sta
       reportErrorToast(translate('packages.done.restored', { subject, reason }) + before, [output]);
       return;
     }
+    case 'broken-before':
+      if (!actions.asked) {
+        reportActionToast(translate('packages.broken.waiting', { subject }), 'info', []);
+      }
+      return;
     case 'recovery':
       reportErrorToast(translate('packages.done.recovery', { subject, files: recoveryFiles(outcome.files), manager: actions.manager }), [output]);
       return;
@@ -87,6 +100,14 @@ function announce(translate: Translator, job: Extract<PackageJob, { readonly sta
       return exhaustive;
     }
   }
+}
+
+function questionOf(status: JobStatus | undefined): KeepQuestion | undefined {
+  const job = status?.job;
+  if (status === undefined || job?.state !== 'finished' || job.outcome.kind !== 'broken-before') {
+    return undefined;
+  }
+  return { job, outcome: job.outcome, builds: status.failedBuilds };
 }
 
 export function usePackages(host: PackagesHost): PackagesScreen {
@@ -214,6 +235,7 @@ export function usePackages(host: PackagesHost): PackagesScreen {
         }
         announce(translate, current, outcome, {
           undo,
+          asked: mounted.current,
           output: () => setOutputOpen(true),
           manager: packageManagerLabel(CACHE.get(project)?.manager.manager ?? 'npm'),
         });
@@ -289,6 +311,14 @@ export function usePackages(host: PackagesHost): PackagesScreen {
     [follow, reload, translate],
   );
 
+  const undoBroken = useCallback(async (): Promise<void> => {
+    const answered = await hostRef.current.cancel();
+    if (!answered.ok) {
+      reportErrorToast(translate(PACKAGES_ERROR_KEYS[answered.error.code]));
+    }
+    follow(); // The host now says the change was put back, which closes the question.
+  }, [follow, translate]);
+
   // The browser's own word on the connection, kept current, so "Keep things up to date" can say it is offline.
   useEffect(() => {
     const update = (): void => setOnline(navigator.onLine !== false);
@@ -300,5 +330,19 @@ export function usePackages(host: PackagesHost): PackagesScreen {
     };
   }, []);
 
-  return { load, reload, job, checking, setConsent, checkOnline, start, cancel, outputOpen, setOutputOpen, offline: !online || unreachable };
+  return {
+    question: questionOf(job),
+    undoBroken,
+    load,
+    reload,
+    job,
+    checking,
+    setConsent,
+    checkOnline,
+    start,
+    cancel,
+    outputOpen,
+    setOutputOpen,
+    offline: !online || unreachable,
+  };
 }

@@ -35,6 +35,7 @@ const ASTRO_CLI = `import * as fs from 'node:fs';
 import * as path from 'node:path';
 const lib = path.join(process.cwd(), 'node_modules', 'tiny-lib', 'BROKEN');
 if (fs.existsSync(lib)) { console.error('[vite] Build failed: tiny-lib'); process.exit(1); }
+if (fs.existsSync('src/BROKEN_SITE')) { console.error('Could not resolve ./Missing.astro'); process.exit(1); }
 fs.writeFileSync(path.join(process.argv[process.argv.indexOf('--outDir') + 1], 'index.html'), '<h1>ok</h1>');
 console.log('Complete!');
 `;
@@ -629,6 +630,31 @@ test('what cannot be changed here says why', async (context) => {
   fs.rmSync(path.join(site.parent, 'package.json'));
   fs.renameSync(fileOf(site.root, 'bun.lock'), fileOf(site.root, 'bun.lockb'));
   assert.equal((await stateOf(site)).block, 'lock-binary');
+});
+
+test('on a site that was already broken, a change is asked about, kept whole and undone whole', async (context) => {
+  for (const layout of BUN_LAYOUTS) {
+    const site = await harness(context, layout, { files: { 'src/BROKEN_SITE': 'yes' } });
+    await installedAt(site, { 'tiny-lib': '1.0.0' });
+    const [files, modules] = [projectFiles(site.root), modulesOf(site.root)];
+    for (const wanted of [update('tiny-lib', '1.1.0'), { kind: 'remove', name: 'tiny-lib' } as const]) {
+      const { outcome, log } = await change(site, wanted);
+      assert.ok(outcome.kind === 'broken-before', log);
+      assert.equal(outcome.error, 'same');
+      assert.deepEqual(projectFiles(site.root), files, 'the site is as it was while the question is open');
+      assertSameModules(site.root, modules);
+      const started = await site.service.start(site.root, { kind: 'keep', token: outcome.offer }, ALL);
+      assert.ok(started.ok, started.ok ? '' : started.error.code);
+      const kept = await finished(site);
+      assert.ok(kept.outcome.kind === 'kept', kept.log);
+      assert.equal(kept.outcome.build, 'failed');
+      assert.equal(installed(site.root, 'tiny-lib'), wanted.kind === 'remove' ? undefined : '1.1.0');
+      await assertAgrees(site);
+      await revert(site, kept.outcome, 'undo');
+      assert.deepEqual(projectFiles(site.root), files);
+      assertSameModules(site.root, modules);
+    }
+  }
 });
 
 test('a workspace above counts only when it names the project', async (context) => {
