@@ -64,6 +64,81 @@ Use an isolated checkout when other tasks are editing the working directory. Mat
 Studio, Studio release manifest, and npm starter versions. Never move an existing release tag to
 include later changes.
 
+## 1.4.38
+
+- Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.38.
+- **Features**
+  - packages: change packages in Bun projects
+  - i18n: words for keeping a change on a broken site
+  - packages: keep a change on a site that was already broken
+  - i18n: words for Cloudflare 15 and for untested versions
+  - release: warn when npm has a major Stacki has not tested
+  - cloudflare: read and make cloudflare.config.ts
+  - publish: publish sites on Cloudflare adapter 15
+  - packages: move a site to Cloudflare 15 as one change
+  - preview: say what a Cloudflare 15 site is missing
+  - ai: update Codex and list every speed in the model menu
+  - ai: move the Claude and Codex adapters to their latest versions
+  - release: warn when an AI adapter pin trails the latest models
+- **Fixes**
+  - watch: tell of new files in a project on a mapped drive
+  - canvas: stop Fit flickering between named and unnamed boxes
+  - cms: keep the empty card in place on Windows touch screens
+  - preview: never put white behind a dark page that answers late
+  - publish: build pnpm, Bun and workspace sites the way they run
+  - publish: read a catalog adapter's version from its install
+  - preview: load islands when looking at an older version
+  - studio: install and run pnpm, Bun and workspace sites
+  - packages: test-build server-rendered sites inside the project
+  - packages: read every kind of entry in a Bun lockfile
+  - packages: change packages beside a folder in pnpm projects
+  - packages: line up the install scripts switch with its label
+  - i18n: say that the site stays as it was until you decide
+  - hosting: install tested versions, never a bare latest
+  - preview: show versions from before a move to Cloudflare 15
+  - seo: read what a Cloudflare 15 build made
+  - preview: explain a missing Cloudflare file past a long trace
+  - studio: treat cloudflare.config.ts as the site's own hosting
+  - hosting: keep a Wrangler site on an adapter that reads it
+  - preview: draw Open Packages like the button beside it
+  - create: make a new site with the manager that was chosen
+  - project: find installed packages behind links and workspaces
+  - deps: notice a pulled pnpm or Bun lockfile and install it
+  - preview: restart after a pnpm or Bun install in a terminal
+  - emdash: run EmDash's setup with the project's own manager
+  - components: open package components a workspace installed
+  - emdash: show the guide's commands for the project's manager
+  - richtext: offer Astro's responsive image settings again
+  - ai: show the new model list on the first launch and after an update
+  - cms: read content collections in pnpm and Bun projects
+  - project: know the Astro version a workspace root installed
+  - studio: read collections when only Vite reaches the bundler
+  - design-mode: open sites of pnpm, Bun and npm workspaces
+  - studio: read collections of sites whose packages are at the root
+  - design-mode: copy the root config a site's tsconfig extends
+  - cloudflare: find modes that production never comes across
+  - cloudflare: treat a config that still throws as not converted
+  - packages: separate the settings a notice names together
+  - components: read a package folder that has no package.json
+  - deps: update tar to 8.1.6 to close three advisories
+  - app: keep an answer when its temporary folder is held
+  - deps: update tar and minimatch to close four advisories
+  - security: escape values written into generated configs
+  - canvas: hover editable words in the selected loop copy only
+  - cms: follow a root config's aliases as Astro does
+  - studio: read collections through a workspace root's aliases
+- **Changes under the hood**
+  - packages: let a package change carry edits and notices
+  - keep one of each helper two branches wrote twice
+  - lib: share the reader of a tsconfig's extends chain
+- **Documentation**
+  - packages: say what Bun does and what Stacki does about it
+  - packages: when a change on a broken site can be kept
+  - cloudflare: how sites on adapter 15 publish and move
+  - cloudflare: keep app tools out of the package record
+- **CI and build**
+  - deps: add bun 1.5.0 and a real Bun site for the tests
+
 ## 1.4.37
 
 - Desktop, the Studio source bundle and `create-stacki` are aligned at 1.4.37.
