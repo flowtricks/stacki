@@ -15,6 +15,7 @@ import { DesktopPublisher } from '#dist/electron/project/publisher.js';
 import commands from '#dist/electron/project/publishCommands.js';
 import { DEFAULT_PUBLISH_CONFIG } from '#dist/shared/properties/publishConfig.js';
 import { parsePublishAvailability } from '#dist/shared/properties/publishState.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 setToolPathHome(homedir());
 const config = {
@@ -25,7 +26,7 @@ const repositoryUrl = 'https://github.com/example/fixture';
 
 async function fixture(context: TestContext) {
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-availability-test-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   await mkdir(path.join(root, 'node_modules'));
   await mkdir(path.join(root, '.stacki'));
   await writeFile(path.join(root, '.gitignore'), 'node_modules/\n.env\n');
@@ -103,7 +104,7 @@ for (const branch of ['main', 'feature/new-page']) {
   test(`GitHub push clears the commit count on ${branch}`, async (context) => {
     const root = await fixture(context);
     const remote = await mkdtemp(path.join(tmpdir(), 'stacki-push-remote-'));
-    context.after(() => rm(remote, { recursive: true, force: true }));
+    context.after(() => removeFolder(remote));
     await git(remote, ['init', '--bare']);
     // Both incoming checks and pushes use a local remote; origin retains its GitHub identity.
     await git(root, ['config', `url.${remote}.insteadOf`, `${repositoryUrl}.git`]);
@@ -155,7 +156,7 @@ test('Dirty publishing requires a message before building or staging', async (co
 test('A failed push never marks its commit as published', async (context) => {
   const root = await fixture(context);
   const remote = await mkdtemp(path.join(tmpdir(), 'stacki-rejected-push-'));
-  context.after(() => rm(remote, { recursive: true, force: true }));
+  context.after(() => removeFolder(remote));
   await git(remote, ['init', '--bare']);
   await git(root, ['config', `url.${remote}.insteadOf`, `${repositoryUrl}.git`]);
   await git(root, ['config', `url.${root}/missing.git.pushInsteadOf`, `${repositoryUrl}.git`]);
@@ -308,7 +309,7 @@ test('a large file staged for removal is still captured: a snapshot has no size 
   await truncate(ignored, 268_435_457);
   const snapshot = await createPublishSource(root);
   assert.ok(snapshot.ok, snapshot.ok ? '' : snapshot.error.message);
-  await rm(snapshot.value.temporary, { recursive: true, force: true });
+  removeFolder(snapshot.value.temporary);
 });
 
 test('Content-identical writes and ignored files never read as changes to publish', async (context) => {

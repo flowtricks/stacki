@@ -3,7 +3,7 @@
 import { localUploadPath } from '../src/features/storage/cleanupStore';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm, access, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, access, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { mutateAsset } from '../src/features/assets/assetOperations';
@@ -14,6 +14,7 @@ import { parseAssetListing } from '../vendor/stacki/src/features/assets/assetPan
 import { Publisher } from '../src/features/publishing/publish';
 import type { PublishSource } from '../src/features/publishing/publishSource';
 import { ok } from '../vendor/stacki/shared/core/result';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 async function fixture() {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-assets-'));
@@ -53,7 +54,7 @@ test('Stacki listing and real folder, upload, rename, move, delete and recovery'
     await assert.rejects(access(path.join(root, 'src/assets/second.png')));
     assert.deepEqual((await readAssetState(root)).deleted, ['public/photos/first.png', 'public/photos/second.png', 'src/assets/second.png']);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 test('the listing names the installed Astro, which decides the image settings offered', async () => {
@@ -64,7 +65,7 @@ test('the listing names the installed Astro, which decides the image settings of
     await writeFile(path.join(root, 'node_modules/astro/package.json'), JSON.stringify({ name: 'astro', version: '7.3.8' }));
     assert.equal((await assetCatalog(root)).astroVersion, '7.3.8');
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 test('asset operations reject collisions, traversal, root moves and mixed code folders', async () => {
@@ -83,7 +84,7 @@ test('asset operations reject collisions, traversal, root moves and mixed code f
     assert.equal(await readFile(path.join(root, 'src/assets/code.ts'), 'utf8'), 'keep code');
     assert.deepEqual((await readAssetState(root)).deleted, []);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 test('asset deletion is included in the built publication snapshot', async () => {
@@ -115,6 +116,6 @@ test('asset deletion is included in the built publication snapshot', async () =>
     assert.ok(committed?.deleted.includes('public/old.png'));
     assert.ok(committed?.files.some((file) => file.path === 'public/new.png'));
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });

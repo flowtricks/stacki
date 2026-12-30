@@ -8,6 +8,7 @@ import path from 'node:path';
 import { createServer } from 'node:net';
 import { setTimeout } from 'node:timers/promises';
 import { writeStudioConfig } from '../scripts/workspace';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const execute = promisify(execFile);
 const FIXTURE_FOLDERS = ['src/pages', 'src/components', 'src/styles', 'public', '.stacki/studio/state'];
@@ -40,7 +41,7 @@ export async function startStyleFixture(
   try {
     await startServer(root, astro, port);
   } catch (error) {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
     throw error;
   }
   return {
@@ -54,7 +55,7 @@ export async function startStyleFixture(
     },
     async stop() {
       await execute(process.execPath, [astro, 'dev', 'stop'], { cwd: root, timeout: 20000 });
-      await rm(root, { recursive: true, force: true });
+      removeFolder(root);
     },
   };
 }

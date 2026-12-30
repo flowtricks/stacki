@@ -21,6 +21,7 @@ const { applyPageTemplate, planPageTemplate } = require('#dist/electron/content/
 const { envEntries, gitignoreWithEnv, readProjectEnv, withEnvValue, writeProjectSecret } = require('#dist/electron/content/projectEnv.js');
 const { parsePageSource } = require('#dist/electron/documents/pageRequests.js');
 const load = require('../../helpers/rendererModule');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 // safeFetch with test seams and the loopback opt-in, as Desktop has it for a developer's local API.
 const safeFetchHelpers = () => import('../../helpers/safeFetchServer.ts');
@@ -39,7 +40,7 @@ const fields = [
 
 const temporary = (context, name) => {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `stacki-${name}-`)));
-  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   return directory;
 };
 

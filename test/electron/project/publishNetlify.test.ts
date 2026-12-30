@@ -26,6 +26,7 @@ import { parseDiscoveryRequest, parsePublishDiscovery } from '#dist/shared/prope
 import { findMissingPublishField } from '#dist/shared/properties/publishMissing.js';
 import { waitFor, waitForSteady } from '../../helpers/waitFor.js';
 import { FAKE_SECRET, FAKE_SITE, installFakeNetlify, type FakeNetlifyChanges, type FakeNetlifyScenario } from '../../helpers/fakeNetlifyCLI.ts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const request = { id: '00000000-0000-4000-8000-000000000000', provider: 'netlify' as const };
 const hosting = { provider: 'netlify' as const, siteId: FAKE_SITE.id };
@@ -33,7 +34,7 @@ const config: PublishConfig = { ...DEFAULT_PUBLISH_CONFIG, hosting };
 
 function temporary(context: TestContext, prefix: string): string {
   const folder = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), prefix)));
-  context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  context.after(() => removeFolder(folder));
   return folder;
 }
 

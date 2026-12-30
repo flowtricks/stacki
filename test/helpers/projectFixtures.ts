@@ -15,6 +15,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { removeFolder } from './removeFolder.ts';
 
 export type FixtureNode =
   string | Uint8Array | { readonly text: string; readonly mode?: number } | { readonly symlink: string } | { readonly directory: true; readonly mode?: number };
@@ -88,7 +89,7 @@ export function buildProjectAt(root: string, files: FixtureFiles): void {
 /** Deletes a built project, first making every folder and file in it accessible again. */
 export function removeProject(root: string): void {
   restoreAccess(root);
-  fs.rmSync(root, { recursive: true, force: true });
+  removeFolder(root);
 }
 
 // A walk over what exists now, bounded by the tree itself: `visited` holds each real
@@ -125,7 +126,7 @@ export function volumeIsCaseInsensitive(): boolean {
     fs.writeFileSync(path.join(probe, 'Probe'), '');
     return fs.existsSync(path.join(probe, 'probe'));
   } finally {
-    fs.rmSync(probe, { recursive: true, force: true });
+    removeFolder(probe);
   }
 }
 

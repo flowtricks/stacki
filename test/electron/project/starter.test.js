@@ -19,6 +19,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { createStarter, startSiteHistory, STARTERS } = require('#dist/electron/project/starter.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 let checked = 0;
@@ -241,7 +242,7 @@ g('-c', 'user.email=t@t', '-c', 'user.name=T',
   check('a second site is made alongside the first', fs.existsSync(second.projectPath));
   check('with its own name', JSON.parse(fs.readFileSync(path.join(second.projectPath, 'package.json'), 'utf8')).name === 'another-site');
 
-  fs.rmSync(root, { recursive: true, force: true });
+  removeFolder(root);
 
   if (failures.length) {
     console.error(`\nstarter: ${failures.length} failed, ${checked - failures.length} passed\n`);

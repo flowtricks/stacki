@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { removeFolder } from './removeFolder.ts';
 
 const created: string[] = [];
 
@@ -39,6 +40,6 @@ export const ROLES_FIXTURE = `${JSON.stringify(
 
 export function removeProjects(): void {
   for (const root of created.splice(0)) {
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 }

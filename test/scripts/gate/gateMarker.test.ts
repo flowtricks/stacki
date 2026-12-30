@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { commitTreeHash, gateVersion, MARKER_LIMITS, markerVerdict, parseMarker, workingTreeHash, writeMarker } from '#dist/scripts/gate/gateMarker.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 function scratchRepository(): string {
   const root = mkdtempSync(path.join(tmpdir(), 'stacki-gate-marker-'));
@@ -54,7 +55,7 @@ test('the working tree hash equals the commit tree for a clean tree and changes 
     assert.equal(status, '', 'the real index is untouched');
     assert.equal(commitTreeHash(root, 'not-a-sha'), undefined);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -75,7 +76,7 @@ test('a marker is valid only for its tree and this gate version; anything else m
     assert.equal(parseMarker(JSON.stringify({ treeHash: 'short', gateVersion: 'v', finishedAt: 'x' })), undefined);
     assert.match(gateVersion(), /^stacki-gate-marker\/1 node-v\d+\.\d+\.\d+ \w+-\w+$/);
   } finally {
-    rmSync(folder, { recursive: true, force: true });
+    removeFolder(folder);
   }
 });
 
@@ -90,6 +91,6 @@ test('the marker folder keeps only the newest markers', () => {
     assert.ok(readFileSync(path.join(folder, `${newest}.json`), 'utf8').includes(newest));
     assert.throws(() => writeMarker(folder, { treeHash: 'bad', gateVersion: 'v', finishedAt: 'x' }), /^Error: writeMarker: a marker names a tree hash$/);
   } finally {
-    rmSync(folder, { recursive: true, force: true });
+    removeFolder(folder);
   }
 });

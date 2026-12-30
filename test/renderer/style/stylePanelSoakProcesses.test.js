@@ -16,6 +16,7 @@ const path = require('node:path');
 const { after, test } = require('node:test');
 const soak = require('../../helpers/e2e/soakProcesses.js');
 const { repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const WAIT_MS_MAX = 10000;
 // This suite's own folder for fake runs: the reaper is pointed at it, never at the temp folder
@@ -75,7 +76,7 @@ function deadPid() {
 }
 
 after(() => {
-  fs.rmSync(WITHIN, { recursive: true, force: true });
+  removeFolder(WITHIN);
   for (const pid of spawned) {
     try {
       process.kill(pid, 'SIGKILL');
@@ -125,8 +126,8 @@ test('the reaper kills a real soak process whose runner is dead and spares a liv
   assert.deepEqual(await soak.stopRun(liveRun), [], 'stopRun leaves nothing');
   assert.ok(await waitUntil(() => !alive(kept.pid)));
   assert.deepEqual(soak.processesOfRun(liveRun), []);
-  fs.rmSync(orphanRun, { recursive: true, force: true });
-  fs.rmSync(liveRun, { recursive: true, force: true });
+  removeFolder(orphanRun);
+  removeFolder(liveRun);
 });
 
 test('a child carrying the watchdog exits once its runner is gone', REAL_PROCESSES, async () => {
@@ -139,7 +140,7 @@ test('a child carrying the watchdog exits once its runner is gone', REAL_PROCESS
   assert.equal(alive(child.pid), true, 'it keeps running while the runner lives');
   runner.kill('SIGKILL');
   assert.ok(await waitUntil(() => !alive(child.pid)), 'it exits after the runner dies');
-  fs.rmSync(run, { recursive: true, force: true });
+  removeFolder(run);
 });
 
 test('the reaper removes a stale run directory and keeps a live one', REAL_PROCESSES, async () => {
@@ -151,7 +152,7 @@ test('the reaper removes a stale run directory and keeps a live one', REAL_PROCE
   await soak.reapStaleSoakServers({ olderThanMs: 60 * 1000, within: WITHIN });
   assert.equal(fs.existsSync(stale), false, 'the dead run directory is gone');
   assert.equal(fs.existsSync(live), true, 'the live run directory stays');
-  fs.rmSync(live, { recursive: true, force: true });
+  removeFolder(live);
 });
 
 test('the soak runner keeps the app window hidden: it never takes the screen', () => {

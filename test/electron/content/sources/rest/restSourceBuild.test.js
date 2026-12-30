@@ -17,6 +17,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { repoPath } = require('../../../../helpers/sources.js');
+const { removeFolder } = require('../../../../helpers/removeFolder.ts');
 
 process.env['STACKI_SAFE_FETCH_TEST_SEAMS'] = '1';
 const { createTestSafeFetch } = require('#dist/electron/lib/safeFetch/safeFetchTesting.js');
@@ -116,7 +117,7 @@ test.after(async () => {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
   for (const directory of [...projects, scratch]) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 
@@ -298,16 +299,16 @@ async function runOn(modules) {
   assert.match(warm.output, /Keeping the rows from \d{4}-\d{2}-\d{2}T.* \(data\.example\.com:\d+\)/);
 
   // 3. A clean build (no cache) with the products API down: the committed snapshot's rows.
-  fs.rmSync(path.join(projectPath, '.astro-cache'), { recursive: true, force: true });
-  fs.rmSync(path.join(projectPath, '.astro'), { recursive: true, force: true });
+  removeFolder(path.join(projectPath, '.astro-cache'));
+  removeFolder(path.join(projectPath, '.astro'));
   api.open = 'ok';
   const fromCopy = await built(projectPath);
   assert.deepEqual(fromCopy.rows.map((row) => row.id).sort(), ['cup', 'mug']);
   assert.match(fromCopy.output, /Using the copy saved in src\/data\/products\.snapshot\.json/);
 
   // 4. A clean build and no data at all for a source: the build fails, naming the host, never the key.
-  fs.rmSync(path.join(projectPath, '.astro-cache'), { recursive: true, force: true });
-  fs.rmSync(path.join(projectPath, '.astro'), { recursive: true, force: true });
+  removeFolder(path.join(projectPath, '.astro-cache'));
+  removeFolder(path.join(projectPath, '.astro'));
   api.open = 'down';
   const failed = await astro(projectPath, 'build');
   assert.notEqual(failed.status, 0, `Astro ${major}: with no data at all the build fails`);

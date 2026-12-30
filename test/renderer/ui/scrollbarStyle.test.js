@@ -22,6 +22,7 @@ const path = require('node:path');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { classicScrollbarArguments } = require('../../helpers/classicScrollbars.js');
 const { runElectronProbe } = require('../../helpers/electronProbe.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 // The app-wide `::-webkit-scrollbar` size (--scrollbar-size, src/app/styles.css), and the clear edge around its thumb.
 const BAR_PX = 8;
@@ -220,7 +221,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
       assertLayout(JSON.parse(line));
     }
   } finally {
-    fs.rmSync(buildDirectory, { recursive: true, force: true });
+    removeFolder(buildDirectory);
   }
   report();
   console.log('scrollbar style: ok');

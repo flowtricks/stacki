@@ -17,6 +17,7 @@ import { plainTextPort } from '#dist/electron/project/changeSteps/textFiles.js';
 import { ConfigOptionsService } from '#dist/electron/project/configOptions/configOptionsService.js';
 import { parseConfigChangeRequest } from '#dist/shared/properties/configOptions/configOptionsContract.js';
 import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -44,7 +45,7 @@ function build(project: string): void {
 
 function site(context: { readonly after: (fn: () => void) => void }): string {
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-config-build-')));
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const project = path.join(parent, 'site');
   for (const [file, text] of Object.entries(SITE)) {
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
@@ -100,7 +101,7 @@ test('options written by the Config screen pass Astro’s schema and build as as
   assert.match(older, /\.card \.title\s*\{/, 'nesting is flattened for Chrome 100');
 
   change(service, project, [{ id: 'vite.build.cssTarget', value: 'esnext' }]);
-  fs.rmSync(output, { recursive: true, force: true });
+  removeFolder(output);
   build(project);
   const modern = builtCss(output);
   assert.doesNotMatch(modern, /\.card \.title\s*\{/, 'esnext keeps nesting');

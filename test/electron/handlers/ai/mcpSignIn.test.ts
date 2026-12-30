@@ -26,6 +26,7 @@ import { signInServers } from '#dist/electron/handlers/ai/aiHandlers.js';
 import { checkDesignFence, lowerDesignFence, raiseDesignFence } from '#dist/electron/lib/designMode/designFence.js';
 import { parseMcpAuthPush, parseMcpAuthReply, parseMcpAuthRequest, type McpAuthEntry, type McpAuthNotice } from '#dist/shared/properties/mcp.js';
 import { waitFor } from '../../../helpers/waitFor.js';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const posix = { skip: process.platform === 'win32' ? 'the fake CLI is a script run by its #! line' : false };
 
@@ -111,7 +112,7 @@ type Told = { readonly entry: McpAuthEntry; readonly notice: McpAuthNotice | und
 
 function world(context: { after: (run: () => void) => void }) {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-mcp-sign-in-')));
-  context.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  context.after(() => removeFolder(home));
   const project = path.join(home, 'project');
   const config = path.join(home, 'config');
   fs.mkdirSync(project);
@@ -351,7 +352,7 @@ test('the readers and boundaries: statuses, pages, help, failures and what the w
 
 test('Design mode refuses the sign-in channel', (context) => {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-mcp-fence-')));
-  context.after(() => fs.rmSync(base, { recursive: true, force: true }));
+  context.after(() => removeFolder(base));
   for (const folder of ['sandbox', 'real', 'appdata']) {
     fs.mkdirSync(path.join(base, folder));
   }

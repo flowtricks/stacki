@@ -6,7 +6,7 @@ import test from 'node:test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRooms } from '../src/features/collaboration/rooms';
@@ -19,6 +19,7 @@ import { metadataFiles } from '../src/features/settings/projectMetadata';
 import { METADATA_FILES, metadataKind, parseMetadataResult, type MetadataKind } from '../vendor/stacki/shared/properties/projectMetadata';
 import { DEFAULT_PUBLISH_CONFIG, parsePublishSource } from '../vendor/stacki/shared/properties/publishConfig';
 import { errorMessage } from '../vendor/stacki/shared/core/errorText';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const firstSettings = {
   components: {
@@ -212,7 +213,7 @@ async function fixture() {
       server.close();
       server.closeAllConnections();
       rooms.sockets.close();
-      await rm(root, { recursive: true, force: true });
+      removeFolder(root);
     },
   };
 }

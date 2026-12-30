@@ -2,17 +2,18 @@
 // Method: temporary real Git repositories plus recorded CLI replies; no remote writes occur.
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
-import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import tools, { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { connectPublishingRepository, publishingRepositories, repositoryState } from '#dist/electron/project/publishRepositories.js';
 import { discoverPublishing } from '#dist/electron/project/publishDiscovery.js';
 import discovery from '#dist/electron/project/publishDiscoveryCommand.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 setToolPathHome(homedir());
 async function fixture(context: TestContext) {
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-repository-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   await git(root, ['init', '--initial-branch=main']);
   await git(root, ['remote', 'add', 'origin', 'git@github.com:work/existing.git']);
   await writeFile(path.join(root, 'page.astro'), '<h1>Unpublished</h1>');

@@ -20,6 +20,7 @@ import { parseRestSnapshot } from '#dist/shared/properties/cmsSources/rest/restS
 import { DescribedError } from '#dist/shared/properties/describedError.js';
 import { isMentionableFile } from '#dist/electron/handlers/ai/mentionIndex.js';
 import { FIXTURE_KEY, fakeGit, makeProject, projectTexts, REAL_ASTRO, services, startApi } from '../../../../helpers/restSourceFixture.ts';
+import { removeFolder } from '../../../../helpers/removeFolder.ts';
 
 const realOnly = REAL_ASTRO ? {} : { skip: 'studio/node_modules has no astro and rolldown (run npm --prefix studio ci)' };
 const projects: string[] = [];
@@ -40,7 +41,7 @@ test.after(async () => {
   // live process works in (EBUSY).
   assert.equal(await stopAllServicesSettled(), 'exited', 'every content config runner exited');
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
   assert.equal(
     logged.some((line) => line.includes(FIXTURE_KEY)),

@@ -17,6 +17,7 @@ import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import { fontTagCode } from '#dist/electron/project/fonts/fontHead.js';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
 import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 const INTER = path.resolve('studio/test/fixtures/site/src/assets/fonts/inter-regular.woff2');
@@ -45,7 +46,7 @@ test('FontFamilyNotFound is found, repaired by an upload, and the repaired site 
     return;
   }
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fonts-build-')));
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const project = path.join(parent, 'site');
   for (const [file, text] of Object.entries(SITE)) {
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });
@@ -113,7 +114,7 @@ test('an online entry Stacki writes passes Astro’s own font schema', async (co
     return;
   }
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fonts-schema-')));
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const project = path.join(parent, 'site');
   for (const [file, text] of Object.entries(SITE)) {
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });

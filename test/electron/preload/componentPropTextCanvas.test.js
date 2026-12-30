@@ -23,6 +23,7 @@ const { JSDOM } = require('jsdom');
 const loadRenderer = require('../../helpers/rendererModule');
 const { repoPath } = require('../../helpers/sources.js');
 const { parsePage } = require('#dist/electron/parse/astroParser.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 const { stampComment } = loadRenderer('shared/page/previewToken.ts');
 const { canvasPropEdits } = loadRenderer('src/app/model/canvasPropText.ts');
 const { createTreeIndex } = loadRenderer('src/editor/editorTree.ts');
@@ -471,7 +472,7 @@ const COMPONENTS = [
     }
   }
   harness.dispose();
-  fs.rmSync(root, { recursive: true, force: true });
+  removeFolder(root);
   if (failures.length) {
     console.error(`component-prop-text-canvas: ${failures.length}/${checked} failed\n${failures.join('\n')}`);
     process.exit(1);

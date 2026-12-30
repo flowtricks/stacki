@@ -18,6 +18,7 @@ const state = require('#dist/electron/git/gitState.js');
 const { switchBranch, mergeBranch, deleteBranch } = require('#dist/electron/git/gitBranches.js');
 const { explainGitFailure } = require('#dist/electron/git/gitFailure.js');
 const { parkBranch, unparkBranch, currentBranch } = require('#dist/electron/git/gitParking.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 setToolPathHome(os.homedir());
 const execute = promisify(execFile);
@@ -25,7 +26,7 @@ const plain = async (cwd, args) => (await execute('git', args, { cwd, maxBuffer:
 
 async function repository(context, { commits = true, identity = true } = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-setup-'));
-  context.after(() => fs.rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   await plain(directory, ['init', '--initial-branch=main']);
   if (identity) {
     await plain(directory, ['config', 'user.name', 'Test']);

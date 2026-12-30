@@ -15,6 +15,7 @@ const { execFile, execFileSync } = require('node:child_process');
 const { promisify } = require('node:util');
 const { committedEntry, readCommittedText } = require('#dist/electron/git/gitCommittedText.js');
 const { parseFileCommittedText, FILE_EXPLORER_LIMITS } = require('#dist/shared/ipc/fileExplorer.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const execFileAsync = promisify(execFile);
 const environment = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
@@ -23,7 +24,7 @@ const run = (cwd, ...args) => execFileSync('git', args, { cwd, env: environment,
 
 function temporary(context) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-committed-'));
-  context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  context.after(() => removeFolder(folder));
   return folder;
 }
 function write(root, file, text) {

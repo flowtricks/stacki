@@ -10,6 +10,7 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { readCommitDiff } = require('#dist/electron/git/gitCommitDiff.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 const execute = promisify(execFile);
 const git = (cwd, args) => execute('git', args, { cwd, maxBuffer: 2_000_000 });
 
@@ -70,7 +71,7 @@ test('read-only patches cover file lifecycle and first-parent merges', async () 
     assert.equal(await run('status', '--porcelain'), status);
     assert.equal(await fs.readFile(path.join(directory, 'unsaved.txt'), 'utf8'), 'untouched');
   } finally {
-    await fs.rm(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

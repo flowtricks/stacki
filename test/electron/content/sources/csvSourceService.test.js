@@ -17,6 +17,7 @@ const { CSV_LOADER_SOURCE } = require('#dist/shared/properties/dataSources/csv/c
 const { parseSourcePlan, parseSourceStart, parseTablePreview, parseSourceStep } = require('#dist/shared/properties/cmsSources/csvSourceContract.js');
 const { DescribedError } = require('#dist/shared/properties/describedError.js');
 const { repoPath } = require('../../../helpers/sources.js');
+const { removeFolder } = require('../../../helpers/removeFolder.ts');
 
 const STUDIO_MODULES = repoPath('studio/node_modules');
 const REAL = ['astro', 'rolldown'].every((name) => fs.existsSync(path.join(STUDIO_MODULES, name, 'package.json')));
@@ -39,7 +40,7 @@ const projects = [];
 test.after(() => {
   stopAllServices();
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

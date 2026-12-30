@@ -11,6 +11,7 @@ const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
 const { waitFor } = require('../../helpers/waitFor.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 async function fixture(context, failures, said = 'Temporary startup failure') {
@@ -43,7 +44,7 @@ async function fixture(context, failures, said = 'Temporary startup failure') {
       child?.kill('SIGKILL');
       throw error;
     }
-    await fs.rm(directory, { recursive: true, force: true });
+    removeFolder(directory);
   });
   return { directory, events, servers };
 }

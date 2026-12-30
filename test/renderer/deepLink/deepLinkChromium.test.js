@@ -17,6 +17,7 @@ const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 const { hostsIn } = require('../../helpers/urlHosts.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const ID_ONE = '1'.repeat(32);
 const ID_TWO = '2'.repeat(32);
@@ -260,7 +261,7 @@ function check(report) {
   }
   const directory = repoPath('node_modules/.stacki-test/deep-link-chromium');
   const shots = process.env.STACKI_DEEP_LINK_SHOTS || path.join(directory, 'shots');
-  fs.rmSync(directory, { recursive: true, force: true });
+  removeFolder(directory);
   fs.mkdirSync(directory, { recursive: true });
   buildSync({
     stdin: { contents: HARNESS, resolveDir: repoPath('.'), loader: 'tsx', sourcefile: 'harness.tsx' },
@@ -285,7 +286,7 @@ function check(report) {
     env: environment,
     maxBuffer: 64 * 1024 * 1024,
   });
-  fs.rmSync(userData, { recursive: true, force: true });
+  removeFolder(userData);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   const failures = [];
   if (line === undefined) {

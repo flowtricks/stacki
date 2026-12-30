@@ -19,6 +19,7 @@ const { parseContentConfig } = require('#dist/electron/app/mainValidation.js');
 const { astroRemoteService } = require('#dist/electron/content/astroRemoteService.js');
 const { parseSourcePlan, parseSourceStep } = require('#dist/shared/properties/cmsSources/csvSourceContract.js');
 const { repoPath } = require('../../../helpers/sources.js');
+const { removeFolder } = require('../../../helpers/removeFolder.ts');
 
 const STUDIO_MODULES = repoPath('studio/node_modules');
 const REAL = ['astro', 'rolldown'].every((name) => fs.existsSync(path.join(STUDIO_MODULES, name, 'package.json')));
@@ -80,7 +81,7 @@ const projects = [];
 test.after(() => {
   stopAllServices();
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

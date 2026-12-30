@@ -5,13 +5,14 @@
 // planner is pure and is also fed hand-made trees, including the boundary where both sides wrote the same content.
 import { test, type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createGitWorkspaceFixture } from './gitWorkspaceFixture';
 import { createRooms } from '../src/features/collaboration/rooms';
 import { followGitHub, gitHubAhead, planFollow, type FollowEntry } from '../src/features/history/gitWorkspaceActions';
 import { readGitWorkspace } from '../src/features/history/gitWorkspaceStorage';
 import { gitWorkspaceBranch } from '../src/features/history/gitWorkspaceContract';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 async function fixture(context: TestContext) {
   const setup = await createGitWorkspaceFixture();
@@ -19,7 +20,7 @@ async function fixture(context: TestContext) {
   context.after(async () => {
     await rooms.resetWorkspace();
     rooms.sockets.close();
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   });
   const push = async (file: string, content: string) => {
     await writeFile(path.join(setup.remote, file), content);

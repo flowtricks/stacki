@@ -24,6 +24,7 @@ const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 const { jsLiteral } = require('../../helpers/codeLiteral.js');
 const { parsePropSchema } = require('#dist/electron/parse/astroParser.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const FIXTURE = repoPath('test/fixtures/mixedList');
 // Rows of one list that differ by more than this are not one height.
@@ -213,7 +214,7 @@ function check(output) {
     return;
   }
   const directory = repoPath('node_modules/.stacki-test/mixed-list-chromium');
-  fs.rmSync(directory, { recursive: true, force: true });
+  removeFolder(directory);
   fs.mkdirSync(directory, { recursive: true });
   buildSync({
     stdin: { contents: HARNESS, resolveDir: repoPath('.'), loader: 'tsx', sourcefile: 'harness.tsx' },
@@ -254,7 +255,7 @@ function check(output) {
     env: environment,
     maxBuffer: 64 * 1024 * 1024,
   });
-  fs.rmSync(profile, { recursive: true, force: true });
+  removeFolder(profile);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   const failures = [];
   if (line === undefined) {

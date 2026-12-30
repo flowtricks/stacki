@@ -17,6 +17,7 @@ const { repoPath, sourceSpecifier } = require('../../helpers/sources');
 const { waitFor } = require('../../helpers/waitFor');
 const { pullBranch, readIncomingCommits } = require('#dist/electron/git/gitPull.js');
 const { resolveMerge } = require('#dist/electron/git/gitBranches.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const execute = promisify(execFile);
 // Every git run still going, the test's own and the ones the real main-process code makes through `git`. A run whose
@@ -58,7 +59,7 @@ async function repositories(context) {
       }
     } finally {
       await gitRunsSettled();
-      fs.rmSync(root, { recursive: true, force: true });
+      removeFolder(root);
     }
   });
   const remote = path.join(root, 'remote.git');

@@ -24,6 +24,7 @@ const os = require('os');
 const path = require('path');
 const { execFile } = require('child_process');
 const history = require('#dist/electron/git/gitHistory.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 let checked = 0;
@@ -408,7 +409,7 @@ const commit = async (directory, subject) => {
   }
 
   for (const directory of cleanup) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 
   if (failures.length) {

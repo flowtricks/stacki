@@ -11,7 +11,7 @@
 // the gate's static phase.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -27,6 +27,7 @@ import {
 } from '#dist/scripts/gate/testTimingScan.js';
 import type { TestTimingFinding } from '#dist/scripts/gate/testTimingScan.js';
 import { repositoryRoot } from '#dist/scripts/lib/repoRoot.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const rules = (text: string): readonly string[] => scanTestTiming(text).map((finding) => finding.rule);
 
@@ -128,7 +129,7 @@ const gitIn = (folder: string, argumentsList: readonly string[], date?: string):
 
 test('expiry is judged on the day HEAD was committed: a commit keeps its verdict, a later commit does not', (context) => {
   const folder = mkdtempSync(join(tmpdir(), 'stacki-timing-'));
-  context.after(() => rmSync(folder, { recursive: true, force: true }));
+  context.after(() => removeFolder(folder));
   const root = join(folder, 'repository');
   const allowlist = join(root, TEST_TIMING_ALLOWLIST);
   mkdirSync(dirname(allowlist), { recursive: true });

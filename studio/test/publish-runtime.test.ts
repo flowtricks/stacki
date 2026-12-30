@@ -2,11 +2,12 @@
 // Method: load the publisher through Vite, close the runner, then capture real Git objects.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createServer } from 'vite';
 import { record } from '../src/shared/validation';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 test('publishing still captures after Vite closes its configuration module runner', async () => {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-publish-runtime-'));
@@ -54,7 +55,7 @@ test('publishing still captures after Vite closes its configuration module runne
     assert.equal(record(result)['kind'], 'committed', JSON.stringify(result));
   } finally {
     await server.close();
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 

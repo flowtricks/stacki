@@ -15,13 +15,14 @@ import commands from '#dist/electron/project/publishCommands.js';
 import github from '#dist/electron/project/publishGitHub.js';
 import { DEFAULT_PUBLISH_CONFIG } from '#dist/shared/properties/publishConfig.js';
 import { PUBLISH_TEMPORARY_SEAMS } from '#dist/electron/project/publishTemporary.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 setToolPathHome(homedir());
 const repositoryURL = 'https://github.com/example/fixture.git';
 
 async function fixture(context: TestContext) {
   const directory = await mkdtemp(path.join(tmpdir(), 'stacki-git-only-'));
-  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   const root = path.join(directory, 'site');
   const remote = path.join(directory, 'remote.git');
   await mkdir(root);
@@ -96,7 +97,7 @@ test('large listings and assets can push and report current', async (context) =>
   // Past the old 10,000-file and 256 MiB bounds, the site is still captured.
   const snapshot = await createPublishSource(root);
   assert.ok(snapshot.ok, snapshot.ok ? '' : snapshot.error.message);
-  await rm(snapshot.value.temporary, { recursive: true, force: true });
+  removeFolder(snapshot.value.temporary);
   const publisher = new DesktopPublisher();
   publisher.start(root, 'all', 'Publish photo library');
   assert.deepEqual(await waitForPublish(publisher, root), {
@@ -109,7 +110,7 @@ test('large listings and assets can push and report current', async (context) =>
   await removeLargeFixtureFiles(root);
   const smaller = await createPublishSnapshot(root);
   assert.ok(smaller.ok, smaller.ok ? '' : smaller.error.message);
-  context.after(() => rm(smaller.value.temporary, { recursive: true, force: true }));
+  context.after(() => removeFolder(smaller.value.temporary));
 });
 
 async function removeLargeFixtureFiles(root: string): Promise<void> {
@@ -132,7 +133,7 @@ test('capture contains only an index and preserves real staging', async (context
   const staged = (await git(root, ['write-tree'])).stdout;
   const source = await createPublishSource(root);
   assert.ok(source.ok);
-  context.after(() => rm(source.value.temporary, { recursive: true, force: true }));
+  context.after(() => removeFolder(source.value.temporary));
   assert.deepEqual(await readdir(source.value.temporary), ['index']);
   assert.equal((await git(root, ['write-tree'])).stdout, staged);
   assert.notEqual(`${source.value.tree}\n`, staged);
@@ -143,7 +144,7 @@ for (const change of ['file', 'branch', 'head'] as const) {
     const { root } = await fixture(context);
     const source = await createPublishSource(root);
     assert.ok(source.ok);
-    context.after(() => rm(source.value.temporary, { recursive: true, force: true }));
+    context.after(() => removeFolder(source.value.temporary));
     if (change === 'file') {
       await writeFile(path.join(root, 'page.txt'), 'Changed after capture');
     } else if (change === 'branch') {
@@ -312,7 +313,7 @@ for (const outcome of ['never clears', 'clears after retries'] as const) {
     if (outcome === 'never clears') {
       assert.equal(logs.length, 1);
       assert.match(logs[0] ?? '', /EBUSY/);
-      context.after(() => rm(directory, { recursive: true, force: true }));
+      context.after(() => removeFolder(directory));
     } else {
       assert.equal(removals.length, 3);
       assert.deepEqual(logs, []);

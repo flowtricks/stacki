@@ -23,6 +23,7 @@ const { execFile } = require('child_process');
 const { mergeBranch, deleteBranch, switchBranch, resolveMerge } = require('#dist/electron/git/gitBranches.js');
 const { parkBranch, unparkBranch } = require('#dist/electron/git/gitParking.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 const parking = (projectPath) => ({
@@ -705,7 +706,7 @@ const caught = async (callback) => {
   }
 
   for (const directory of cleanup) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 
   if (failures.length) {

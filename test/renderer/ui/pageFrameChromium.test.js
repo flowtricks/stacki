@@ -25,6 +25,7 @@ const { spawn } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 const { classicScrollbarArguments } = require('../../helpers/classicScrollbars.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const WIDTH_PX = 400;
 const NARROW_PX = 320;
@@ -247,7 +248,7 @@ function checkResults({ results, nested }) {
     const checked = checkResults(JSON.parse(line.slice('RESULT '.length)));
     console.log(`page-frame-chromium: ${checked} pages kept their frame's whole width, their own scroll areas kept their bars`);
   } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 })().catch((error) => {
   console.error(error);

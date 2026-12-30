@@ -15,6 +15,7 @@ const { claimOwnedProcess, ownsProcess, signalOwnedProcess, stopOwnedProcess, OW
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { waitFor } = require('../../helpers/waitFor.js');
 const { jsLiteral } = require('../../helpers/codeLiteral.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const posix = process.platform !== 'win32';
 
@@ -44,7 +45,7 @@ function start(context, { ignoreTerm = false, child = false } = {}) {
         process.kill(processId, 'SIGKILL');
       }
     }
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   });
   return { proc, directory };
 }

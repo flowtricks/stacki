@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { stopAllServicesSettled } from '#dist/electron/content/contentConfig.js';
 import { createTestSafeFetch, TEST_SEAMS_VARIABLE } from '#dist/electron/lib/safeFetch/safeFetchTesting.js';
 import { longTemporaryFolder } from './longTemporaryFolder.ts';
+import { removeFolder } from './removeFolder.ts';
 
 process.env[TEST_SEAMS_VARIABLE] = '1';
 
@@ -159,7 +160,7 @@ export function scratchFolder(context: { after: (run: () => Promise<void>) => vo
     if (settled !== 'exited') {
       throw new Error(`scratchFolder: the content config runners did not exit before ${folder} was removed`);
     }
-    fs.rmSync(folder, { recursive: true, force: true });
+    removeFolder(folder);
   });
   return folder;
 }

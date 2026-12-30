@@ -12,6 +12,7 @@ const { switchBranch } = require('#dist/electron/git/gitBranches.js');
 const { parkBranch, unparkBranch } = require('#dist/electron/git/gitParking.js');
 const { ensureExcluded } = require('#dist/electron/lib/projectExclusions.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 const execute = promisify(execFile);
 const git = (cwd, args) => execute('git', args, { cwd, timeout: 10000, maxBuffer: 1024 * 1024 });
@@ -23,7 +24,7 @@ const parking = (projectPath) => ({
 
 async function fixture(context) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-branch-drafts-'));
-  context.after(() => fs.rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   await git(directory, ['init', '--initial-branch=main']);
   await git(directory, ['config', 'user.name', 'Test']);
   await git(directory, ['config', 'user.email', 'test@example.com']);

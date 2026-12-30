@@ -19,6 +19,7 @@ import { RedirectsService } from '#dist/electron/project/redirects/redirectsServ
 import { ConfigOptionsService } from '#dist/electron/project/configOptions/configOptionsService.js';
 import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -40,14 +41,14 @@ const SITE: Readonly<Record<string, string>> = {
 function build(project: string): void {
   const environment: NodeJS.ProcessEnv = { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' };
   delete environment['ELECTRON_RUN_AS_NODE'];
-  fs.rmSync(path.join(project, 'dist'), { recursive: true, force: true });
+  removeFolder(path.join(project, 'dist'));
   const run = spawnSync(process.execPath, [ASTRO_BIN, 'build'], { cwd: project, encoding: 'utf8', timeout: BUILD_TIMEOUT_MS, env: environment });
   assert.equal(run.status, 0, `${run.stdout}\n${run.stderr}`);
 }
 
 function site(context: { readonly after: (fn: () => void) => void }, extra: Readonly<Record<string, string>> = {}): string {
   const parent = longTemporaryFolder('stacki-site-build-');
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const project = path.join(parent, 'site');
   for (const [file, text] of Object.entries({ ...SITE, ...extra })) {
     fs.mkdirSync(path.dirname(path.join(project, file)), { recursive: true });

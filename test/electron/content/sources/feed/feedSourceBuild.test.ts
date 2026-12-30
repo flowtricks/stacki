@@ -21,6 +21,7 @@ import { forgetFeedReads } from '#dist/electron/content/sources/feed/feedSourceS
 import { parseSourcePlan } from '#dist/shared/properties/cmsSources/csvSourceContract.js';
 import { parseRemoteDocumentList } from '#dist/shared/properties/cmsRemote.js';
 import { CERTIFICATES, PUBLIC_IPV4, startTestServer, testFetch } from '../../../../helpers/safeFetchServer.ts';
+import { removeFolder } from '../../../../helpers/removeFolder.ts';
 
 const ROOT = process.cwd();
 const STUDIO_MODULES = path.join(ROOT, 'studio/node_modules');
@@ -79,7 +80,7 @@ const projects: string[] = [];
 test.after(() => {
   stopAllServices();
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 
@@ -116,7 +117,7 @@ async function build(projectPath: string) {
   const manifest: unknown = JSON.parse(fs.readFileSync(path.join(projectPath, 'node_modules/astro/package.json'), 'utf8'));
   const binField: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'bin') : undefined;
   const bin = typeof binField === 'string' ? binField : String(typeof binField === 'object' && binField !== null ? Reflect.get(binField, 'astro') : '');
-  fs.rmSync(path.join(projectPath, 'dist'), { recursive: true, force: true });
+  removeFolder(path.join(projectPath, 'dist'));
   const child = spawn(process.execPath, [path.join(projectPath, 'node_modules/astro', bin), 'build'], {
     cwd: projectPath,
     env: {
@@ -231,8 +232,8 @@ async function runOn(context: { after: (run: () => void | Promise<void>) => void
   assert.match(warm.output, /Keeping the posts from the last build/);
 
   // 4. Down and no cache (a clean CI build): the committed snapshot stands in.
-  fs.rmSync(path.join(projectPath, '.astro-cache'), { recursive: true, force: true });
-  fs.rmSync(path.join(projectPath, '.astro'), { recursive: true, force: true });
+  removeFolder(path.join(projectPath, '.astro-cache'));
+  removeFolder(path.join(projectPath, '.astro'));
   const cold = await build(projectPath);
   assert.ok(cold.ok, cold.output);
   assert.deepEqual(cold.rows.map((row) => row.id).sort(), ['bad-link', 'cafe-opening', 'second']);
@@ -240,8 +241,8 @@ async function runOn(context: { after: (run: () => void | Promise<void>) => void
 
   // 5. Down, no cache, no snapshot: the build fails, naming the host only.
   fs.rmSync(path.join(projectPath, 'src/data/news.snapshot.json'));
-  fs.rmSync(path.join(projectPath, '.astro-cache'), { recursive: true, force: true });
-  fs.rmSync(path.join(projectPath, '.astro'), { recursive: true, force: true });
+  removeFolder(path.join(projectPath, '.astro-cache'));
+  removeFolder(path.join(projectPath, '.astro'));
   const failed = await build(projectPath);
   assert.equal(failed.ok, false, `Astro ${String(major)}: a feed with nothing to fall back on fails the build`);
   assert.match(failed.output, /Could not update the feed at news\.example\.com:\d+: it answered 503\./);

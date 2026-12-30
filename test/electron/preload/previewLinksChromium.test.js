@@ -23,6 +23,7 @@ const path = require('node:path');
 const { build } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
 const { runElectronProbe } = require('../../helpers/electronProbe.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const FRAME_OFFSET_PX = 10;
 const IMAGE = '/assets/image.svg';
@@ -365,7 +366,7 @@ before(async () => {
     assert.ok(line !== undefined, `the probe reported\n${run.stderr ?? ''}${run.stdout ?? ''}`);
     output = JSON.parse(line);
   } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

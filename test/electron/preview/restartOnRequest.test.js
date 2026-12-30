@@ -14,6 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 function fixture(context) {
@@ -46,7 +47,7 @@ function fixture(context) {
     for (const blocker of blockers) {
       blocker.close();
     }
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   });
   return { directory, events, servers, blockers };
 }

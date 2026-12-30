@@ -31,6 +31,7 @@ const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const esbuild = require('esbuild');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 const check = (what, condition, detail) => {
@@ -84,7 +85,7 @@ async function states() {
   const traces = Object.fromEntries(
     CONFIG_OPTIONS.map((option) => [option.path.join('.'), traceSetting(traceFiles, { path: option.path })]).filter(([, trace]) => trace.ok),
   );
-  fs.rmSync(root, { recursive: true, force: true });
+  removeFolder(root);
   check('the project describes', config.ok && plan.ok, JSON.stringify([config, plan].map((each) => (each.ok ? 'ok' : each.error.code))));
   return {
     panels: [
@@ -545,7 +546,7 @@ app.whenReady().then(async () => { try {
     timeout: 120_000,
     env: environment,
   });
-  fs.rmSync(userData, { recursive: true, force: true });
+  removeFolder(userData);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   if (!line) {
     check('the browser probe ran', false, (run.stderr || run.stdout || '').slice(0, 2000));

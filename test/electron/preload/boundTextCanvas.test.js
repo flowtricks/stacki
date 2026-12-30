@@ -19,6 +19,7 @@ const { spawn } = require('child_process');
 const loadRenderer = require('../../helpers/rendererModule');
 const { repoPath } = require('../../helpers/sources.js');
 const { parsePage } = require('#dist/electron/parse/astroParser.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 const { stampComment } = loadRenderer('shared/page/previewToken.ts');
 const { canvasBoundEdits } = loadRenderer('src/app/model/canvasBoundText.ts');
 
@@ -297,7 +298,7 @@ const escapeHTML = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;
       check('the page and the component are untouched', fs.readFileSync(path.join(root, PAGE), 'utf8') === source);
     }
   }
-  fs.rmSync(root, { recursive: true, force: true });
+  removeFolder(root);
   if (failures.length) {
     console.error(`bound-text-canvas: ${failures.length}/${checked} failed\n${failures.join('\n')}`);
     process.exit(1);

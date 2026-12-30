@@ -38,6 +38,7 @@ import {
   sweepSandboxes,
 } from '#dist/electron/handlers/designMode/designSandbox.js';
 import waits from '../../../helpers/waitFor.js';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const WAIT = { polls: 600, pollMs: 100 } as const;
 
@@ -400,7 +401,7 @@ test('a copy that will not go loses its secrets, holds no other back, and goes a
   }
   await sweepSandboxes(appData);
   await until('the copy to go', () => !fs.existsSync(stuck.root));
-  fs.rmSync(path.dirname(appData), { recursive: true, force: true });
+  removeFolder(path.dirname(appData));
 });
 
 test('a copy something still runs from is kept without its secrets; one whose processes could not be read is deleted', async () => {
@@ -419,5 +420,5 @@ test('a copy something still runs from is kept without its secrets; one whose pr
   const quitting = makeCopy(appData);
   removeSandboxAtQuit(quitting.root);
   await until('the copy to go at quit', () => !fs.existsSync(quitting.root));
-  fs.rmSync(path.dirname(appData), { recursive: true, force: true });
+  removeFolder(path.dirname(appData));
 });

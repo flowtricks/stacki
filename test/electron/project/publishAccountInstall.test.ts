@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import childProcess, { spawn, type ChildProcessWithoutNullStreams, type SpawnOptionsWithoutStdio } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { PublishingAccount, type ToolInstall } from '#dist/electron/project/publishAccount.js';
@@ -18,6 +18,7 @@ import { setAppToolsDirectory } from '#dist/electron/project/publishToolInstall.
 import { setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { ACCOUNT_INSTALL_TIMEOUT_MS } from '#dist/shared/ipc/publishAccount.js';
 import { ok, err } from '#dist/shared/core/result.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const id = '00000000-0000-4000-8000-000000000000';
 const other = '11111111-1111-4111-8111-111111111111';
@@ -178,7 +179,7 @@ test('missing Node (no npm) asks for Node.js and discards the staging folder', (
 
 test('a missing npm found after launch reports Node.js too', async (context) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'stacki-missing-npm-'));
-  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   const child = spawn(path.join(directory, 'missing-npm'), [], { stdio: 'pipe', shell: false });
   const events: string[] = [];
   const account = new PublishingAccount(
@@ -253,7 +254,7 @@ test('installation discards and bounds output', async (context) => {
 
 test('Wrangler detection supports project and workspace dependencies', async (context) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'stacki-account-install-'));
-  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   assert.equal(projectHasWrangler(directory), false);
   const dependency = path.join(directory, 'node_modules/wrangler');
   await mkdir(dependency, { recursive: true });
@@ -264,13 +265,13 @@ test('Wrangler detection supports project and workspace dependencies', async (co
 
 test('Wrangler removed while Stacki runs is detected as missing again', async (context) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'stacki-account-removed-'));
-  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   const dependency = path.join(directory, 'node_modules/wrangler');
   await mkdir(dependency, { recursive: true });
   await writeFile(path.join(dependency, 'package.json'), '{"name":"wrangler"}');
   assert.equal(projectHasWrangler(directory), true);
   // Node's resolution cache still returns this path after removal, as after `pnpm remove`.
-  await rm(dependency, { recursive: true, force: true });
+  removeFolder(dependency);
   assert.equal(projectHasWrangler(directory), false);
 });
 
@@ -279,8 +280,8 @@ test('default launch runs npm in a staging folder under the app tools, never in 
   const tools = await mkdtemp(path.join(tmpdir(), 'stacki-account-tools-'));
   context.after(async () => {
     setAppToolsDirectory(undefined);
-    await rm(directory, { recursive: true, force: true });
-    await rm(tools, { recursive: true, force: true });
+    removeFolder(directory);
+    removeFolder(tools);
   });
   await writeFile(path.join(directory, 'package.json'), '{"packageManager":"pnpm@9.0.0"}');
   setToolPathHome(homedir());

@@ -3,16 +3,17 @@
 // Method: run real npm subprocesses in temporary projects; no provider or network is contacted.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runPublishCommand, runPublishScripts, deployHosting } from '#dist/electron/project/publishCommands.js';
 import { DEFAULT_PUBLISH_CONFIG } from '#dist/shared/properties/publishConfig.js';
 import { STUDIO_TELEMETRY_DISABLED } from '#dist/shared/properties/studioTelemetry.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 test('hooks preserve order and stop on failure', async (context) => {
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-publish-hooks-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   await writeFile(
     path.join(root, 'package.json'),
     JSON.stringify({
@@ -38,7 +39,7 @@ test("a Desktop publish adds none of Studio's telemetry opt-outs", { skip: proce
         process.env[name] = value;
       }
     }
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   for (const name of names) {
     delete process.env[name];

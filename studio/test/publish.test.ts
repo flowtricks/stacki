@@ -12,6 +12,7 @@ import { publishGit } from '../src/features/publishing/publishGit';
 import { published } from '../src/features/publishing/publishFailure';
 import { ok, err } from '../vendor/stacki/shared/core/result';
 import { createRooms } from '../src/features/collaboration/rooms';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 async function fixture(hosting = false) {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-publish-'));
@@ -71,14 +72,14 @@ test('publishing captures accepted edits before their scheduled disk projection'
   } finally {
     await room.durable.flush();
     room.document.destroy();
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
 test('GitHub and None skip builds, dependencies and hooks', async (context) => {
   for (const target of ['github', 'all'] as const) {
     const root = await fixture();
-    context.after(() => rm(root, { recursive: true, force: true }));
+    context.after(() => removeFolder(root));
     await rm(path.join(root, 'node_modules'), { recursive: true });
     await writeFile(
       path.join(root, '.stacki/publish.json'),
@@ -110,7 +111,7 @@ test('GitHub and None skip builds, dependencies and hooks', async (context) => {
 
 test('failed hosting builds never commit and snapshots preserve captured bytes', async (context) => {
   const root = await fixture(true);
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   let snapshotPath = '';
   const publisher = new Publisher(
     root,
@@ -136,7 +137,7 @@ test('failed hosting builds never commit and snapshots preserve captured bytes',
 test('a definite pre-push race captures the refreshed draft, but ambiguous failures never retry', async (context) => {
   for (const race of [true, false]) {
     const root = await fixture();
-    context.after(() => rm(root, { recursive: true, force: true }));
+    context.after(() => removeFolder(root));
     let attempts = 0;
     let refreshes = 0;
     const publisher = new Publisher(
@@ -167,7 +168,7 @@ test('a definite pre-push race captures the refreshed draft, but ambiguous failu
 
 test('cleanup runs only after confirmed success and its failure retains the receipt', async (context) => {
   const root = await fixture();
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   let cleanups = 0;
   const cleanup = async () => {
     cleanups++;
@@ -197,7 +198,7 @@ test('cleanup runs only after confirmed success and its failure retains the rece
 
 test('programmer assertions escape the publish error UI', async (context) => {
   const root = await fixture();
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   const publisher = new Publisher(
     root,
     repository(async () => {

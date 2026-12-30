@@ -10,6 +10,7 @@ const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
 const { pullBranch, readIncomingCommits } = require('#dist/electron/git/gitPull.js');
 const { resolveMerge } = require('#dist/electron/git/gitBranches.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 const execute = promisify(execFile);
 const git = (cwd, args) =>
   execute('git', args, {
@@ -21,7 +22,7 @@ const git = (cwd, args) =>
 
 async function fixture(context) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-pull-'));
-  context.after(() => fs.rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   const remote = path.join(root, 'remote.git');
   const author = path.join(root, 'author');
   const reader = path.join(root, 'reader');

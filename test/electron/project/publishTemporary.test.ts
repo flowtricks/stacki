@@ -4,7 +4,7 @@
 // Retries are counted, never timed, so a slow CI machine changes nothing.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, stat, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
@@ -17,6 +17,7 @@ import {
   type PublishTemporarySeams,
 } from '#dist/electron/project/publishTemporary.js';
 import { createPublishSource, readPublishTree } from '#dist/electron/project/publishSnapshot.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 setToolPathHome(homedir());
 
@@ -184,7 +185,7 @@ test('sweep inspects at most the entry limit and survives an unreadable temp fol
 
 test('the real seams remove a real directory that holds a lock file', async (context) => {
   const directory = await mkdtemp(path.join(tmpdir(), 'stacki-publish-seam-'));
-  context.after(() => rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   await writeFile(path.join(directory, 'index.lock'), '');
   assert.deepEqual(await removePublishTemporary(directory, PUBLISH_TEMPORARY_SEAMS), { ok: true, value: undefined });
   await assert.rejects(stat(directory), { code: 'ENOENT' });
@@ -193,7 +194,7 @@ test('the real seams remove a real directory that holds a lock file', async (con
 test('a snapshot capture failure is reported as itself, not replaced by a cleanup failure', async (context) => {
   // The root is not a Git repository, so capture fails; the real removal then runs and must not alter that answer.
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-publish-nogit-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   const captured = await createPublishSource(root);
   assert.equal(captured.ok, false);
   if (!captured.ok) {
@@ -203,7 +204,7 @@ test('a snapshot capture failure is reported as itself, not replaced by a cleanu
 
 test('reading a tree succeeds even though the directory removal is left to the sweep', async (context) => {
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-publish-tree-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   await mkdir(path.join(root, 'sub'));
   await git(root, ['init', '--initial-branch=main']);
   await writeFile(path.join(root, 'sub/page.txt'), 'content');

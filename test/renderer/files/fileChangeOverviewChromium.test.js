@@ -12,6 +12,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const HARNESS = `
 import ${JSON.stringify(repoPath('src/app/styles.css'))};
@@ -199,7 +200,7 @@ function check(output) {
   const environment = { ...process.env };
   delete environment.ELECTRON_RUN_AS_NODE;
   const run = spawnSync(electronPath, [probe, '--use-mock-keychain'], { encoding: 'utf8', timeout: 120_000, env: environment, maxBuffer: 64 * 1024 * 1024 });
-  fs.rmSync(userData, { recursive: true, force: true });
+  removeFolder(userData);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   const failures =
     line === undefined ? [`the browser probe ran\n    ${(run.stderr || run.stdout || '').slice(0, 1500)}`] : check(JSON.parse(line.slice('RESULT '.length)));

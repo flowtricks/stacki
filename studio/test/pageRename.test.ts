@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { createRooms } from '../src/features/collaboration/rooms';
@@ -20,6 +20,7 @@ import { readGitWorkspace, gitDraftHeaders } from '../src/features/history/gitWo
 import { gitWorkspaceRun, initializeGitWorkspace } from '../src/features/history/gitWorkspaceObjects';
 import { gitWorkspaceBranch } from '../src/features/history/gitWorkspaceContract';
 import { errorMessage } from '../vendor/stacki/shared/core/errorText';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 async function fixture() {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-page-rename-'));
@@ -56,7 +57,7 @@ async function fixture() {
       server.close();
       server.closeAllConnections();
       rooms.sockets.close();
-      await rm(root, { recursive: true, force: true });
+      removeFolder(root);
     },
   };
 }
@@ -96,13 +97,13 @@ test('rename checkpoint preserves deletions and isolates stale cloud document id
     assert.ok(saved?.draft);
     assert.equal(gitWorkspaceBranch(saved).head, setup.head);
     assert.notEqual((await gitDraftHeaders(setup.root))['x-studio-draft'], 'legacy');
-    await rm(state.git.directory, { recursive: true, force: true });
+    removeFolder(state.git.directory);
     await initializeGitWorkspace(state.git, setup.connection, saved, { remote: setup.remote });
     const run = gitWorkspaceRun(state.git);
     assert.equal(await run(['show', saved.draft + ':src/pages/company.astro']), '<h1>Draft</h1>');
     await assert.rejects(run(['show', saved.draft + ':src/pages/about.astro']));
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 

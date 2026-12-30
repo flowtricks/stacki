@@ -6,12 +6,13 @@
 // that the second plan refuses what the first lets through.
 import assert from 'node:assert/strict';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { findShippedNpm, type ShippedNpmProbe } from '#dist/scripts/release/shippedNpm.js';
 import { record } from '#dist/shared/core/boundary.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const STUDIO = ['studio/package.json', 'studio/package-lock.json'] as const;
 const INPUTS = [
@@ -92,7 +93,7 @@ function inCopy(manifest: string, lockfile: string, act: (directory: string) => 
     act(directory);
     assert.deepEqual(readFileSync(join(directory, 'package-lock.json')), readFileSync(lockfile));
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 }
 

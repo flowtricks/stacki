@@ -14,6 +14,7 @@ const path = require('node:path');
 const { resolveMerge } = require('#dist/electron/git/gitBranches.js');
 const { parkBranch, unparkBranch } = require('#dist/electron/git/gitParking.js');
 const { git, setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 const LINES = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'];
@@ -23,7 +24,7 @@ const page = (changes = {}) => LINES.map((line, index) => changes[index] ?? line
 // first line. `folder` is where the project sits: '' for the repository root.
 async function repository(testContext, folder) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-merge-work-'));
-  testContext.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  testContext.after(() => removeFolder(root));
   const project = path.join(root, folder);
   const sh = async (...args) => (await git(root, args)).stdout;
   const write = (file, text) => {

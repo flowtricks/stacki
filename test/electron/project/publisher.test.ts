@@ -3,19 +3,20 @@
 // No GitHub request is made: failure must stop the workflow before its network boundary.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { DesktopPublisher } from '#dist/electron/project/publisher.js';
 import { DEFAULT_PUBLISH_CONFIG } from '#dist/shared/properties/publishConfig.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 setToolPathHome(homedir());
 
 test('failed build leaves Git untouched and duplicate starts share the job', async (context) => {
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-publisher-test-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   await mkdir(path.join(root, 'node_modules'));
   await mkdir(path.join(root, '.stacki'));
   await writeFile(

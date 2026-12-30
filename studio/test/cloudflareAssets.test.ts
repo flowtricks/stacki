@@ -2,12 +2,13 @@
 // Method: run Wrangler's actual dry-run asset validation against bounded temporary files.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, open, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, open, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { prepareCloudflareAssets } from '../scripts/cloudflareAssets';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const assetBytesMax = 25 * 1024 * 1024;
 const wrangler = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
@@ -45,7 +46,7 @@ test('Cloudflare excludes oversized maps but still validates runtime asset sizes
     assert.match(runtime.stdout + runtime.stderr, /studio\.js/);
     assert.match(runtime.stdout + runtime.stderr, /25 MiB/);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 

@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { eslintIgnoresFor, localExcludedPaths } from '../../../scripts/policy/gitExcludes.mts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 // The runner starts every suite at the repository root.
 const REPOSITORY = process.cwd();
@@ -76,8 +77,8 @@ test('paths only a local exclude list hides are listed; tracked and .gitignore-o
       assert.deepEqual([...localExcludedPaths(root)].sort(), ['notes/', 'scratch.json']);
     });
   } finally {
-    rmSync(root, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
+    removeFolder(root);
+    removeFolder(home);
   }
 });
 
@@ -92,8 +93,8 @@ test('the global excludes file counts, wherever git is told to find it', () => {
       assert.deepEqual(localExcludedPaths(root), ['private-notes/']);
     });
   } finally {
-    rmSync(root, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
+    removeFolder(root);
+    removeFolder(home);
   }
 });
 
@@ -109,7 +110,7 @@ test('a repository with no local excludes lists nothing, and neither does a fold
     });
   } finally {
     for (const folder of [root, home, plain]) {
-      rmSync(folder, { recursive: true, force: true });
+      removeFolder(folder);
     }
   }
 });
@@ -154,8 +155,8 @@ test('ESLint skips a local notes folder and still lints everything else', () => 
       assert.match(String(unhidden.stdout), /notes[\\/]bad\.js/);
     });
   } finally {
-    rmSync(root, { recursive: true, force: true });
-    rmSync(home, { recursive: true, force: true });
+    removeFolder(root);
+    removeFolder(home);
   }
 });
 

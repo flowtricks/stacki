@@ -4,11 +4,12 @@
 // `x-studio-user` header with STUDIO_CONTAINER_TOKEN set, so the roles file in the project decides who is who.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createGitWorkspaceFixture } from './gitWorkspaceFixture';
 import { startGitWorkspaceHTTP } from './gitWorkspaceHTTP';
 import { record } from '../src/shared/validation';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 type Rooms = Awaited<ReturnType<typeof startGitWorkspaceHTTP>>['rooms'];
 const ROLES = {
@@ -39,7 +40,7 @@ async function withProject(run: (setup: Awaited<ReturnType<typeof createGitWorks
   } finally {
     delete process.env['STUDIO_CONTAINER_TOKEN'];
     await server.stop();
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 }
 

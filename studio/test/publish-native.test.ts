@@ -14,6 +14,7 @@ import { publishGit, publishGitEnvironment } from '../src/features/publishing/pu
 import { restorePublishRepository } from '../src/features/publishing/publishBootstrap';
 import { publishDisk, publishInventory } from '../src/features/publishing/publishInventory';
 import { createHostingSnapshot } from '../src/features/publishing/publishHostingSnapshot';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const connection = { repository: 'owner/site', branch: 'main', token: 'never-log-this-token' };
 const run = (cwd: string, args: readonly string[]) =>
@@ -60,7 +61,7 @@ async function capture(state: Awaited<ReturnType<typeof fixture>>, name: string)
 
 test('immutable source preserves binary data, unrelated configuration and newer drafts', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   await writeFile(path.join(state.site, 'src/index.astro'), 'captured');
   await writeFile(path.join(state.site, 'public/binary.png'), Buffer.from([0, 128, 255]));
   const source = await capture(state, 'capture');
@@ -82,7 +83,7 @@ test('immutable source preserves binary data, unrelated configuration and newer 
 
 test('14,720 files and over 1.3 GB publish without buffered file contents or listings', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   for (let index = 0; index < 14720; index++) {
     await writeFile(path.join(state.site, 'public', 'photo-' + index + '-' + 'a'.repeat(70) + '.jpg'), 'photo');
   }
@@ -105,7 +106,7 @@ test('14,720 files and over 1.3 GB publish without buffered file contents or lis
 
 test('hosting copies isolate edits and resource failures happen before building', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   await mkdir(path.join(state.site, 'node_modules'));
   const snapshot = path.join(state.root, 'hosting');
   published(await createHostingSnapshot(state.site, snapshot));
@@ -132,7 +133,7 @@ test('Git child environment excludes inherited credentials, hooks, traces and he
 
 test('startup restores Git bytes without an archive buffer and rejects invalid revisions', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   const root = path.join(state.root, 'restored');
   const directory = path.join(root, '.stacki/studio/state/bootstrap.git');
   await mkdir(directory, { recursive: true });
@@ -147,7 +148,7 @@ test('startup restores Git bytes without an archive buffer and rejects invalid r
 
 test('server rejection leaves the remote untouched and never exposes credentials', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   await writeFile(path.join(state.remote, 'hooks/pre-receive'), '#!' + process.execPath + '\nprocess.exit(1);\n', { mode: 0o700 });
   await writeFile(path.join(state.site, 'src/index.astro'), 'changed');
   const source = await capture(state, 'rejected');
@@ -159,7 +160,7 @@ test('server rejection leaves the remote untouched and never exposes credentials
 
 test('asset deletions share the same atomic commit as captured source', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   await writeFile(path.join(state.site, 'public/old.png'), 'old');
   run(state.site, ['add', '.']);
   run(state.site, ['commit', '-m', 'Asset']);
@@ -183,7 +184,7 @@ test('asset deletions share the same atomic commit as captured source', async (c
 
 test('aggregate budgets fail before Git hashing and hosting copies', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   for (let index = 0; index < 83; index++) {
     const file = await open(path.join(state.site, 'public', `limit-${index}.bin`), 'w');
     await file.truncate(100 * 1024 ** 2);
@@ -195,7 +196,7 @@ test('aggregate budgets fail before Git hashing and hosting copies', async (cont
 
 test('what local Cloudflare development leaves in the site is never published', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   const before = await publishInventory(state.site, ['.'], Number.MAX_SAFE_INTEGER);
   for (const folder of ['.wrangler/state/v3', '.cloudflare/state/v3', '.cloudflare/output/v1']) {
     await mkdir(path.join(state.site, folder), { recursive: true });
@@ -207,7 +208,7 @@ test('what local Cloudflare development leaves in the site is never published', 
 
 test('disk and link checks reject unsafe captures before any build', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   assert.equal((await publishDisk(state.site, Number.MAX_SAFE_INTEGER)).ok, false);
   await symlink(path.join(state.site, 'src/index.astro'), path.join(state.site, 'public/link'));
   assert.equal((await capturePublishSource(state.site, path.join(state.root, 'linked'))).ok, false);
@@ -216,7 +217,7 @@ test('disk and link checks reject unsafe captures before any build', async (cont
 
 test('Git timeouts terminate and reap the command instead of hanging a publish', async (context) => {
   const state = await fixture();
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   const source = await capture(state, 'timeout');
   context.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
   const pending = publishGit(source.git, ['-c', 'alias.wait=!sleep 30', 'wait']);

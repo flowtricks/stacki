@@ -18,6 +18,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { buildSync } = require('esbuild');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 let checked = 0;
@@ -195,8 +196,8 @@ function standInCommands(directory) {
     timeout: 120000,
     env: environment,
   });
-  fs.rmSync(profile, { recursive: true, force: true });
-  fs.rmSync(commands, { recursive: true, force: true });
+  removeFolder(profile);
+  removeFolder(commands);
   const line = (run.stdout || '').split('\n').find((text) => text.trim().startsWith('{'));
   if (!line) {
     check('the browser probe ran', false, (run.stderr || run.stdout || '').slice(0, 1600));

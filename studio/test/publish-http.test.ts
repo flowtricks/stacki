@@ -5,12 +5,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { Publisher, type PublishState } from '../src/features/publishing/publish';
 import { publishRoute } from '../src/features/publishing/publishRoutes';
 import { parsePublishState } from '../src/features/publishing/publishClient';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 test('publish HTTP returns a job before the commit finishes and duplicate starts share it', async () => {
   const root = await publishFixture();
@@ -76,7 +77,7 @@ test('publish HTTP returns a job before the commit finishes and duplicate starts
     release();
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 

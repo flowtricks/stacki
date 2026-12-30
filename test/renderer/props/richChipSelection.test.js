@@ -22,6 +22,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 let checked = 0;
@@ -309,7 +310,7 @@ const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/
   const environment = { ...process.env };
   delete environment['ELECTRON_RUN_AS_NODE'];
   const run = spawnSync(electronPath, [scriptPath, '--use-mock-keychain'], { encoding: 'utf8', timeout: 120000, env: environment });
-  fs.rmSync(userData, { recursive: true, force: true });
+  removeFolder(userData);
   const line = (run.stdout || '').split('\n').find((candidate) => candidate.trim().startsWith('{'));
   if (!line) {
     check('the probe ran in a browser', false, (run.stderr || run.stdout || '').slice(0, 1200));

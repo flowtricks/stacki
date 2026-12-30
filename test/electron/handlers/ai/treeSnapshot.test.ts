@@ -13,6 +13,7 @@ import { ChangeLedger } from '#dist/electron/handlers/ai/changeLedger.js';
 import { GIT_SNAPSHOTS } from '#dist/electron/handlers/ai/treeSnapshot.js';
 import { setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { toTurnId } from '#dist/shared/properties/ai/chatModel.js';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 setToolPathHome(os.homedir());
 
@@ -25,7 +26,7 @@ const files = {
 
 test('a project inside a larger repository sees its own changes, with their text', async (context) => {
   const repository = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-tree-')));
-  context.after(() => fs.rmSync(repository, { recursive: true, force: true }));
+  context.after(() => removeFolder(repository));
   const project = path.join(repository, 'site');
   const run = (...args: string[]) => execFileSync('git', args, { cwd: repository, stdio: 'pipe' });
   const save = (file: string, text: string) => fs.writeFileSync(path.join(repository, file), text);

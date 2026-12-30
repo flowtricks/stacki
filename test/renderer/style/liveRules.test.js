@@ -28,6 +28,7 @@ const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources.js');
 const loadRenderer = require('../../helpers/rendererModule');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const contract = loadRenderer('shared/properties/liveRules.ts');
 const edits = loadRenderer('src/features/style/model/liveRuleEdits.ts');
@@ -643,7 +644,7 @@ test('in a real browser the canvas shows the value before the save and agrees af
     assert.deepEqual(out.again, ['30px', '10px', 1]);
     assert.deepEqual(out.refused, ['21px', '10px', 0], 'a refused save shows the page value again');
   } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

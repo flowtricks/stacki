@@ -10,10 +10,11 @@
 // node-pty (it ships darwin prebuilds), so only this test catches the Linux break before CI does.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
 import { longTemporaryFolder } from '../../helpers/longTemporaryFolder.ts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const CHILD_TIMEOUT_MS = 30_000;
 
@@ -56,7 +57,7 @@ function runConsumer(consumer: string, mode: 'file' | 'stream'): { readonly vers
     const header = readFileSync(join(workFolder, 'target', 'include', 'node.h'), 'utf8');
     return { version: child.stdout, header };
   } finally {
-    rmSync(workFolder, { recursive: true, force: true });
+    removeFolder(workFolder);
   }
 }
 

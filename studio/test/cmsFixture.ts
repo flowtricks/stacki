@@ -1,4 +1,4 @@
-import { mkdtemp, mkdir, rm, writeFile, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:http';
@@ -8,6 +8,7 @@ import { createRooms } from '../src/features/collaboration/rooms';
 import { cmsRoutes } from '../src/features/cms/cmsServer';
 import { record } from '../src/shared/validation';
 import { errorMessage } from '../vendor/stacki/shared/core/errorText';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 export async function cmsFixture(files: Readonly<Record<string, string>>) {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-cms-test-'));
@@ -56,7 +57,7 @@ export async function cmsFixture(files: Readonly<Record<string, string>>) {
       server.close();
       server.closeAllConnections();
       rooms.sockets.close();
-      await rm(root, { recursive: true, force: true });
+      removeFolder(root);
     },
   };
 }

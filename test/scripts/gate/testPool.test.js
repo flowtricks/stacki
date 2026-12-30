@@ -17,6 +17,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { repoPath } = require('../../helpers/sources.js');
 const { memoryWatchTotals, parseElectronJobs, parseJobs, runTestPool, withDockPreload, POOL_LIMITS } = require('#dist/scripts/gate/testPool.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const node = JSON.stringify(process.execPath);
 const options = (jobs) => ({ jobs, cwd: process.cwd(), environment: process.env });
@@ -53,7 +54,7 @@ test('the pool never exceeds its job count and keeps input order', async () => {
     assert.ok(Math.max(...seen) <= 3, `saw ${Math.max(...seen)} running at once`);
     assert.ok(Math.max(...seen) >= 2, 'the pool actually ran commands side by side');
   } finally {
-    fs.rmSync(marks, { recursive: true, force: true });
+    removeFolder(marks);
   }
 });
 
@@ -130,7 +131,7 @@ test('electron commands respect their own cap while other commands keep running'
     assert.ok(Math.max(...windowed) <= 2, `saw ${Math.max(...windowed)} windowed commands at once`);
     assert.equal(fs.readdirSync(marks).filter((name) => name.startsWith('plain-') && name.endsWith('.seen')).length, 4);
   } finally {
-    fs.rmSync(marks, { recursive: true, force: true });
+    removeFolder(marks);
   }
 });
 
@@ -172,7 +173,7 @@ test('a finished command leaves no process behind, even one it detached and orph
     }
     assert.equal(alive, false, 'the orphan outlived its command');
   } finally {
-    fs.rmSync(marks, { recursive: true, force: true });
+    removeFolder(marks);
   }
 });
 

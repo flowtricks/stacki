@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { setToolPathHome } from '#dist/electron/lib/nodeTools.js';
@@ -13,6 +13,7 @@ import { createPublishSource } from '#dist/electron/project/publishSnapshot.js';
 import { submitPublishReview } from '#dist/electron/project/publishReview.js';
 import { openPublishReview } from '#dist/electron/project/publishReviewRequest.js';
 import { reviewBranch } from '#dist/shared/properties/publishReview.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const execute = promisify(execFile);
 setToolPathHome(os.homedir());
@@ -61,11 +62,11 @@ test('review push leaves HEAD, index and base unchanged and retries the same PR'
       assert.equal(await git(remote, ['rev-parse', 'main']), head);
       assert.equal(await git(remote, ['show', first.value.branch + ':index.html']), '<h1>Review me</h1>');
     } finally {
-      await rm(captured.value.temporary, { recursive: true, force: true });
+      removeFolder(captured.value.temporary);
     }
   } finally {
-    await rm(root, { recursive: true, force: true });
-    await rm(remote, { recursive: true, force: true });
+    removeFolder(root);
+    removeFolder(remote);
   }
 });
 

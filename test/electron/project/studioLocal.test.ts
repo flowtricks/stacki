@@ -16,6 +16,7 @@ import { createLocalStudio, hasLocalStudio, writeLocalStudioConfig } from '#dist
 import { setToolPathHome, spawnAstroServer } from '#dist/electron/lib/nodeTools.js';
 import { STUDIO_TELEMETRY_DISABLED } from '#dist/shared/properties/studioTelemetry.js';
 import { once } from 'node:events';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 setToolPathHome(os.homedir());
 
@@ -45,7 +46,7 @@ test('local configuration uses website source and leaves its Astro config intact
     assert.throws(() => writeLocalStudioConfig(root, root, 80), /nonprivileged/);
     assert.throws(() => writeLocalStudioConfig(root, root, 1.5), /integer/);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -74,7 +75,7 @@ test('missing, malformed and symlinked Studio installations are not started', as
     await symlink(other, path.join(root, '.stacki/studio/state'), 'dir');
     assert.throws(() => writeLocalStudioConfig(root, root, 4399), /real directory/);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -105,7 +106,7 @@ test("an older Studio's folders move into .stacki/studio once, whole", async () 
       'a second old folder never replaces or merges into the moved one',
     );
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -176,7 +177,7 @@ test('Studio started from Desktop carries the telemetry opt-outs, over an inheri
 test("Desktop's canvas spawn keeps its environment", async (context) => {
   withHostEnvironment(context, {});
   const root = await mkdtemp(path.join(os.tmpdir(), 'stacki-canvas-telemetry-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   const bin = path.join(root, 'astro.mjs');
   await writeFile(bin, RECORD_ENVIRONMENT);
   const child = spawnAstroServer(root, bin, ['dev']);

@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AUTH_PROVIDER_FILE, SLOT_FILE, authProviderSlotSource, prepareAuthProvider, typeCheckCommand } from '../scripts/authProviderSlot';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const studio = fileURLToPath(new URL('../', import.meta.url));
 
@@ -53,7 +54,7 @@ test('with no provider file the slot is the committed default', async () => {
     assert.equal(await prepareAuthProvider(copy), 'built-in');
     assert.equal(await readFile(path.join(copy, SLOT_FILE), 'utf8'), authProviderSlotSource('built-in'));
   } finally {
-    await rm(copy, { recursive: true, force: true });
+    removeFolder(copy);
   }
 });
 
@@ -67,7 +68,7 @@ test('a provider file that satisfies the interface is wired in, and removing it 
     assert.equal(await prepareAuthProvider(copy), 'built-in');
     assert.equal(await readFile(path.join(copy, SLOT_FILE), 'utf8'), authProviderSlotSource('built-in'));
   } finally {
-    await rm(copy, { recursive: true, force: true });
+    removeFolder(copy);
   }
 });
 
@@ -84,7 +85,7 @@ test('a provider file that does not satisfy the interface fails the build with t
       await assert.rejects(() => prepareAuthProvider(copy), /does not satisfy the AuthProvider interface[\s\S]*error TS/);
     }
   } finally {
-    await rm(copy, { recursive: true, force: true });
+    removeFolder(copy);
   }
 });
 

@@ -2,13 +2,14 @@
 // Method: use real local commits, durable drafts and rooms, and replay stale requests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFile, readFile, rm } from 'node:fs/promises';
+import { writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createGitWorkspaceFixture } from './gitWorkspaceFixture';
 import { startGitWorkspaceHTTP } from './gitWorkspaceHTTP';
 import { record } from '../src/shared/validation';
 import { gitWorkspaceRun } from '../src/features/history/gitWorkspaceObjects';
 import { gitWorkspaceBranch } from '../src/features/history/gitWorkspaceContract';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 async function command(origin: string, name: string, data: unknown, workspace = '') {
   return fetch(origin + '/studio/api/git/' + name, {
@@ -38,7 +39,7 @@ test('shared branch changes retire old rooms and reject stale browser mutations'
     assert.equal(await readFile(path.join(setup.root, 'src/pages/index.astro'), 'utf8'), '<h1>Original</h1>');
   } finally {
     await server.stop();
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 test('a pull conflict resolves the witnessed remote commit rather than the local branch', async () => {
@@ -65,7 +66,7 @@ test('a pull conflict resolves the witnessed remote commit rather than the local
     assert.equal(parents.split(' ').length, 2);
   } finally {
     await server.stop();
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -84,6 +85,6 @@ test('background Git reads queue with commit requests instead of rejecting them'
     assert.equal((await setup.workspace.info(await setup.workspace.load())).dirty, false);
   } finally {
     await server.stop();
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });

@@ -2,7 +2,7 @@
 // Method: real snapshot files and npm hooks, with an in-memory repository boundary; no live deploys.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { Publisher } from '../src/features/publishing/publish';
@@ -10,10 +10,11 @@ import type { PublishedFile } from '../src/features/publishing/publishSource';
 import { ok } from '../vendor/stacki/shared/core/result';
 import { DEFAULT_PUBLISH_CONFIG } from '../vendor/stacki/shared/properties/publishConfig';
 import { parsePublishState } from '../src/features/publishing/publishClient';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 test('GitHub-only publishes shared settings while skipping hooks and hosting', async (context) => {
   const root = await mkdtemp(path.join(tmpdir(), 'studio-publish-settings-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   for (const directory of ['src', 'public', '.stacki/studio/state', '.stacki', 'node_modules']) {
     await mkdir(path.join(root, directory), { recursive: true });
   }
@@ -81,7 +82,7 @@ test('hosting-only does not require GitHub and rejects missing hosting before bu
     }
     assert.equal(builds, 0);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
   assert.deepEqual(
     parsePublishState({

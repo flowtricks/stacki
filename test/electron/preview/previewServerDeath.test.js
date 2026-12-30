@@ -18,6 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 const ended = (child) => child.exitCode !== null || child.signalCode !== null;
@@ -53,7 +54,7 @@ function fixture(context, { stopDelayMs = 0 } = {}) {
       throw error;
     }
     assert.ok(child === undefined || ended(child), 'the server ended before its folder is removed');
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   });
   return { directory, bin, events, servers };
 }

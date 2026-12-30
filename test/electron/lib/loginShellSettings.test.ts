@@ -13,12 +13,13 @@ import { test } from 'node:test';
 import { CLAUDE_BLOCKED_VARIABLES } from '#dist/electron/lib/claudeSubscriptionOnly.js';
 import { LoginShellSettings, parseShellEnvironment, readLoginShell, withSignInSettings } from '#dist/electron/lib/loginShellSettings.js';
 import { adapterEnvironment } from '#dist/electron/handlers/ai/agentHost.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const posix = { skip: process.platform === 'win32' ? 'nothing is read on Windows' : false };
 
 function fakeShell(context: { after: (run: () => void) => void }, startup: string, run = 'eval "$2"') {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-login-shell-'));
-  context.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  context.after(() => removeFolder(home));
   const log = path.join(home, 'started');
   fs.writeFileSync(path.join(home, '.fakerc'), `${startup}\n`);
   const shell = path.join(home, 'fake-shell');

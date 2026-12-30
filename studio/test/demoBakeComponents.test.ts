@@ -16,6 +16,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseBakeSnapshot } from '../src/features/bake/bakeSnapshot';
 import { renderTemplate, joinOutput } from '../src/features/bake/componentTemplates';
 import { ensureStudioBuilt, makeProject } from './demoFixture';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const BAKE_EXIT_MS_MAX = 240_000;
 const studio = fileURLToPath(new URL('../', import.meta.url));
@@ -91,7 +92,7 @@ test('a clean site bakes templates for its instances and exits', { timeout: BAKE
     assert.equal(await readdir(project.root).then((files) => files.includes('.studio-cms-runner')), false, 'The content reader leaves nothing in the project');
   } finally {
     await project.stop();
-    await rm(out, { recursive: true, force: true });
+    removeFolder(out);
   }
 });
 
@@ -115,6 +116,6 @@ test('a component that throws for a probe costs that page its probes, and the ba
     assert.match(await readFile(path.join(out, 'index.html'), 'utf8'), /class="card"/, 'The page itself baked as written');
   } finally {
     await project.stop();
-    await rm(out, { recursive: true, force: true });
+    removeFolder(out);
   }
 });

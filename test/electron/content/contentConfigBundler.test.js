@@ -23,6 +23,7 @@ const { parseContentConfig } = require('#dist/electron/app/mainValidation.js');
 const { astroRemoteService } = require('#dist/electron/content/astroRemoteService.js');
 const { repoPath } = require('../../helpers/sources.js');
 const { pathToFileURL } = require('node:url');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const WORKER = pathToFileURL(repoPath('electron/content/workers/bundleConfig.mjs')).href;
 const bundlerOf = async (directory) => (await import(WORKER)).findBundler(directory);
@@ -47,7 +48,7 @@ const projects = [];
 test.after(() => {
   stopAllServices();
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 
@@ -231,6 +232,6 @@ test('stopping the services can be waited on until every runner has exited', rea
   assert.equal(await stopAllServicesSettled(), 'exited');
   assert.equal(liveRunnerCount(), 0, 'no runner is left once the wait ends');
   assert.equal(await stopAllServicesSettled(), 'exited', 'with nothing running the wait ends at once');
-  fs.rmSync(directory, { recursive: true, force: true });
+  removeFolder(directory);
   assert.equal(fs.existsSync(directory), false);
 });

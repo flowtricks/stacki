@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { scratchCopy } from '../../../scripts/agent/scratchCopy.mts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 function git(cwd: string, ...arguments_: readonly string[]): string {
   return execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.test', '-c', 'commit.gpgsign=false', ...arguments_], {
@@ -65,7 +66,7 @@ test('the copy holds tracked, edited and untracked files, and no .claude or igno
     // The source is as it was.
     assert.equal(fs.readFileSync(path.join(root, '.claude/worktrees/agent-1/big.ts'), 'utf8'), 'another checkout\n');
   } finally {
-    fs.rmSync(base, { recursive: true, force: true });
+    removeFolder(base);
   }
 });
 
@@ -92,6 +93,6 @@ test('a target inside the repository, around it, or already in use is refused', 
     const used = scratchCopy(root, path.join(base, 'used'));
     assert.equal(used.ok, false);
   } finally {
-    fs.rmSync(base, { recursive: true, force: true });
+    removeFolder(base);
   }
 });

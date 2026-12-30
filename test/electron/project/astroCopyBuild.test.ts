@@ -14,6 +14,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { createAstroCopy } from '#dist/electron/project/astroCopyWrite.js';
 import { linkStudioModules } from '../../helpers/linkedStudioModules.ts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 // A build of this small site takes seconds; this bound only stops a hung one.
@@ -41,7 +42,7 @@ test('the copy builds, and every old address is a file of the built site', (cont
     return;
   }
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-astro-copy-build-')));
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const source = path.join(parent, 'shop');
   for (const [relative, content] of Object.entries(SITE)) {
     fs.mkdirSync(path.dirname(path.join(source, relative)), { recursive: true });

@@ -42,6 +42,7 @@ import {
 } from '#dist/shared/page/previewToken.js';
 import { toDigest } from '#dist/shared/core/brand.js';
 import { LIMITS } from '#dist/shared/core/limits.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 // Null as a boundary receives it, parsed from JSON: inputs may hold it; our values never do.
 const jsonNull: unknown = JSON.parse('null');
@@ -332,7 +333,7 @@ test('markers live in memory only; the token follows the rendering chain', async
     await judgeAsFilesChange(harness, root, render);
   } finally {
     harness.dispose();
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 

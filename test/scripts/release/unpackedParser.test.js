@@ -31,6 +31,7 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { renderMarkerConfig } = require('#dist/electron/preview/markerConfig.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 let checked = 0;
@@ -171,7 +172,7 @@ for (const rel of files) {
     check(`the unpacked ${entry} copy loads on its own`, !error, error);
   }
   checkGeneratedConfig(directory);
-  fs.rmSync(directory, { recursive: true, force: true });
+  removeFolder(directory);
 }
 
 function checkGeneratedConfig(directory) {

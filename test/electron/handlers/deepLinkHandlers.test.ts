@@ -12,6 +12,7 @@ import { test } from 'node:test';
 import { projectOpenLink } from '#dist/electron/handlers/deepLinkHandlers.js';
 import { git, setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { parseStackiLink } from '#dist/shared/ipc/deepLink.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 setToolPathHome(os.homedir());
 
@@ -19,7 +20,7 @@ const readGit = (projectPath: string, args: readonly string[]) => git(projectPat
 
 function repository(context: { readonly after: (fn: () => void) => void }, remote: string | undefined): string {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-open-link-')));
-  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   execFileSync('git', ['-c', 'init.defaultBranch=main', 'init', '--quiet'], { cwd: root });
   execFileSync('git', ['checkout', '--quiet', '-b', 'feature/home'], { cwd: root });
   if (remote !== undefined) {

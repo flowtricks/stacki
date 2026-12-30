@@ -16,6 +16,7 @@ const { waitForSteady } = require('../../helpers/waitFor.js');
 const { describeFileGitStatus, readFileGitStatus } = require('#dist/electron/git/gitFileStatus.js');
 const { fileGitStateOf } = require('#dist/electron/git/gitHistory.js');
 const { parseFileGitStatus } = require('#dist/shared/ipc/fileExplorer.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const execFileAsync = promisify(execFile);
 const environment = { ...process.env, GIT_OPTIONAL_LOCKS: '0', LC_ALL: 'C' };
@@ -24,7 +25,7 @@ const run = (cwd, ...args) => execFileSync('git', args, { cwd, env: environment,
 
 function temporary(context) {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-files-git-'));
-  context.after(() => fs.rmSync(folder, { recursive: true, force: true }));
+  context.after(() => removeFolder(folder));
   return folder;
 }
 function write(root, file, text = `${file}\n`) {

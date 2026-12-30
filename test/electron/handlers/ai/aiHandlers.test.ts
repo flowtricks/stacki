@@ -24,6 +24,7 @@ import { AGENT_IDS } from '#dist/shared/properties/ai/agentIds.js';
 import { parseChatSummary } from '#dist/shared/properties/ai/chatModel.js';
 import { ChatStore } from '#dist/electron/handlers/ai/chatStore.js';
 import agentRegistry from '#dist/electron/handlers/ai/agentRegistry.js';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 // These handlers exercise the no-agent case even when a contributor has agents installed.
 beforeEach(() => {
@@ -41,7 +42,7 @@ test('a new chat in the open project is stored under userData and listed', async
   const harness = mainHarness(userData);
   context.after(() => {
     harness.dispose();
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   await harness.invoke('project:scan', project);
   const before = fs.readdirSync(project).sort();
@@ -82,7 +83,7 @@ test('the list channels: move, sections, pin, archive, unread, fork, diff, menti
   const harness = mainHarness(userData);
   context.after(() => {
     harness.dispose();
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   await harness.invoke('project:scan', project);
   const make = async () => {
@@ -194,7 +195,7 @@ test('opening an earlier session: one a chat holds is refused, and a failed impo
   const harness = mainHarness(userData);
   context.after(() => {
     harness.dispose();
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   await harness.invoke('project:scan', project);
   const made = parseAiResult(await harness.invoke('ai:chatCreate', { projectPath: project, agent: 'claude' }), parseChatSummary);

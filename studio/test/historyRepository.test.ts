@@ -3,7 +3,7 @@
 // exercise branch filtering, cached reads, diffs and invalid boundary inputs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -12,6 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { HistoryRepository, historyHash } from '../src/features/history/historyRepository';
 import { parseHistoryInfo } from '../src/features/history/historyContract';
 import { publishGit } from '../src/features/publishing/publishGit';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const execute = promisify(execFile);
 
@@ -67,7 +68,7 @@ test('history reads real branches and diffs while preserving the shared draft', 
     assert.equal(rename.commits[0]?.files?.[0]?.from, 'src/pages/index.astro');
     await assert.rejects(history.commit('0'.repeat(40)));
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -135,7 +136,7 @@ test('older history deepens the bounded fetch without losing or repeating commit
     const past = await history.read(600, 'current');
     assert.deepEqual([past.commits.length, past.atEnd], [0, true]);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 

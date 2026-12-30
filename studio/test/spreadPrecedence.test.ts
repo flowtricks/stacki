@@ -7,7 +7,7 @@
 // Each case's `title` is compared with what readSpreads says reaches it.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { readSpreads } from '../vendor/stacki/src/editor/spread/spreadFields';
 import { parsePage } from '../src/features/source/source';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const run = promisify(execFile);
 const modules = fileURLToPath(new URL('../node_modules', import.meta.url));
@@ -48,7 +49,7 @@ const { id, ...props } = Astro.props;
 
 test('what the panel says a spread passes is what an Astro build renders', { timeout: 120_000 }, async (context) => {
   const root = await mkdtemp(join(tmpdir(), 'stacki-spread-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   await mkdir(join(root, 'src/pages'), { recursive: true });
   await symlink(modules, join(root, 'node_modules'), 'dir');
   await writeFile(join(root, 'package.json'), '{"private":true,"type":"module"}\n');

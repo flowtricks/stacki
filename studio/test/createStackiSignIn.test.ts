@@ -7,7 +7,7 @@
 // child process for the cases that must stop before any file is changed.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { parseOptions } from '../scripts/createStacki/options';
 import { keyPrompter, linePrompter } from '../scripts/createStacki/prompter';
 import { chooseSignIn, configureSignIn } from '../scripts/createStacki/signIn';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const studio = fileURLToPath(new URL('../', import.meta.url));
 const NO_FLAGS = parseOptions([]);
@@ -130,7 +131,7 @@ test('end to end: scripted answers write only non-secret variables and print the
     assert.doesNotMatch(session.transcript(), /client secret|secret:/i, 'no question asks for a secret');
   } finally {
     session.prompter.close();
-    await rm(project, { recursive: true, force: true });
+    removeFolder(project);
   }
 });
 
@@ -157,7 +158,7 @@ test('an AUTH_PROVIDER already in the file is kept unless the owner says yes', a
     assert.match(after, /"AUTH_PROVIDER": "passkey"/);
     assert.doesNotMatch(after, /custom/);
   } finally {
-    await rm(project, { recursive: true, force: true });
+    removeFolder(project);
   }
 });
 
@@ -170,7 +171,7 @@ test('GitHub writes nothing, and a missing config is reported instead of invente
     assert.equal(missing.written.kind, 'failed');
     assert.match(missing.lines.join('\n'), /by hand/);
   } finally {
-    await rm(project, { recursive: true, force: true });
+    removeFolder(project);
   }
 });
 
@@ -221,7 +222,7 @@ test('Cloudflare Access is the second choice and needs no secret', async () => {
     assert.doesNotMatch(text, /secret put/);
   } finally {
     session.prompter.close();
-    await rm(project, { recursive: true, force: true });
+    removeFolder(project);
   }
 });
 
@@ -261,6 +262,6 @@ test('Passkeys print the setup code steps and only suggest a code when asked, ne
     assert.ok(!(await readFile(file, 'utf8')).includes(code), 'the suggestion is never written to the config');
     assert.equal(before.includes('AUTH_SETUP_CODE'), false);
   } finally {
-    await rm(project, { recursive: true, force: true });
+    removeFolder(project);
   }
 });

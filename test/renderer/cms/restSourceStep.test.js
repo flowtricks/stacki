@@ -20,6 +20,7 @@ const { buildSync } = require('esbuild');
 const { JSDOM } = require('jsdom');
 const { repoPath } = require('../../helpers/sources.js');
 const { waitFor: pollFor } = require('../../helpers/waitFor.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 process.env['STACKI_SAFE_FETCH_TEST_SEAMS'] = '1';
 const { createTestSafeFetch } = require('#dist/electron/lib/safeFetch/safeFetchTesting.js');
@@ -124,7 +125,7 @@ test.after(async () => {
   server.closeAllConnections();
   await new Promise((resolve) => server.close(resolve));
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

@@ -24,6 +24,7 @@ const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
 const { setDependencyInstallHost } = require('#dist/electron/project/dependencies/dependencyInstalls.js');
 const { waitFor } = require('../../helpers/waitFor.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 const CLI = [
@@ -104,7 +105,7 @@ function fixture(context, mode) {
       read: () => pidsIn(path.join(directory, 'helpers')).filter(alive),
       until: (left) => left.length === 0,
     });
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   });
   return { directory, events, servers };
 }

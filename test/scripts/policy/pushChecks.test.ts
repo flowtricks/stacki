@@ -5,12 +5,13 @@
 // The skip cases inject the evidence (a gate marker, a tag on green main) so no test reads git or
 // GitHub, and pin that one unproven ref, or nothing pushed, still runs the full gate.
 import assert from 'node:assert/strict';
-import { closeSync, mkdtempSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdtempSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { POLICY_LIMITS } from '../../../scripts/policy/limits.mts';
 import { decidePushGate, NO_PUSH_EVIDENCE, parsePushedRefs, readPushedRefs, runPushChecks, type PushEvidence } from '../../../scripts/policy/pushChecks.mts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const OBJECT = 'a'.repeat(40);
 const OBJECT_ZERO = '0'.repeat(40);
@@ -59,7 +60,7 @@ function pushTrace(pushedRefs: string): string {
     assert.equal(runPushChecks(root, pushedRefs, NO_PUSH_EVIDENCE), 0);
     return readFileSync(path.join(root, 'trace'), 'utf8');
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 }
 
@@ -72,7 +73,7 @@ function readFromFile(content: string): string | undefined {
     return readPushedRefs(descriptor);
   } finally {
     closeSync(descriptor);
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 }
 
@@ -97,7 +98,7 @@ test('push isolates the full gate from Electron mode and worktree hook variables
         process.env[key] = value;
       }
     }
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -107,7 +108,7 @@ test('a failed compile blocks the gate instead of running stale output', () => {
     assert.equal(runPushChecks(root, '', NO_PUSH_EVIDENCE), 1);
     assert.equal(readFileSync(path.join(root, 'trace'), 'utf8'), 'compile\n');
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -117,7 +118,7 @@ test('a failed regression suite blocks the push', () => {
     assert.equal(runPushChecks(root, '', NO_PUSH_EVIDENCE), 1);
     assert.equal(readFileSync(path.join(root, 'trace'), 'utf8'), 'compile\nfull gate\n');
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -157,7 +158,7 @@ test('a failed preflight blocks the tag', () => {
     assert.equal(runPushChecks(root, `refs/tags/v1.0.15 ${OBJECT} refs/tags/v1.0.15 ${OBJECT_ZERO}\n`, NO_PUSH_EVIDENCE), 1);
     assert.equal(readFileSync(path.join(root, 'trace'), 'utf8'), TRACE_PREFLIGHT);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -167,7 +168,7 @@ test('a failed gate never reaches the preflight', () => {
     assert.equal(runPushChecks(root, `refs/tags/v1.0.15 ${OBJECT} refs/tags/v1.0.15 ${OBJECT_ZERO}\n`, NO_PUSH_EVIDENCE), 1);
     assert.equal(readFileSync(path.join(root, 'trace'), 'utf8'), TRACE_GATE);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -217,6 +218,6 @@ test('a proven push runs the static checks and the static Linux preflight instea
     assert.equal(runPushChecks(root, refs, markerFor([OBJECT])), 0);
     assert.equal(readFileSync(path.join(root, 'trace'), 'utf8'), 'compile\nstatic checks\nlinux preflight --static\n');
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });

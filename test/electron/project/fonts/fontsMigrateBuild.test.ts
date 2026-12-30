@@ -15,6 +15,7 @@ import { test } from 'node:test';
 import { plainFontPort } from '#dist/electron/project/fonts/fontFiles.js';
 import { testFontService } from '../../../helpers/fontServiceHost.ts';
 import { linkStudioModules } from '../../../helpers/linkedStudioModules.ts';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const ASTRO_BIN = path.resolve('studio/node_modules/astro/bin/astro.mjs');
 const INTER = path.resolve('studio/test/fixtures/site/src/assets/fonts/inter-regular.woff2');
@@ -58,7 +59,7 @@ test('a hand-written @font-face family moved to Astro fonts builds, served from 
     return;
   }
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fonts-migrate-')));
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const project = site(parent);
   const service = testFontService({ port: plainFontPort });
   const state = service.read(project, ALL);
@@ -91,7 +92,7 @@ test('a moved Google link passes Astro’s own font schema', async (context) => 
     return;
   }
   const parent = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fonts-migrate-schema-')));
-  context.after(() => fs.rmSync(parent, { recursive: true, force: true }));
+  context.after(() => removeFolder(parent));
   const project = site(parent);
   const service = testFontService({ port: plainFontPort });
   const state = service.read(project, ALL);

@@ -22,6 +22,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
 const { repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const HARNESS = `
 import { createRoot } from 'react-dom/client';
@@ -253,7 +254,7 @@ function check(output) {
     return;
   }
   const directory = repoPath('node_modules/.stacki-test/page-rendering');
-  fs.rmSync(directory, { recursive: true, force: true });
+  removeFolder(directory);
   fs.mkdirSync(directory, { recursive: true });
   buildSync({
     stdin: { contents: HARNESS, resolveDir: repoPath('.'), loader: 'tsx', sourcefile: 'harness.tsx' },
@@ -279,7 +280,7 @@ function check(output) {
     env: environment,
     maxBuffer: 16 * 1024 * 1024,
   });
-  fs.rmSync(profile, { recursive: true, force: true });
+  removeFolder(profile);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   const failures = [];
   if (line === undefined) {

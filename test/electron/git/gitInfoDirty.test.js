@@ -18,6 +18,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
 const { registerGitHandlers } = require('#dist/electron/handlers/gitHandlers.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 setToolPathHome(os.homedir());
 const handlers = new Map();
@@ -36,7 +37,7 @@ const commitAll = (directory) => {
 
 function repository(context) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-git-info-dirty-')));
-  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   sh(directory, 'init', '-q', '-b', 'main', '.');
   sh(directory, 'config', 'user.email', 'fixture@example.com');
   sh(directory, 'config', 'user.name', 'Fixture');

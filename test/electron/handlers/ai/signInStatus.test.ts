@@ -15,6 +15,7 @@ import { test } from 'node:test';
 import { AgentSetup, readClaudeStatus, readCodexStatus, STATUS_RETRY_DELAYS_MS, type SetupDeps } from '#dist/electron/handlers/ai/agentSetup.js';
 import { parseSetupState, type SetupState } from '#dist/shared/ipc/aiChat.js';
 import { waitFor, waitForSteady } from '../../../helpers/waitFor.js';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 /** What a test changes about the setup; the rest is the fake's. */
 type Overrides = {
@@ -25,7 +26,7 @@ const posix = { skip: process.platform === 'win32' ? 'the fake CLIs are /bin/sh 
 
 function fakeBin(context: { after: (run: () => void) => void }) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-sign-in-status-'));
-  context.after(() => fs.rmSync(bin, { recursive: true, force: true }));
+  context.after(() => removeFolder(bin));
   const calls = path.join(bin, 'calls');
   /** `body` is the script's own; every run first notes its arguments, so tries can be counted. */
   const cli = (name: string, body: string) => fs.writeFileSync(path.join(bin, name), `#!/bin/sh\necho "$*" >> '${calls}'\n${body}\n`, { mode: 0o755 });

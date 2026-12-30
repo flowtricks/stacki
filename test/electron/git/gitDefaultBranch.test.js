@@ -11,6 +11,7 @@ const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { readDefaultBranch } = require('#dist/electron/git/gitBranches.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 const git = (cwd, args) =>
@@ -26,7 +27,7 @@ const git = (cwd, args) =>
 
 async function repo(context) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-default-branch-'));
-  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   await git(directory, ['init', '-q', '-b', 'main', '.']);
   return directory;
 }

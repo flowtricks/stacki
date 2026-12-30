@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -13,6 +13,7 @@ import { startStyleFixture } from './stylePanelFixture';
 import { HistoryRepository } from '../src/features/history/historyRepository';
 import { publishGit } from '../src/features/publishing/publishGit';
 import { parseCommitDiffRequest } from '../vendor/stacki/shared/ipc/gitCommitDiff';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const fixture = await startStyleFixture();
 const origin = await createHistoryOrigin();
@@ -118,7 +119,7 @@ try {
 } finally {
   await browser.close();
   await fixture.stop();
-  await rm(origin, { recursive: true, force: true });
+  removeFolder(origin);
 }
 
 async function createHistoryOrigin() {

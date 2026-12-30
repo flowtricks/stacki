@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { RepositorySync } from '../src/features/github/sync';
 import { createRooms } from '../src/features/collaboration/rooms';
 import type { RepositoryAccess, IncomingChanges } from '../src/features/github/github';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const before = 'heading\nfirst\nsecond\nthird\nfooter\n';
 async function fixture(changes: IncomingChanges, draft: string) {
@@ -32,7 +33,7 @@ async function fixture(changes: IncomingChanges, draft: string) {
     async dispose() {
       room.document.destroy();
       rooms.sockets.close();
-      await rm(root, { recursive: true, force: true });
+      removeFolder(root);
     },
   };
 }

@@ -3,17 +3,18 @@
 // Use temporary linked files and intercepted CLI/HTTP boundaries; never contact a live provider.
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
-import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import command from '#dist/electron/project/publishDiscoveryCommand.js';
 import { discoverPublishing } from '#dist/electron/project/publishDiscovery.js';
 import { cloudflareProjects } from '#dist/electron/project/publishDiscoveryCloudflare.js';
 import { vercelProjects } from '#dist/electron/project/publishDiscoveryVercel.js';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 async function fixture(context: TestContext) {
   const root = await mkdtemp(path.join(tmpdir(), 'stacki-discovery-'));
-  context.after(() => rm(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   return root;
 }
 

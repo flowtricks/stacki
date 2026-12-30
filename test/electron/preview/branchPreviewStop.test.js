@@ -11,6 +11,7 @@ const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
 const { claimOwnedProcess } = require('#dist/electron/preview/ownedProcesses.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 test('pause waits for an owned process to exit', async (context) => {
@@ -39,7 +40,7 @@ test('pause waits for an owned process to exit', async (context) => {
 
 test('pause awaits daemon stop and leaves external servers alone', async (context) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-pause-preview-'));
-  context.after(() => fs.rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   const bin = path.join(directory, 'astro.mjs');
   await fs.writeFile(
     bin,
@@ -68,7 +69,7 @@ test('pause awaits daemon stop and leaves external servers alone', async (contex
 
 test('a daemon stop error prevents checkout from proceeding', async (context) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'stacki-pause-refusal-'));
-  context.after(() => fs.rm(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   const bin = path.join(directory, 'astro.mjs');
   await fs.writeFile(bin, 'process.exit(1);');
   const servers = new DevServers({ send() {} });

@@ -8,7 +8,7 @@ import { capturePublishSource } from '../src/features/publishing/publishSource';
 import { published } from '../src/features/publishing/publishFailure';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { writeFile, readFile, rm, rename } from 'node:fs/promises';
+import { writeFile, readFile, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
@@ -22,6 +22,7 @@ import { prepareGitWorkspaceCheckout } from '../src/features/history/gitWorkspac
 import { pullGitWorkspace } from '../src/features/history/gitWorkspaceActions';
 import { mergeGitWorkspace } from '../src/features/history/gitWorkspaceMerge';
 import { gitWorkspaceHistory } from '../src/features/history/gitWorkspaceHistory';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 test('partial commits retain the draft and survive a fresh Git database', async () => {
   const setup = await createGitWorkspaceFixture();
@@ -39,12 +40,12 @@ test('partial commits retain the draft and survive a fresh Git database', async 
     assert.equal(await run(['show', saved.draft + ':src/pages/about.astro']), '<h1>Draft</h1>');
     const view = await gitWorkspaceHistory(setup.root, '');
     assert.equal(view?.info.head, head);
-    await rm(state.git.directory, { recursive: true, force: true });
+    removeFolder(state.git.directory);
     await initializeGitWorkspace(state.git, setup.connection, saved, { remote: setup.remote });
     assert.equal(await run(['show', head + ':src/pages/index.astro']), '<h1>Changed</h1>');
     assert.equal(await run(['show', saved.draft + ':src/pages/about.astro']), '<h1>Draft</h1>');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -67,7 +68,7 @@ test('creating a branch carries drafts; switching parks and restores each branch
     assert.equal(restored.result.restored, true);
     assert.equal(await gitWorkspaceRun(next.git)(['show', restored.target + ':src/pages/about.astro']), '<h1>Draft</h1>');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -89,7 +90,7 @@ test('pull merges remote commits while retaining unrelated uncommitted changes',
     assert.equal(await run(['show', gitWorkspaceBranch(result.manifest).head + ':src/pages/about.astro']), '<h1>About</h1>');
     assert.equal(await run(['rev-parse', 'HEAD']), gitWorkspaceBranch(state.manifest).head);
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -109,7 +110,7 @@ test('pull merges into local commits when the repository holds a link, and keeps
     assert.equal(await run(['show', pulled.target + ':src/pages/contact.astro']), '<h1>Contact</h1>');
     assert.match(await run(['ls-tree', pulled.target, 'pages-link']), /^120000 /, 'the link stays a link');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -132,7 +133,7 @@ test('pull conflicts leave the preview and references unchanged until a reviewed
     assert.ok(resolved.target);
     assert.equal(await gitWorkspaceRun(state.git)(['show', resolved.target + ':src/pages/index.astro']), '<h1>Remote heading</h1>');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -150,7 +151,7 @@ test('publishing retains explicit local commits in the pushed ancestry', async (
     assert.equal(await setup.git('show', 'main:src/pages/about.astro'), '<h1>Draft</h1>');
     assert.equal(gitWorkspaceBranch((await setup.workspace.load()).manifest).head, receipt.sha);
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 // Issue #80: the hosted workspace is a blobless partial clone, and the publish repository fetched
@@ -168,7 +169,7 @@ async function bloblessPublishSetup() {
   const head = await setup.git('rev-parse', 'HEAD');
   const blob = await setup.git('rev-parse', 'HEAD:README.md');
   const initial = await setup.workspace.load();
-  await rm(initial.git.directory, { recursive: true, force: true });
+  removeFolder(initial.git.directory);
   await setup.git('clone', '--quiet', '--bare', '--no-local', '--filter=blob:none', setup.remote, initial.git.directory);
   await writeLocalGitWorkspace(setup.root, {
     ...initial.manifest,
@@ -194,7 +195,7 @@ test('publishing from a blobless workspace never lazily fetches through the work
     assert.equal(await setup.git('show', 'main:README.md'), 'Repository documentation the site never edits');
     assert.equal(await setup.git('show', 'main:src/pages/about.astro'), '<h1>Draft</h1>');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 test('a new branch published from a blobless workspace starts from the GitHub head it contains', async () => {
@@ -215,7 +216,7 @@ test('a new branch published from a blobless workspace starts from the GitHub he
     assert.equal(await setup.git('rev-parse', 'feature^'), local);
     assert.equal(await setup.git('show', 'feature:README.md'), 'Repository documentation the site never edits');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 test('publishing refuses to rewind newer remote commits even when its lease matches', async () => {
@@ -232,7 +233,7 @@ test('publishing refuses to rewind newer remote commits even when its lease matc
     await assert.rejects(publishGitWorkspace(setup.root, source, setup.connection, manifest, { remote: setup.remote }), /Pull from GitHub/);
     assert.equal(await setup.git('rev-parse', 'HEAD'), remoteHead);
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -256,7 +257,7 @@ test('failed durable acknowledgement preserves the last confirmed commit and blo
       process.env['STUDIO_BACKEND_URL'] = backend;
     }
     setGitWorkspaceBusy(setup.root, 'idle');
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -270,7 +271,7 @@ test('committed changes are counted once in publishing availability', async () =
     await writeFile(path.join(setup.root, 'src/pages/index.astro'), '<h1>Another edit</h1>');
     assert.deepEqual(await gitWorkspaceAvailability(setup.root, source, setup.connection, state.manifest), { changed: true, commits: 2 });
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -284,7 +285,7 @@ test('Git status reads partial-clone metadata without downloading missing blobs'
     const head = await setup.git('rev-parse', 'HEAD');
     const blob = await setup.git('rev-parse', 'HEAD:README.md');
     const state = await setup.workspace.load();
-    await rm(state.git.directory, { recursive: true, force: true });
+    removeFolder(state.git.directory);
     await setup.git('clone', '--quiet', '--bare', '--no-local', '--filter=blob:none', setup.remote, state.git.directory);
     await writeLocalGitWorkspace(setup.root, {
       ...state.manifest,
@@ -299,6 +300,6 @@ test('Git status reads partial-clone metadata without downloading missing blobs'
     assert.equal(info.ahead, 0);
     assert.ok((await run(['rev-list', '--objects', '--missing=print', head])).includes('?' + blob), 'Status did not hydrate repository content');
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });

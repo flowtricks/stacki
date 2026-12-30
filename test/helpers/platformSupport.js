@@ -12,6 +12,7 @@ const { NODE_PROJECTOR, NodeDocumentDisk } = require('#dist/electron/documents/d
 const { createDocumentTelemetry } = require('#dist/electron/documents/documentTelemetry.js');
 const { planIntent } = require('#dist/shared/engine/planner.js');
 const { atomicDirectoryOf } = require('#dist/electron/documents/atomicDirectory.js');
+const { removeFolder } = require('./removeFolder.ts');
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -33,7 +34,7 @@ async function scratch(base, run) {
   try {
     return await run(root);
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 }
 

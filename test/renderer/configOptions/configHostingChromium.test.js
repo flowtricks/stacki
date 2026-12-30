@@ -22,6 +22,7 @@ const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const esbuild = require('esbuild');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 const check = (what, condition, detail) => {
@@ -85,7 +86,7 @@ async function inputs() {
       integrationPlan: option.value,
     };
   } finally {
-    fs.rmSync(parent, { recursive: true, force: true });
+    removeFolder(parent);
   }
 }
 
@@ -228,7 +229,7 @@ app.whenReady().then(async () => { try {
   delete environment.ELECTRON_RUN_AS_NODE;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-site-hosting-data-'));
   const run = spawnSync(electronPath, [probe, '--use-mock-keychain', `--user-data-dir=${profile}`], { encoding: 'utf8', timeout: 120_000, env: environment });
-  fs.rmSync(profile, { recursive: true, force: true });
+  removeFolder(profile);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   if (!line) {
     check('the browser probe ran', false, (run.stderr || run.stdout || '').slice(0, 2000));

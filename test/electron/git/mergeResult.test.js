@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 const execute = promisify(execFile);
 const { mergeBranch, resolveMerge } = require('#dist/electron/git/gitBranches.js');
 const { renderResolved } = require('#dist/electron/git/conflicts.js');
@@ -64,7 +65,7 @@ for (const autoCRLF of ['false', 'true']) {
       assert.equal((await command(value.directory, 'rev-list', '--parents', '-n', '1', 'HEAD')).split(' ').length, 3);
       assert.equal(await command(value.directory, 'status', '--porcelain'), '');
     } finally {
-      await fs.rm(value.directory, { recursive: true, force: true });
+      removeFolder(value.directory);
     }
   });
 }
@@ -94,6 +95,6 @@ test('stale source, target branch, and clean reruns never commit an outdated res
     assert.equal(await command(value.directory, 'rev-parse', 'HEAD'), newer);
     assert.equal(await command(value.directory, 'status', '--porcelain'), '');
   } finally {
-    await fs.rm(value.directory, { recursive: true, force: true });
+    removeFolder(value.directory);
   }
 });

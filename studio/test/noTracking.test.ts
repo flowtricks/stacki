@@ -6,7 +6,7 @@
 // source check. Nothing here contacts a network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,7 @@ import { findTrackingFailures, NO_TRACKING_SOURCE, type NoTrackingInput, type Te
 import { readNoTrackingInput } from '../scripts/noTrackingTree';
 import { runPublishCommand } from '../vendor/stacki/electron/project/publishCommands';
 import { STUDIO_TELEMETRY_DISABLED, withStudioTelemetryDisabled } from '../vendor/stacki/shared/properties/studioTelemetry';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const studio = fileURLToPath(new URL('../', import.meta.url));
 const LAUNCH = 'spawn(tool, { env: withStudioTelemetryDisabled(process.env) });';
@@ -181,7 +182,7 @@ test('without a build the check skips only the build, and a required build must 
     await assert.rejects(readNoTrackingInput(path.join(empty, 'studio'), 'required'), /no dist directory/);
     assert.equal((await readNoTrackingInput(path.join(empty, 'studio'), 'when-present')).distribution, undefined);
   } finally {
-    await rm(empty, { recursive: true, force: true });
+    removeFolder(empty);
   }
 });
 
@@ -235,7 +236,7 @@ test('astro-studio dev starts Astro with the opt-outs, over an inherited value',
   const previous = { ...process.env };
   context.after(async () => {
     process.env = previous;
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   await mkdir(path.join(workspace, 'node_modules/astro/bin'), { recursive: true });
   await writeFile(path.join(workspace, 'package.json'), '{}');
@@ -256,7 +257,7 @@ test('a publish forwards what Studio was started with, so the shared code needs 
   const previous = { ...process.env };
   context.after(async () => {
     process.env = previous;
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   const wrangler = path.join(root, 'node_modules/.bin/wrangler');
   await mkdir(path.dirname(wrangler), { recursive: true });

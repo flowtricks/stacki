@@ -11,6 +11,7 @@ import type { DesktopPublisher } from '#dist/electron/project/publisher.js';
 import { DeployLinkStore } from '#dist/electron/project/deployLinkStore.js';
 import { list, record, text } from '#dist/shared/core/boundary.js';
 import type { PublishConfig } from '#dist/shared/properties/publishConfig.js';
+import { removeFolder } from './removeFolder.ts';
 
 setToolPathHome(os.homedir());
 
@@ -57,7 +58,7 @@ const DEFAULT_SCRIPTS = ['build', 'build:staging', 'before', 'after', 'ship', 'd
 
 export async function publishSite(context: TestContext, options: SiteOptions) {
   const directory = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-custom-publish-')));
-  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   const root = path.join(directory, 'site');
   const remote = path.join(directory, 'remote.git');
   const userData = path.join(directory, 'user-data');

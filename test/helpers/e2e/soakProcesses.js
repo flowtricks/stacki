@@ -20,6 +20,7 @@ const childProcess = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { removeFolder } = require('../removeFolder.ts');
 
 const RUN_DIRECTORY_PREFIX = 'stacki-style-soak-';
 const REGISTRY_FILE = 'soak-run.json';
@@ -200,7 +201,7 @@ function removeStaleRunDirectories(olderThanMs, temporary) {
     }
     try {
       if (Date.now() - fs.statSync(directory).mtimeMs >= olderThanMs && processesOfRun(directory).length === 0) {
-        fs.rmSync(directory, { recursive: true, force: true });
+        removeFolder(directory);
       }
     } catch {
       // Removed meanwhile, or busy (Windows): the next run tries again.

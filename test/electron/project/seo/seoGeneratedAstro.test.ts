@@ -29,6 +29,7 @@ import { routeMatcher } from '#dist/shared/properties/seo/sitemap/sitemapRoutes.
 import { parseSitemapFile } from '#dist/shared/properties/seo/sitemap/sitemapXml.js';
 import { longTemporaryFolder } from '../../../helpers/longTemporaryFolder.ts';
 import { pollUntil, waitFor } from '../../../helpers/waitFor.js';
+import { removeFolder } from '../../../helpers/removeFolder.ts';
 
 const STUDIO_MODULES = path.resolve('studio/node_modules');
 const ASTRO_BIN = path.join(STUDIO_MODULES, 'astro/bin/astro.mjs');
@@ -57,7 +58,7 @@ function linkModules(project: string, extra: string | undefined): void {
   const link = (source: string, name: string): void => {
     const at = path.join(target, name);
     fs.mkdirSync(path.dirname(at), { recursive: true });
-    fs.rmSync(at, { force: true, recursive: true });
+    removeFolder(at);
     fs.symlinkSync(source, at, 'junction');
   };
   for (const folder of [STUDIO_MODULES, ...(extra === undefined ? [] : [extra])]) {
@@ -105,7 +106,7 @@ function onCleanup(context: TestContext, run: () => void | Promise<void>): void 
 
 function fixture(context: TestContext, files: Readonly<Record<string, string>>, extra?: string): string {
   const root = longTemporaryFolder('stacki-seo-astro-');
-  onCleanup(context, () => fs.rmSync(root, { recursive: true, force: true }));
+  onCleanup(context, () => removeFolder(root));
   for (const [file, text] of Object.entries({ 'package.json': '{ "name": "seo-fixture", "type": "module", "dependencies": { "astro": "^7" } }\n', ...files })) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     fs.writeFileSync(path.join(root, file), text);
@@ -248,7 +249,7 @@ test('an endpoint-made robots.txt: the preview’s answer, a temporary build and
   assert.equal(stopped.lastBuild?.files[0]?.text, built, 'the last build is offered as it is');
 
   const seams = realBuild();
-  onCleanup(context, () => fs.rmSync(seams.temporary, { recursive: true, force: true }));
+  onCleanup(context, () => removeFolder(seams.temporary));
   const temporary = await new SeoGenerated().build(root, 'robots', { previewOrigin: undefined, ask: {}, canBuild: true }, seams);
   assert.equal(temporary.problem, undefined);
   assert.equal(temporary.result?.origin, 'built');

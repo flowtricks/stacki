@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { connectRepository } = require('#dist/electron/git/githubRepository.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 
 test('existing repositories accept safe pushes and refuse unrelated history', async () => {
@@ -56,7 +57,7 @@ test('existing repositories accept safe pushes and refuse unrelated history', as
     assert.equal(refused.ok, false);
     assert.equal(git(remote, ['rev-parse', 'refs/heads/main']).trim(), published);
   } finally {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 
@@ -99,12 +100,12 @@ test('clone handler creates a new Astro checkout and refuses an existing directo
     fs.writeFileSync(path.join(source, 'apps', 'web', 'astro.config.mjs'), 'export default {};');
     git(source, ['add', '--all']);
     git(source, ['commit', '--message', 'Move the site']);
-    fs.rmSync(result.projectPath, { recursive: true, force: true });
+    removeFolder(result.projectPath);
     const monorepo = await clone({}, { repository: 'owner/site' });
     assert.equal(monorepo.canceled, false);
     assert.deepEqual(monorepo.nested.sites, [{ projectPath: path.join(parent, 'site', 'apps', 'web'), relative: 'apps/web', name: undefined }]);
   } finally {
     tools.run = originalRun;
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });

@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { batchFiles, formatTree } from '../../../scripts/policy/formatTree.mts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 // The runner starts every suite at the repository root.
 const REPOSITORY = process.cwd();
@@ -75,7 +76,7 @@ test('an unformatted file in a locally excluded folder does not fail the format 
     put(root, 'built/generated.ts', UNFORMATTED);
     assert.equal(quietFormat(root), 0);
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -94,6 +95,6 @@ test('every file git counts is still checked: tracked, new, and a formerly exclu
     put(root, '.git/info/exclude', '');
     assert.equal(quietFormat(root), 1, 'without the exclude the notes folder is checked like any other');
   } finally {
-    rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });

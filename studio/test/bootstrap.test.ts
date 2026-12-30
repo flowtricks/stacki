@@ -1,7 +1,7 @@
 // Goal: repository links cannot block startup, escape the draft, or disappear when publishing.
 // Method: restore real Git trees through a local remote, including links and rejected tree entries.
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, rm, lstat, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, lstat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,6 +11,7 @@ import { publishGit, type PublishGit } from '../src/features/publishing/publishG
 import { published } from '../src/features/publishing/publishFailure';
 import { capturePublishSource, publishTreeFiles } from '../src/features/publishing/publishSource';
 import { nativePublish } from '../src/features/github/nativePublish';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const connection = { repository: 'owner/site', branch: 'main', token: 'fixture-token' };
 interface Entry {
@@ -60,7 +61,7 @@ test('startup omits links while publishing preserves them', async (context) => {
     { path: 'outside-link', mode: '120000', content: '/etc/passwd' },
   ];
   const state = await fixture(entries);
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   assert.equal((await publishTreeFiles(state.git, state.head)).ok, false);
   assert.deepEqual(await restore(state), { ok: true, value: state.head });
   for (const entry of entries) {
@@ -87,7 +88,7 @@ test('startup omits links while publishing preserves them', async (context) => {
 
 test('link-only repositories never trigger a full index checkout', async (context) => {
   const state = await fixture([{ path: 'link', mode: '120000', content: '/etc/passwd' }]);
-  context.after(() => rm(state.root, { recursive: true, force: true }));
+  context.after(() => removeFolder(state.root));
   assert.deepEqual(await restore(state), { ok: true, value: state.head });
   await assert.rejects(lstat(path.join(state.workspace, 'link')), { code: 'ENOENT' });
 });
@@ -98,7 +99,7 @@ test('startup rejects runtime state and submodules before writing', async (conte
       { path: 'src/index.astro', mode: '100644', content: 'must not be written' },
       { path: invalid, mode: '100644', content: 'invalid' },
     ]);
-    context.after(() => rm(state.root, { recursive: true, force: true }));
+    context.after(() => removeFolder(state.root));
     if (invalid === 'submodule') {
       published(await publishGit(state.git, ['update-index', '--cacheinfo', '160000', state.head, invalid]));
       const tree = published(await publishGit(state.git, ['write-tree']));

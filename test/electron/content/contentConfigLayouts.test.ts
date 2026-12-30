@@ -22,6 +22,7 @@ import { bunSite, type BunLayout } from '../../helpers/bunSite.ts';
 import { writeIsolatedInstall, type IsolatedPackage } from '../../helpers/isolatedInstall.ts';
 import { longTemporaryFolder } from '../../helpers/longTemporaryFolder.ts';
 import { pnpmSite, type FixtureLibrary } from '../../helpers/pnpmSite.ts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const BUNDLERS = ['esbuild', 'rolldown'] as const;
 type Bundler = (typeof BUNDLERS)[number];
@@ -158,7 +159,7 @@ test('a project opened through a link is read as well as one opened where it is'
   const root = emptyProject(context);
   writeIsolatedInstall(root, packagesWith('esbuild'), ['astro']);
   const holder = longTemporaryFolder('stacki-layout-link-');
-  context.after(() => fs.rmSync(holder, { recursive: true, force: true }));
+  context.after(() => removeFolder(holder));
   const linked = path.join(holder, 'site');
   fs.symlinkSync(root, linked, process.platform === 'win32' ? 'junction' : 'dir');
   fs.mkdirSync(path.join(root, 'src'));

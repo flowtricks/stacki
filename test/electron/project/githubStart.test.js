@@ -15,11 +15,12 @@ const { execFileSync } = require('node:child_process');
 const { parseGitHubSource, parseGitHubStartRequest, parseGitHubStartInspectReply, branchValid } = require('#dist/shared/ipc/githubStart.js');
 const { inspectRepository } = require('#dist/electron/project/githubStart/githubStartInspect.js');
 const { createFromGitHub, cloneArguments, cloneEnvironment, cloneProblem } = require('#dist/electron/project/githubStart/githubStartCreate.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const folders = [];
 test.after(() => {
   for (const folder of folders) {
-    fs.rmSync(folder, { recursive: true, force: true });
+    removeFolder(folder);
   }
 });
 const temporary = (prefix) => {

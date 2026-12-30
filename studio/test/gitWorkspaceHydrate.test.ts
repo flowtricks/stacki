@@ -33,6 +33,7 @@ import { published } from '../src/features/publishing/publishFailure';
 import { RepositorySync } from '../src/features/github/sync';
 import { createRooms } from '../src/features/collaboration/rooms';
 import { changedObjects } from '../src/features/history/gitWorkspaceChanges';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const DOCUMENTS = 25;
 
@@ -59,7 +60,7 @@ async function blobless(documents = DOCUMENTS) {
     remote: [{ name: 'main', head }],
   };
   const remote = pathToFileURL(setup.remote).href;
-  await rm(initial.git.directory, { recursive: true, force: true });
+  removeFolder(initial.git.directory);
   await initializeGitWorkspace(initial.git, setup.connection, manifest, { remote });
   const run = gitWorkspaceRun(initial.git);
   await run(['config', 'remote.origin.uploadpack', counter.replaceAll('\\', '/')]);
@@ -248,7 +249,7 @@ test('startup restores unpublished commits from a checkpoint without per-file re
     assert.ok(manifest?.bundle);
     await writeFile(path.join(fixture.setup.root, 'src/pages/index.astro'), '<h1>Original</h1>');
     await writeFile(path.join(fixture.setup.root, 'src/pages/about.astro'), '<h1>About</h1>');
-    await rm(fixture.git.directory, { recursive: true, force: true });
+    removeFolder(fixture.git.directory);
     await initializeGitWorkspace(fixture.git, fixture.setup.connection, manifest, { remote: fixture.remote });
     // The commit fetch above used Git's own transport; count what comes after it.
     await fixture.run(['config', 'remote.origin.uploadpack', path.join(fixture.setup.parent, 'upload-pack').replaceAll('\\', '/')]);
@@ -332,7 +333,7 @@ test('a lock left by a stopped Git command does not block every later action', a
     assert.equal(response.status, 200, await response.text());
   } finally {
     await server.stop();
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });
 
@@ -355,6 +356,6 @@ test('a sync check that failed before Git took over does not keep publishing blo
     await writeLocalGitWorkspace(setup.root, manifest);
     assert.deepEqual(await synchronization.latest(), { kind: 'idle' });
   } finally {
-    await rm(setup.parent, { recursive: true, force: true });
+    removeFolder(setup.parent);
   }
 });

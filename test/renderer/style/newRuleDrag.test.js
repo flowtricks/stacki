@@ -18,6 +18,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { jsLiteral } = require('../../helpers/codeLiteral.js');
 const { pollUntil } = require('../../helpers/waitFor.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const WAIT_MS_MAX = 15000;
 const POLL_MS = 25;
@@ -110,7 +111,7 @@ async function orchestrate() {
       }
     }
   } finally {
-    fs.rmSync(work, { recursive: true, force: true });
+    removeFolder(work);
   }
 }
 

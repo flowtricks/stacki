@@ -32,12 +32,11 @@ const path = require('node:path');
 const { ROOT, repoPath } = require('../sources.js');
 const { classicScrollbarArguments } = require('../classicScrollbars.js');
 const { RUN_DIRECTORY_PREFIX, reapStaleSoakServers, stopRun, stopRunNow, watchdogOptions, writeRegistry } = require('./soakProcesses.js');
+const { removeFolder } = require('../removeFolder.ts');
 
 const SITE_SOURCE = repoPath('studio/test/fixtures/site');
 const OVERLAY_SOURCE = repoPath('test/fixtures/style-soak');
 const SITE_COPY_SKIP = new Set(['node_modules', '.astro', 'dist', '.stacki']);
-const REMOVE_ATTEMPTS_MAX = 8;
-const REMOVE_RETRY_MS = 250;
 const CLONE_TIMEOUT_MS = 180000;
 const RENDERER_TREE = Object.freeze(['src', 'shared', 'index.html', 'vite.config.mjs', 'tsconfig.json', 'scripts/build/rendererCsp.mts']);
 const ARCHIVE_BYTES_MAX = 512 * 1024 * 1024;
@@ -90,18 +89,12 @@ function cloneModules(target) {
   fs.cpSync(source, destination, { recursive: true, verbatimSymlinks: true });
 }
 
+// A run that passed is not failed by what it leaves behind.
 async function removeWithRetries(directory) {
-  for (let attempt = 1; attempt <= REMOVE_ATTEMPTS_MAX; attempt += 1) {
-    try {
-      fs.rmSync(directory, { recursive: true, force: true });
-      return;
-    } catch (error) {
-      if (attempt === REMOVE_ATTEMPTS_MAX) {
-        console.warn(`[soak] could not remove ${directory}: ${String(error)}`);
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, REMOVE_RETRY_MS * attempt));
-    }
+  try {
+    removeFolder(directory);
+  } catch (error) {
+    console.warn(`[soak] could not remove ${directory}: ${String(error)}`);
   }
 }
 
@@ -192,7 +185,7 @@ async function runSoak({ scenarioModule, options, keepDirectory, scrollbars = 'a
   const teardownNow = (reason) => {
     stopRunNow(directory);
     if (!keepDirectory) {
-      fs.rmSync(directory, { recursive: true, force: true });
+      removeFolder(directory);
     }
     console.error(`[soak] stopped the run (${reason})`);
   };

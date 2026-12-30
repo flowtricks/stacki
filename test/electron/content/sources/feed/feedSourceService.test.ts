@@ -23,6 +23,7 @@ import { parseFeedPreview, parseFeedRefreshAnswer } from '#dist/shared/propertie
 import { parseSourcePlan, parseSourceStep } from '#dist/shared/properties/cmsSources/csvSourceContract.js';
 import { parseRemoteDocumentList } from '#dist/shared/properties/cmsRemote.js';
 import { startTestServer, testFetch, PUBLIC_IPV4 } from '../../../../helpers/safeFetchServer.ts';
+import { removeFolder } from '../../../../helpers/removeFolder.ts';
 
 const ROOT = process.cwd();
 const STUDIO_MODULES = path.join(ROOT, 'studio/node_modules');
@@ -59,7 +60,7 @@ const projects: string[] = [];
 test.after(() => {
   stopAllServices();
   for (const directory of projects) {
-    fs.rmSync(directory, { recursive: true, force: true });
+    removeFolder(directory);
   }
 });
 

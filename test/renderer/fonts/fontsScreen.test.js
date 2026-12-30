@@ -35,6 +35,7 @@ const esbuild = require('esbuild');
 const { spawnSync } = require('node:child_process');
 const { ROOT, repoPath } = require('../../helpers/sources.js');
 const { hostsIn } = require('../../helpers/urlHosts.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const failures = [];
 const check = (what, condition, detail) => {
@@ -197,7 +198,7 @@ async function states() {
   );
   fs.writeFileSync(path.join(site, 'node_modules/astro/package.json'), '{ "version": "6.1.0" }\n');
   const old = service.read(site, all);
-  fs.rmSync(parent, { recursive: true, force: true });
+  removeFolder(parent);
   check(
     'the fixtures describe',
     main.ok && broken.ok && old.ok && inspection.ok && plan.ok && replacePlan.ok,
@@ -496,7 +497,7 @@ app.whenReady().then(async () => { try {
   // A throwaway profile and the mock keychain: the probe never reads the person's app data or their keychain.
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-fonts-screen-profile-'));
   const run = spawnSync(electronPath, [probe, '--use-mock-keychain', `--user-data-dir=${profile}`], { encoding: 'utf8', timeout: 120_000, env: environment });
-  fs.rmSync(profile, { recursive: true, force: true });
+  removeFolder(profile);
   const line = (run.stdout || '').split('\n').find((text) => text.startsWith('RESULT '));
   if (!line) {
     check('the browser probe ran', false, (run.stderr || run.stdout || '').slice(0, 2000));

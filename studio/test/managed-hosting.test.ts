@@ -3,7 +3,7 @@
 // and negative cases proving other destinations and custom hooks are not silently redirected.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { Publisher, type PublishState } from '../src/features/publishing/publish';
@@ -13,6 +13,7 @@ import { ok } from '../vendor/stacki/shared/core/result';
 import { record } from '../src/shared/validation';
 import { published } from '../src/features/publishing/publishFailure';
 import { publishGit } from '../src/features/publishing/publishGit';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const hosting = { provider: 'cloudflare-workers', accountId: 'account', project: 'cms' } as const;
 const config = { ...DEFAULT_PUBLISH_CONFIG, hosting };
@@ -21,7 +22,7 @@ const revision = 'b'.repeat(40);
 for (const deployment of ['live', 'pending'] as const) {
   test(`managed publishing skips the duplicate build and reports ${deployment}`, async (context) => {
     const { root, source } = await managedFixture();
-    context.after(() => rm(root, { recursive: true, force: true }));
+    context.after(() => removeFolder(root));
     let commits = 0;
     let confirmations = 0;
     const states: PublishState[] = [];

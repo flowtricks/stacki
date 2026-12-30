@@ -3,7 +3,7 @@
 // workflow is review and for a reviewer's publish in a project that publishes directly.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { Publisher } from '../src/features/publishing/publish';
@@ -11,6 +11,7 @@ import { DEFAULT_PUBLISH_CONFIG } from '../vendor/stacki/shared/properties/publi
 import { reviewBranch } from '../vendor/stacki/shared/properties/publishReview';
 import { ok } from '../vendor/stacki/shared/core/result';
 import { parsePublishState } from '../src/features/publishing/publishClient';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 test('review outcome preserves draft baseline and excludes deployment side effects', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'studio-review-'));
@@ -66,7 +67,7 @@ test('review outcome preserves draft baseline and excludes deployment side effec
     assert.equal(failed.kind, 'failed');
     assert.equal(submitted, 1);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });
 
@@ -125,6 +126,6 @@ test('a publish asked for by a reviewer opens a review even where the project pu
     assert.equal(submitted, 2);
     assert.equal(await readFile(path.join(root, '.stacki/studio/state/github-base.json'), 'utf8'), baseline);
   } finally {
-    await rm(root, { recursive: true, force: true });
+    removeFolder(root);
   }
 });

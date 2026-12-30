@@ -18,6 +18,7 @@ const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { watchRestartTriggers } = require('#dist/electron/preview/restartWatcher.js');
 const { checkAstroConfig } = require('#dist/electron/preview/configCheck.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
 
 const STUDIO_MODULES = repoPath('studio/node_modules');
@@ -70,7 +71,7 @@ function fixture(context) {
       child?.kill('SIGKILL');
       throw error;
     }
-    fs.rmSync(root, { recursive: true, force: true });
+    removeFolder(root);
   });
   // Writes `file`, waits for the watcher to report it, and answers the report as the scheduler would.
   const changeAndRestart = async (file, text) => {
@@ -132,7 +133,7 @@ test('the config check: a config that loads, one with a syntax error, one that t
 
 test('the config check without Node or without Astro: unchecked, so the restart goes ahead as before', async (context) => {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-config-unchecked-')));
-  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   fs.writeFileSync(path.join(root, 'astro.config.mjs'), 'export default {};\n');
   assert.equal((await checkAstroConfig(root, {}, { nodeBin: () => undefined })).kind, 'unchecked');
   const withoutAstro = await checkAstroConfig(root, {});

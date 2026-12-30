@@ -16,6 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFile } = require('node:child_process');
 const loadRenderer = require('../../helpers/rendererModule');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 const { parseNumstat, countTextLines, readChangedLines } = loadRenderer('electron/git/gitHistory.ts');
 const { MAIN_LIMITS } = loadRenderer('electron/lib/mainLimits.ts');
@@ -36,7 +37,7 @@ const sh = async (directory, ...args) => (await git(directory, args)).stdout.tri
 
 async function repository(context, name) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), `stacki-lines-${name}-`));
-  context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  context.after(() => removeFolder(directory));
   await sh(directory, 'init', '-q', '-b', 'main', '.');
   await sh(directory, 'config', 'user.email', 'tim@example.com');
   await sh(directory, 'config', 'user.name', 'Tim Ricks');
@@ -125,7 +126,7 @@ test('before the first commit, staged and new files count; a link is not followe
   write(directory, 'src/b.astro', linesOf(6));
   await sh(directory, 'add', 'src/b.astro');
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-lines-outside-'));
-  context.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  context.after(() => removeFolder(outside));
   write(outside, 'secret.txt', linesOf(500));
   fs.symlinkSync(path.join(outside, 'secret.txt'), path.join(directory, 'src/link.txt'));
   assert.equal(await readChangedLines(git, directory, { born: false }), 10, 'the staged file and the new one; the link adds nothing');

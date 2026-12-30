@@ -18,6 +18,7 @@ import { test } from 'node:test';
 import { buildSync } from 'esbuild';
 import { sheetSourceService } from '#dist/electron/content/sources/sheet/sheetSourceService.js';
 import { scratchFolder, sheetFetch, startSheetServer } from '../../helpers/sheetServer.ts';
+import { removeFolder } from '../../helpers/removeFolder.ts';
 
 const require = createRequire(import.meta.url);
 const ID = '1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcd';
@@ -261,7 +262,7 @@ test('the sheet link step, its review and a stale sheet table, in Chromium', ele
   );
   fs.writeFileSync(path.join(directory, 'probe.js'), PROBE);
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-sheet-chromium-'));
-  context.after(() => fs.rmSync(userData, { recursive: true, force: true }));
+  context.after(() => removeFolder(userData));
   // The variable must be absent, not empty: an empty value still makes Electron run as plain Node on Windows.
   const environment = { ...process.env };
   delete environment['ELECTRON_RUN_AS_NODE'];

@@ -14,6 +14,7 @@ import { availabilityRoutes } from '../src/features/publishing/availabilityRoute
 import { parsePublishedStatusFiles, readDeployedStatusRevision } from '../src/features/publishing/publishStatusRemote';
 import { parsePublishAvailability, publishButtonState } from '../vendor/stacki/shared/properties/publishState';
 import { ok } from '../vendor/stacki/shared/core/result';
+import { removeFolder } from '../../test/helpers/removeFolder';
 
 const revision = 'a'.repeat(40);
 const otherRevision = 'b'.repeat(40);
@@ -22,7 +23,7 @@ const source = '<h1>Hello</h1>';
 
 test('source comparison follows edits, undo, additions, modes, and explicit deletions', async (t) => {
   const fixture = await sourceFixture();
-  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  t.after(() => removeFolder(fixture.root));
   const status = new PublishStatusSource(fixture.root);
   const remote = parsePublishedStatusFiles({ truncated: false, tree: [fixture.entry] });
   assert.equal(await status.differs(remote), false);
@@ -59,7 +60,7 @@ test('source comparison follows edits, undo, additions, modes, and explicit dele
 
 test('source checks reject symlinks and never allocate snapshot files', async (t) => {
   const fixture = await sourceFixture();
-  t.after(() => rm(fixture.root, { recursive: true, force: true }));
+  t.after(() => removeFolder(fixture.root));
   const before = await readdir(fixture.root);
   const status = new PublishStatusSource(fixture.root);
   await status.differs(new Map());
@@ -101,7 +102,7 @@ for (const scenario of [
 ]) {
   test(`HTTP status: ${scenario.github}/${scenario.hosting}/${scenario.deployed}`, async (t) => {
     const fixture = await sourceFixture();
-    t.after(() => rm(fixture.root, { recursive: true, force: true }));
+    t.after(() => removeFolder(fixture.root));
     await writeFile(path.join(fixture.root, file), scenario.draft);
     let connections = 0;
     const route = availabilityRoutes(
