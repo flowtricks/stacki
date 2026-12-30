@@ -9,7 +9,7 @@
 // renders is copied: dependency, build, cache and history folders are skipped at every depth (DESIGN_SKIPPED_NAMES),
 // so a project that holds a second app with its own node_modules costs nothing for it. The packages the project runs
 // on are copied too (designModules.ts): its own node_modules and, in a workspace, the root's, with the copy as deep
-// below it as the project is, with the few config files there that the project's tsconfig extends (designTsconfig.ts).
+// below it as the project is, with the few config files there that the project's tsconfig extends (lib/extendedConfigs.ts).
 // Each node_modules is cloned in one call (`cp -c`, copy-on-write on macOS: seconds, and no disk until
 // a file changes; Windows and Linux copy it file by file, copy-on-write where the file system can), because Astro
 // resolves packages by walking up from the project; a symlinked one would let the dev server write its caches into
@@ -37,7 +37,7 @@ import { isPathWithin } from '../../lib/platform';
 import { stopServersIn, type StopOutcome } from './designLeftovers';
 import { INSTALL_FOLDERS_MAX } from '../../lib/installFolders';
 import { copyModules, inBatches, inCopy, modulesSealed, planModules, type ModulesPlan } from './designModules';
-import { isSecretFile } from './designSecrets';
+import { isSecretFile } from '../../lib/secretFiles';
 import type { DesignEnterRefusal } from '../../../shared/ipc/designSession';
 
 export const DESIGN_SANDBOX_LIMITS = {

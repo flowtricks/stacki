@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createSandbox, ensurePrivateDirectory, sweepSandboxes, sandboxesRoot } from '#dist/electron/handlers/designMode/designSandbox.js';
-import { isSecretFile } from '#dist/electron/handlers/designMode/designSecrets.js';
+import { isSecretFile } from '#dist/electron/lib/secretFiles.js';
 import { applyFrame, captureChanges } from '#dist/electron/handlers/designMode/designFrames.js';
 import { draftFolder, readDraft, saveDraft } from '#dist/electron/handlers/designMode/designDrafts.js';
 import { createDesignSessions } from '#dist/electron/handlers/designMode/designModeHandlers.js';

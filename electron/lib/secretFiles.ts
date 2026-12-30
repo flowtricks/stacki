@@ -1,6 +1,6 @@
-// Design mode (experimental, removable: docs/design-mode/REMOVE.md): which files hold secrets.
+// Which of a project's files hold secrets, by name.
 
-/** A file whose content is a secret: never kept in a draft, and deleted on its own from a copy that cannot go yet. */
+/** Whether a file's content is a secret: never kept or copied without need, and the first to go from a copy that is removed. */
 export function isSecretFile(rel: string): boolean {
   const name = rel.split('/').at(-1) ?? rel;
   if (name.startsWith('.env') || name === '.dev.vars') {

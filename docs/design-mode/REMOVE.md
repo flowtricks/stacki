@@ -142,7 +142,7 @@ and main refuses to begin a session.
   there, below a clone of the root's node_modules (`electron/handlers/designMode/designModules.ts`); a package of its
   own that is really anywhere else, a sibling project of the workspace included, refuses the copy. The config files
   above the site that its tsconfig extends are copied too, only those, and only when they really are in the workspace
-  (`designTsconfig.ts`).
+  (`electron/lib/extendedConfigs.ts`).
   Dependency, build, cache and worktree folders are skipped at every depth; a preflight with hard bounds refuses a project too large, naming its largest folder, before
   anything is copied; the walk and the copy are asynchronous and can be cancelled. The project itself is the
   original the frames are compared with (read only), so nothing is copied twice. A project that links outside itself is refused, because a write through such a
@@ -227,7 +227,8 @@ byte-identical afterwards.
 3. Optionally delete `design-drafts/` (and `design-sandboxes/`, which is empty unless the app crashed during a
    session) from Stacki's user data folder: once the feature is gone nothing reads or sweeps them.
 
-Kept on purpose: the mode buttons and their registry (`src/features/ai/panelModes.ts`, `sessions/ModeButtons.tsx`),
+Kept on purpose: `electron/lib/extendedConfigs.ts` and `electron/lib/secretFiles.ts`, which reading content collections
+uses too; and the mode buttons and their registry (`src/features/ai/panelModes.ts`, `sessions/ModeButtons.tsx`),
 which belong to comment pins too. Nothing outside the lists above changes.
 
 Left behind: the `brush` entry of `src/ui/central/centralGeometry.tsx` (Central's "brush, color"), which only

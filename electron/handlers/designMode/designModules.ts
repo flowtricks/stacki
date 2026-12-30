@@ -14,10 +14,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { assert } from '../../../shared/core/assert';
 import { toRecord } from '../../../shared/core/record';
+import { extendedConfigs, type ExtendedConfig } from '../../lib/extendedConfigs';
 import { installFolders } from '../../lib/installFolders';
 import { readJson } from '../../lib/mainHelpers';
 import { isPathWithin } from '../../lib/platform';
-import { extendedConfigs, type ExtendedConfig } from './designTsconfig';
 
 export const DESIGN_MODULE_LIMITS = {
   /** File system operations in flight at once, during a walk and a copy. */

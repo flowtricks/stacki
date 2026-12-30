@@ -22,7 +22,7 @@ import {
   type DesignPlace,
 } from '../../../shared/ipc/designSession';
 import { ensurePrivateDirectory } from './designSandbox';
-import { isSecretFile } from './designSecrets';
+import { isSecretFile } from '../../lib/secretFiles';
 import { DESIGN_FRAME_LIMITS, type FileChange, type FrameFiles } from './designFrames';
 
 export const DESIGN_DRAFT_LIMITS = {
