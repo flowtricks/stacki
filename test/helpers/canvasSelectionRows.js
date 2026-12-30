@@ -222,6 +222,22 @@ const ROWS = [
     ],
   },
   {
+    // The selected card keeps its dashes; the pointer on another copy's words is that card's own hover, editable or read only.
+    id: 'loop-copy-not-selected-hovers-as-its-card',
+    steps: [
+      ['click', 'shared1', [0.5, 0.97]],
+      ['shows', only('shared1')],
+      ['dashes', 2],
+      ['hover', 'shared2.heading'],
+      ['shows', [...only('shared1'), 'hover shared2 [FeatureCard] component plain']],
+      ['hover', 'shared2.text'],
+      ['shows', [...only('shared1'), 'hover shared2 [FeatureCard] component plain']],
+      ['dashes', 2],
+      ['hover', 'shared1.heading'],
+      ['shows', [...only('shared1'), hoverWords('shared1', 'heading')]],
+    ],
+  },
+  {
     id: 'loop-sibling-after-typing',
     steps: [
       ['click', 'loop1.heading'],

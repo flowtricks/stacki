@@ -94,9 +94,9 @@ export function installTextMarks(source: MarkSource): () => void {
     pick = redrawn.state;
     const kept = redrawn.drawn;
     const at = held ? undefined : pointer;
-    // The selected instance's marked words first; otherwise any prop text under the pointer, selected or not.
+    // The selected instance's marked words first; otherwise any prop or slot text under the pointer that answers a hover.
     const marked = at ? markedUnder(shown, at) : undefined;
-    const hover = marked ?? (at ? hoverBeforeSelect(source, at) : undefined);
+    const hover = marked ?? (at ? reachedUnder(source, at, answersHover(source)) : undefined);
     // Words a closed component writes itself (no prop or slot of the instance reaches them) get nothing: the pointer on them
     // is the component's own hover (closedComponentReach.ts).
     const refused = at && hover === undefined ? refusedAt(source, at) : undefined;
@@ -111,6 +111,7 @@ export function installTextMarks(source: MarkSource): () => void {
     // The words under the pointer are reported whether or not their instance is selected: a dashed mark turns solid and named,
     // and prop or slot text inside an unselected instance draws its own hover outline and tag, so the element a single click
     // picks is the one that lights up (docs/canvas-closed-component-text.md). The instance around them takes the faint field look.
+    // The one exception is another copy of the selected instance (`answersHover`): the pointer there is that copy's own hover.
     const message = { type: 'avb:text-marks', hover: report(refused ?? hover), picked: report(kept) };
     const text = JSON.stringify(message);
     if (text !== reported) {
@@ -225,7 +226,7 @@ function spilledUnder(element: Element, nodes: readonly Text[], at: { readonly x
 // The words a single click picks: the selected instance's marked ones, else any editable prop text under the pointer, else
 // read-only prop text. Read-only words that are their instance's own root are the instance itself, as editable ones are.
 function wordsToPick(source: MarkSource, at: { readonly x: number; readonly y: number }): Words | undefined {
-  const editable = markedUnder(markedNow(source), at) ?? hoverBeforeSelect(source, at);
+  const editable = markedUnder(markedNow(source), at) ?? reachedUnder(source, at);
   if (editable !== undefined) {
     return editable;
   }
@@ -299,10 +300,25 @@ function reachable(words: Words, at: { readonly x: number; readonly y: number })
   return scope !== undefined && insideScope(top, scope);
 }
 
-// Prop or slot text under the pointer (a prop's words, or the words the page writes inside the instance), whether or not its instance is selected: the words a double click would edit once the component is
-// the selection. Only targets whose instance and element are on the pointer's own ancestor chain are matched, so a catalog of
-// thousands costs a set lookup each and a match for the few that are near the pointer.
-function hoverBeforeSelect(source: MarkSource, at: { readonly x: number; readonly y: number }): TextMatchAt | undefined {
+// Whether an element's words answer a hover. While their instance is selected only the selected copy is marked, so only that
+// copy's text does: the dash is drawn there alone, and a solid outline on another copy would name text that shows no mark. An
+// unselected instance has no selected copy, so every copy answers. One rule for editable and read-only words: when each lookup
+// decided for itself, the editable ones lost it.
+function answersHover(source: MarkSource): (element: Element, scope: string | undefined) => boolean {
+  const inSelectedCopy = selectedCopy(source);
+  const focus = source.focus();
+  return (element, scope) => scope === undefined || !focus.has(scope) || inSelectedCopy(element, scope);
+}
+
+// Prop or slot text under a point (a prop's words, or the words the page writes inside the instance), whether or not its instance is
+// selected, among the elements `accept` allows: a click takes every copy, a hover the ones `answersHover` names. Only targets whose
+// instance and element are on the pointer's own ancestor chain are matched, so a catalog of thousands costs a set lookup each and a
+// match for the few that are near the pointer.
+function reachedUnder(
+  source: MarkSource,
+  at: { readonly x: number; readonly y: number },
+  accept: (element: Element, scope: string | undefined) => boolean = () => true,
+): TextMatchAt | undefined {
   const catalog = source.catalog();
   if (!catalog || !source.visible()) {
     return undefined;
@@ -320,7 +336,7 @@ function hoverBeforeSelect(source: MarkSource, at: { readonly x: number; readonl
     if (!isEditableThroughProps(textReach({ loaded: true, covering: target }))) {
       continue;
     }
-    for (const match of matchesWhere(catalog, (candidate) => candidate === target)) {
+    for (const match of matchesWhere(catalog, (candidate) => candidate === target, accept)) {
       // Words held by an element that carries the instance's own path are the component itself (its hover is the hover),
       // unless that element is the instance's root and frames them: a Button's `<a><slot /></a>` with padding around the words.
       if (pathsOf(match.element).includes(target.scope) && !drawnAsRun(match)) {
@@ -343,12 +359,7 @@ function refusedAt(source: MarkSource, at: { readonly x: number; readonly y: num
   if (!catalog || !source.visible()) {
     return undefined;
   }
-  const inCopy = selectedCopy(source);
-  const focus = source.focus();
-  // While its instance is selected only the selected copy is marked, so only that copy's text answers a hover: the dash is
-  // drawn there alone, and a solid outline on another copy would name text that shows no mark. An unselected instance has no
-  // selected copy, so every copy answers, as before.
-  return refusedUnder(catalog, at, (element, scope) => scope === undefined || !focus.has(scope) || inCopy(element, scope));
+  return refusedUnder(catalog, at, answersHover(source));
 }
 
 // The read-only prop text drawn under a point, among the elements `accept` allows. Of nested words the innermost is named,

@@ -141,7 +141,7 @@ the instance showed the component's default. `canvasPropSites.ts` finds where a 
 | A binding that leads to no one string (`a + b`, `cond ? x : y`, a call, data holding markup) | Refused by name, with the file to edit, like any other bound text; never written |
 
 Pointing at these words outlines and names them at once, with nothing selected (`frameTextMarks.ts`,
-`hoverBeforeSelect`); a single click selects the component and picks the words (solid outline and tag, the
+`reachedUnder`); a single click selects the component and picks the words (solid outline and tag, the
 component drawn as their parent).
 
 Read-only prop text (a refused binding: a computed value, a value other loop items share) is hovered, picked and

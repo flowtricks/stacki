@@ -9,7 +9,8 @@
 // `avb:text-focus` as the app does, with the selected copy. The dashed boxes the frame draws are compared with each copy's own
 // area for every copy, for no copy (every copy, as the selection outline draws it) and for a number past the end (the first, as
 // the outline draws it). Real mouse input then hovers marked words (the dash gives way to a reported hover, and comes back),
-// crosses a bold span inside the bound paragraph (the hover holds), clicks words in another copy while the first is still the
+// crosses a bold span inside the bound paragraph (the hover holds), points at words in another copy (no hover of their own, read
+// only once the frame has answered that move), clicks words in another copy while the first is still the
 // selection (the pick is in the clicked copy at once and stays there) and double clicks them (the editor opens in that copy).
 // The overlays the app draws from the frame's own messages are rendered to check the hover is a tagged outline beside the
 // selection's. The pointer part runs on macOS only, like every pointer probe (docs/release-runbook.md).
@@ -252,6 +253,24 @@ function overlays() {
        };
        const send = (type, at, extra) => win.webContents.sendInputEvent({ type, x: Math.round(at.x), y: Math.round(at.y), ...extra });
        const point = (at) => send('mouseMove', at);
+       // The frame's answer to a pointer is in once the page heard it there and drew after it. sendInputEvent returns before either, so
+       // a check that nothing (or nothing new) is reported read the time before the move, and passed whatever the frame went on to
+       // say; one slow read on a CI runner showed it. The move is repeated until it is heard, since a hidden window can drop one. The
+       // frame reports on an animation frame with postMessage, so a message the page posts itself, two animation frames later,
+       // arrives behind every report the move caused.
+       const hearPointer = () => inFrame('window.pointerAt = undefined; addEventListener("mousemove", (e) => { window.pointerAt = [e.clientX, e.clientY]; }, true); undefined');
+       let answers = 0;
+       const answered = async (at) => {
+         await inFrame('window.pointerAt = undefined');
+         await waitFor({
+           what: 'the page heard the pointer at ' + JSON.stringify(at),
+           read: () => { point(at); return inFrame('window.pointerAt'); },
+           until: (heard) => Array.isArray(heard) && heard[0] === Math.round(at.x) && heard[1] === Math.round(at.y),
+         });
+         answers += 1;
+         await inFrame('requestAnimationFrame(() => requestAnimationFrame(() => parent.postMessage({ type: "probe:drawn", answer: ' + answers + ' }, "*"))); undefined');
+         await waitFor({ what: 'the page drew after the pointer', read: () => run('window.posts.some((m) => m.type === "probe:drawn" && m.answer === ' + answers + ')'), until: Boolean });
+       };
        const press = (at, clickCount = 1) => { send('mouseDown', at, { button: 'left', clickCount }); send('mouseUp', at, { button: 'left', clickCount }); };
        const untilState = async (what, accept) => {
          let last;
@@ -296,6 +315,7 @@ function overlays() {
        await post(CATALOG);
        await focus(0);
        await settled('the first copy is marked', 3);
+       await hearPointer();
        const slotWords = await wordsOf('a', 0);
        out.slotWords = slotWords;
        point(away);
@@ -312,16 +332,16 @@ function overlays() {
        point({ x: paragraph.x + 5, y: paragraph.y + paragraph.h / 2 });
        out.plainHover = await untilState('the bound paragraph is hovered', (m) => m.hover !== undefined);
        await run('window.posts.length = 0');
-       point(middle(bold));
-       point({ x: bold.x + bold.w + 8, y: bold.y + bold.h / 2 });
-       point(middle(bold));
+       await answered(middle(bold));
+       await answered({ x: bold.x + bold.w + 8, y: bold.y + bold.h / 2 });
+       await answered(middle(bold));
        out.boldMarks = await settled('the paragraph keeps its hover over the bold span', 2);
        out.boldPosts = await run('window.posts.filter((m) => m.type === "avb:text-marks")');
        // Another copy is only the pointer's: no dash there, and no text hover of its own.
        point(away);
        await untilState('the hover ends', (m) => m.hover === undefined);
        await run('window.posts.length = 0');
-       point(middle(await wordsOf('a', 1)));
+       await answered(middle(await wordsOf('a', 1)));
        out.otherMarks = await settled('the first copy keeps its marks', 3);
        out.otherHover = (await state()) ?? null;
        // A click on the third copy's words while the first is still the selection: picked there at once, and still there after.
@@ -361,6 +381,10 @@ function overlays() {
        out.editorPosts = await run('window.posts.filter((m) => m.type === "avb:click-node").map((m) => ({ path: m.path, occurrence: m.occurrence }))');
        console.log('RESULT ' + JSON.stringify(out));
        app.quit();
+     }).catch((error) => {
+       // Said and ended at once: left unhandled, the window stays open until the suite's own two minute limit.
+       console.error('PROBE FAILED ' + String(error?.stack ?? error));
+       app.exit(1);
      });`,
   );
   const environment = { ...process.env };

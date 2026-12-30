@@ -41,7 +41,9 @@ file's path (`File.astro|0.1`). A closed component has no way to produce a blue 
   Nested words (a `strong` inside a marked paragraph) hover the innermost mark.
 - **Only the selected copy is marked.** An instance in a loop renders once per item and every copy has the same path, so
   `avb:text-focus` also carries the copy the selection outline is drawn on (`occurrence`, the overlay's `selOcc`; a Navigator
-  pick is the first copy). The frame marks, hovers and picks in that copy alone (`copyNodesOf`).
+  pick is the first copy). The frame marks and hovers in that copy alone (`copyNodesOf`, `answersHover`): the pointer on another
+  copy's words is that copy's own component hover, whether the words can be typed in or are read only. A click still picks the
+  words of any copy, and moves the selection there.
 - **Words a prop or the slot reaches hover before their instance is selected.** Prop text and slot text inside an unselected
   instance (a section's heading printed from its `heading` prop) draw their own hover outline and tag, and the instance around
   them keeps its own hover look (the 1px green outline and the faded green fill, so the context stays visible) with no tag of its

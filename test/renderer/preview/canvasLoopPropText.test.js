@@ -163,7 +163,7 @@ regions.set(
 let focus = new Set();
 let copyFocus;
 const posted = [];
-const CATALOG = {
+let CATALOG = {
   type: 'avb:text-catalog',
   session: 's',
   file: 'f',
@@ -286,6 +286,75 @@ const clickAndPicked = (x, y) => {
   click(x, y);
   return posted.at(-1).picked;
 };
+
+// The same rule for words that can be typed in. Reporting the hover of an unselected instance's words brought it back for them on
+// every other copy of the selected instance, because only the read-only words asked which copy is selected.
+test('with one copy selected, editable words answer a hover in that copy only, a click in every copy', () => {
+  const links = [...document.querySelectorAll('[data-avb-p~="0.2.0"]')].map((card, index) => {
+    const link = document.createElement('a');
+    link.setAttribute('data-avb-p', 'Card.astro|0.2');
+    link.setAttribute('data-box', `10,${index * 300 + 120},120,24`);
+    link.textContent = 'Read it all';
+    card.append(link);
+    return link;
+  });
+  regions.set(
+    '0.2.0.0',
+    links.map((link) => [link.firstChild]),
+  );
+  const readOnlyWords = CATALOG;
+  CATALOG = {
+    ...readOnlyWords,
+    targets: [
+      {
+        key: 'slot:0.2.0.0',
+        path: '0.2.0.0',
+        parent: 'Card.astro|0.2',
+        value: 'Read it all',
+        from: 'slot',
+        scope: '0.2.0',
+        kind: 'component',
+        label: 'Edit text',
+        nested: false,
+        siblings: [],
+      },
+    ],
+  };
+  // A range is boxed as the element around its words.
+  frame.window.Range.prototype.getBoundingClientRect = function wordsBox() {
+    return boxOf(this.startContainer);
+  };
+  try {
+    focus = new Set(['0.2.0']);
+    for (const [selected, other] of [
+      [0, 1],
+      [1, 0],
+      [2, 1],
+    ]) {
+      copyFocus = selected;
+      move(700, 700);
+      move(50, other * 300 + 130);
+      assert.equal(posted.at(-1).hover, undefined, `copy ${other} is not hovered while copy ${selected} is selected`);
+      move(50, selected * 300 + 130);
+      assert.equal(posted.at(-1).hover?.y, selected * 300 + 120, `the selected copy ${selected} is`);
+    }
+    assert.equal(clickAndPicked(50, 130)?.y, 120, 'a click picks the words of another copy at once');
+    clickAndPicked(700, 700);
+    for (const unselected of [new Set(), new Set(['0.3'])]) {
+      focus = unselected;
+      copyFocus = 0;
+      move(50, 430);
+      assert.equal(posted.at(-1).hover?.y, 420, 'with the instance not selected every copy answers');
+      move(700, 700);
+    }
+  } finally {
+    delete frame.window.Range.prototype.getBoundingClientRect;
+    regions.delete('0.2.0.0');
+    links.forEach((link) => link.remove());
+    CATALOG = readOnlyWords;
+    copyFocus = undefined;
+  }
+});
 
 test('one click picks read-only text of the selected copy, and the app draws it as picked', () => {
   const { parsePreviewMessage } = loadRenderer('src/features/preview/previewMessages.ts');

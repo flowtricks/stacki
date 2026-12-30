@@ -34,6 +34,7 @@ The table needs macOS and Studio's packages (`npm --prefix studio ci`); elsewher
 | Elements the page puts in a slot are the page's own nodes (blue) | `slot-elements-are-the-pages-own-nodes` |
 | A component inside another component behaves like one on the page | `nested-inside-another-component` |
 | In a loop, only the selected copy is marked, and a click picks in the copy clicked | `loop-copies-pick-in-the-copy-clicked` |
+| With one loop copy selected, the pointer on another copy's words hovers that copy's component, editable or read only; a click there still picks the words | `loop-copy-not-selected-hovers-as-its-card` |
 | In a loop, the sibling click holds through a save | `loop-sibling-after-typing` |
 | Markup a function in the template returns (a Code block) selects and edits like any markup; its code is not written | `markup-a-function-draws-selects-and-edits` |
 | Read-only text selects with one click, like editable text | `read-only-text-selects-with-one-click` |
@@ -80,7 +81,7 @@ the canvas: add a row here for the click it could affect.
 
 ## Cleanup still to do
 
-- `frameTextMarks.ts` still both finds words and draws them. Finding (`markedUnder`, `hoverBeforeSelect`,
+- `frameTextMarks.ts` still both finds words and draws them. Finding (`markedUnder`, `reachedUnder`,
   `refusedUnder`, `wordsToPick`) could move to a file of its own.
 - The frame and the app hear the same click separately and can disagree for a moment. The longer fix is one message
   carrying both the node and the words.
