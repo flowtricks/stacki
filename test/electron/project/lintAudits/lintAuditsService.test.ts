@@ -20,6 +20,7 @@ import { LintAuditsService } from '#dist/electron/project/lintAudits/lintAuditsS
 import { editLintConfigText } from '#dist/electron/properties/lintAudits/lintConfigText.js';
 import { silencedText } from '#dist/electron/properties/lintAudits/lintSilenceWrite.js';
 import { err, ok } from '#dist/shared/core/result.js';
+import { holdTemporary } from '../../../helpers/heldFolder.ts';
 
 const OUTPUTS = path.join(process.cwd(), 'test/fixtures/lintAudits/outputs');
 const FLAT_FIXTURE = path.join(process.cwd(), 'test/fixtures/lintAudits/eslint-flat');
@@ -588,6 +589,17 @@ test('install: a plan names the exact packages; only an apply runs the projectâ€
   const again = await lint.plan(root, { revision: applied.value.status.revision, operation });
   assert.ok(again.ok);
   assert.deepEqual(again.value.install?.packages, [], 'nothing left to install');
+});
+
+// Windows holds the folder of Stylelint's report for a moment after Stylelint has ended.
+test('a Stylelint run is answered though the folder of its report cannot be removed yet', async (context) => {
+  const root = project({ 'package.json': '{}', '.stylelintrc.json': '{}' });
+  installStylelint(root);
+  const held = holdTemporary(context, 'stacki-stylelint-');
+  const styles = await service().run(root, { tool: 'stylelint', scope: { kind: 'project' }, deadlineMs: 30_000 });
+  assert.ok(styles.ok, JSON.stringify(styles));
+  assert.equal(held.refused.length > 0, true, 'the removal was refused');
+  held.release();
 });
 
 test('runs: ESLint and Stylelint reports become findings; Lighthouse needs Chrome and measures pages, not files', async () => {

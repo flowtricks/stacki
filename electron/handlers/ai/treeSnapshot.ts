@@ -18,6 +18,7 @@ import { randomBytes } from 'node:crypto';
 import { assert } from '../../../shared/core/assert';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
 import { git } from '../../lib/nodeTools';
+import { removeTemporary } from '../../lib/removeTemporary';
 
 export interface TreeChange {
   /** Project-relative, forward slashes. */
@@ -60,7 +61,7 @@ async function snapshotTree(root: string): Promise<string | undefined> {
   } catch {
     return undefined; // A locked or broken repository: the ledger still has the files tool calls named.
   } finally {
-    fs.rmSync(index, { force: true });
+    removeTemporary(index);
   }
 }
 

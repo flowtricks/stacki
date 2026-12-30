@@ -10,15 +10,18 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { repoPath } = require('../../helpers/sources.js');
+const { holdTemporary } = require('../../helpers/heldFolder.ts');
+const { waitFor } = require('../../helpers/waitFor.js');
 const { writeIsolatedInstall } = require('../../helpers/isolatedInstall.ts');
 const { sanityStudioTypes, withStudioNames } = require('#dist/electron/content/sanityStudioTypes.js');
 const { inferType } = require('#dist/electron/content/sanityFields.js');
 const { parseRemoteType } = require('#dist/shared/properties/cmsRemoteSchema.js');
+const { removeFolder } = require('../../helpers/removeFolder.ts');
 
 function project(context, files) {
   // The native form: Vite names modules by it, and Windows' temporary folder is often a short 8.3 name.
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-studio-types-')));
-  context.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  context.after(() => removeFolder(root));
   fs.symlinkSync(repoPath('node_modules'), path.join(root, 'node_modules'), 'junction');
   for (const [file, text] of Object.entries({ 'package.json': '{"type":"module"}', ...files })) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -108,6 +111,17 @@ test('a schema that cannot run, or a project with none, names nothing', async (c
   const broken = project(context, { 'sanity/schema.ts': 'import { defineType } from "sanity";\nwindow.nothing.here;\ndefineType({ name: "a" });\n' });
   assert.equal((await sanityStudioTypes(broken)).size, 0);
   assert.equal((await sanityStudioTypes(project(context, {}))).size, 0);
+});
+
+// Windows holds the worker's cache folder for a moment after the worker has ended.
+test('the types are answered though the cache folder of the read cannot be removed yet', async (context) => {
+  const root = project(context, { 'sanity/schema.ts': 'import { defineType } from "sanity";\ndefineType({ name: "a", title: "Named" });\n' });
+  const held = holdTemporary(context, 'stacki-sanity-types-');
+  assert.equal((await sanityStudioTypes(root)).get('a')?.title, 'Named');
+  const [left] = held.refused;
+  assert.ok(fs.existsSync(left));
+  held.release();
+  await waitFor({ what: 'the cache folder is removed', read: () => fs.existsSync(left), until: (there) => !there });
 });
 
 test('an icon that is not an SVG drawing is refused at the boundary', () => {

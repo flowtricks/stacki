@@ -72,6 +72,7 @@ import {
 import type { LintDataFormat } from '../../../shared/properties/lintAudits/lintAuditsTypes';
 import { withoutSilence } from '../../../shared/properties/lintAudits/lintSilences';
 import { previewOf } from '../../../shared/properties/siteSettings/changePreview';
+import { removeTemporary } from '../../lib/removeTemporary';
 import { applyTextStep, revertTextStep, TextUndoStore, type TextChange, type TextFilePort } from '../changeSteps/textSteps';
 import type { CommandRunner } from '../packages/packageInstaller';
 import { packageManagerOf } from '../packageManager';
@@ -374,7 +375,7 @@ export class LintAuditsService {
           }
           return this.parsed(parseStylelintReport(jsonOf(readOptional(folder, 'report.json') ?? '[]'), this.roots(root)));
         } finally {
-          fs.rmSync(folder, { recursive: true, force: true });
+          removeTemporary(folder);
         }
       }
       case 'oxlint': {

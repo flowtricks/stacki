@@ -15,6 +15,7 @@ import { assert } from '../../shared/core/assert';
 import { record, text } from '../../shared/core/boundary';
 import type { RemoteDocument } from '../../shared/properties/cmsRemote';
 import { type RemoteType } from '../../shared/properties/cmsRemoteSchema';
+import { removeTemporary } from '../lib/removeTemporary';
 import { contentWorkerPath } from '../lib/runtimePaths';
 import type { CmsRemoteService } from './cmsRemoteService';
 import { projectSourceFiles } from './sanityStructure';
@@ -127,8 +128,8 @@ function runWorker(root: string, entries: readonly string[]): Promise<Answer | u
     const timer = setTimeout(() => child.kill('SIGKILL'), READ_TIMEOUT_MS);
     const finish = (answer: Answer | undefined) => {
       clearTimeout(timer);
-      fs.rmSync(cacheDirectory, { recursive: true, force: true });
       resolve(answer);
+      removeTemporary(cacheDirectory);
     };
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', (chunk) => chunks.push(String(chunk)));

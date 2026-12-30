@@ -21,6 +21,7 @@ import path from 'path';
 
 import { assert } from '../../shared/core/assert';
 import { MAIN_LIMITS } from '../lib/mainLimits';
+import { removeTemporary } from '../lib/removeTemporary';
 import type { Git } from './git';
 import { projectPrefix, requireNoUnfinishedOperation, unfinishedOperation } from './gitState';
 
@@ -104,7 +105,7 @@ async function withMessage<Value>(message: string, work: (flags: readonly string
     await fs.writeFile(file, message, 'utf8');
     return await work(['-F', file]);
   } finally {
-    await fs.rm(directory, { recursive: true, force: true });
+    removeTemporary(directory);
   }
 }
 
@@ -127,7 +128,7 @@ async function withPathspec<Value>(
     const flags = [`--pathspec-from-file=${file}`, '--pathspec-file-nul'];
     return await work({ add: flags, commit: ['--only', ...flags] });
   } finally {
-    await fs.rm(directory, { recursive: true, force: true });
+    removeTemporary(directory);
   }
 }
 

@@ -18,6 +18,7 @@ import { err, ok, type Result } from '../../../shared/core/result';
 import { AGENTS } from '../../../shared/properties/ai/agentIds';
 import { AI_LIMITS } from '../../../shared/properties/ai/aiLimits';
 import { run } from '../../lib/nodeTools';
+import { removeTemporary } from '../../lib/removeTemporary';
 import { adapterDirectory, adapterPackageJson, INSTALL_MARKER, readPinnedLock, sha256File, type AdapterSpec } from './agentRegistry';
 
 const STAGING_PREFIX = '.staging-';
@@ -63,7 +64,7 @@ export async function installAdapter(
   } catch (error: unknown) {
     return err(`Installing the ${label} adapter failed: ${installFailure(error)}`);
   } finally {
-    fs.rmSync(staging, { recursive: true, force: true });
+    removeTemporary(staging);
   }
   const installed = path.join(target, ...spec.entry.split('/'));
   assert(sha256File(installed) === spec.entrySha256, 'installAdapter: the entry reads back as the checked bytes');
