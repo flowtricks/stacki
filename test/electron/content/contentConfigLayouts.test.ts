@@ -37,6 +37,7 @@ export async function build(options) {
     entryPoints: [options.input],
     outfile: options.output.file,
     absWorkingDir: options.cwd,
+    tsconfig: options.tsconfig,
     alias: options.resolve.alias,
     banner: { js: options.output.banner },
     define: options.transform.define,
@@ -215,3 +216,60 @@ test('a bundler that is installed but does not load says why, not that the depen
   fs.writeFileSync(path.join(root, 'src', 'content.config.ts'), 'export const collections = {};\n');
   assert.equal(parseContentConfig(await readContentConfig(root, { force: true })).error, 'Cannot find native binding');
 });
+
+// Astro reads an alias of the workspace's root config from the site's folder too, where TypeScript and the bundlers do not.
+const ROOT_ALIASES = [
+  { name: 'from the root', target: './apps/site/src/*' },
+  { name: 'from the site', target: './src/*' },
+  { name: 'by the site’s folder', target: '${configDir}/src/*' },
+];
+
+function aliasedMember(target: string): Readonly<Record<string, string>> {
+  return {
+    'tsconfig.base.json': JSON.stringify({ compilerOptions: { paths: { '@/*': [target] } } }),
+    'apps/site/package.json': JSON.stringify({ name: 'site', ...SITE }),
+    'apps/site/tsconfig.json': '{"extends":"../../tsconfig.base.json"}',
+    'apps/site/src/folder.ts': "export const folder = './src/posts';\n",
+    'apps/site/src/content.config.ts': `import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+import { folder } from '@/folder';
+export const collections = { posts: defineCollection({ loader: glob({ base: folder, pattern: '**/*.md' }), schema: z.object({ title: z.string() }) }) };
+`,
+  };
+}
+
+const WORKSPACES = [
+  {
+    name: 'pnpm',
+    make: (context: TestContext, bundler: Bundler, files: Readonly<Record<string, string>>) =>
+      pnpmSite(context, { library: libraryWith(bundler), manifest: {}, files: { ...files, 'pnpm-workspace.yaml': 'packages:\n  - apps/*\n' } }),
+  },
+  ...(['isolated', 'hoisted'] as const).map((layout) => ({
+    name: `Bun ${layout}`,
+    make: (context: TestContext, bundler: Bundler, files: Readonly<Record<string, string>>) =>
+      bunSite(context, { layout, library: libraryWith(bundler), manifest: { workspaces: ['apps/*'] }, files }),
+  })),
+];
+
+for (const bundler of BUNDLERS) {
+  for (const workspace of WORKSPACES) {
+    test(`a ${workspace.name} workspace, with ${bundler}: a config that imports through an alias of the root config is read`, async (context) => {
+      context.after(() => stopAllServicesSettled());
+      const { root } = await workspace.make(context, bundler, aliasedMember('./src/*'));
+      for (const { name, target } of ROOT_ALIASES) {
+        fs.writeFileSync(path.join(root, 'tsconfig.base.json'), JSON.stringify({ compilerOptions: { paths: { '@/*': [target] } } }));
+        const site = path.join(root, 'apps', 'site');
+        // The bundle is kept until a source changes, and an alias is no source: each spelling is read anew.
+        await stopAllServicesSettled();
+        const manifest = parseContentConfig(await readContentConfig(site));
+        assert.equal(manifest.error, undefined, name);
+        assert.deepEqual(
+          manifest.collections.map((collection) => collection.name),
+          ['posts'],
+          name,
+        );
+      }
+    });
+  }
+}

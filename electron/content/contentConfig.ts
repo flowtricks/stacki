@@ -6,6 +6,7 @@ import { assert } from '../../shared/core/assert';
 import { toRecord, toArray } from '../../shared/core/record';
 import { MAIN_LIMITS } from '../lib/mainLimits';
 import { contentWorkerPath } from '../lib/runtimePaths';
+import { bundleTsconfig } from './configAliases';
 import { installedAstroVersion } from './sources/astroInstalled';
 import { installFolders } from '../lib/installFolders';
 
@@ -147,7 +148,7 @@ const REQUIRE_BANNER = ["import { createRequire as __stackiRequire } from 'node:
 // The bundle, made by the project's own bundler in a child process: the files that went in, or a throw that says why.
 function bundle(projectPath: string, directory: string, entry: string): Promise<{ outfile: string; inputs: string[] }> {
   const outfile = path.join(directory, 'read-config.mjs');
-  const tsconfig = ['tsconfig.json', 'jsconfig.json'].map((fileName) => path.join(projectPath, fileName)).find((candidate) => fs.existsSync(candidate));
+  const tsconfig = bundleTsconfig(projectPath, directory);
   const alias = {
     'astro:content': path.join(directory, 'stubAstroContent.mjs'),
     'astro/loaders': path.join(directory, 'stubAstroLoaders.mjs'),

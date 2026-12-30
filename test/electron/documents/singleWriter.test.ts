@@ -81,6 +81,9 @@ const ALLOWED: Readonly<Record<string, Readonly<Record<string, Allowed>>>> = {
     writeFileSync: { count: 1, reason: 'encrypted media hosting keys in userData (media-connections.json), never a page' },
     renameSync: { count: 1, reason: 'puts that connection file in place whole (atomic save)' },
   },
+  'electron/content/configAliases.ts': {
+    writeFileSync: { count: 1, reason: 'the config file the content config is bundled with, in the app work directory' },
+  },
   'electron/content/contentConfig.ts': {
     writeFileSync: { count: 3, reason: 'runner scripts and the generated entry in the app work directory' },
   },
