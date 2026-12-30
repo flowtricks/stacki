@@ -100,7 +100,7 @@ them was on `main`. Instead:
 - **Cross-platform rules**, held by `windowsRiskScan.mts` where a text scan can: a temp folder by its
   long path (`longTemporaryFolder`, never `fs.realpathSync(os.tmpdir())`); `--import` takes a file URL
   (`preloadImportFlag`); `capturePageRetrying`, never a raw `capturePage`; no bare `npm`/`npx` spawn
-  without a shell. Also: `path.join` and both separators in assertions; delete
+  without a shell; `removeFolder` for a folder a process ran in. Also: `path.join` and both separators in assertions; delete
   `ELECTRON_RUN_AS_NODE`, never set it to `''`; bounded retries on `EBUSY`/`EPERM`/`ENOTEMPTY`; wait for
   observable state with `pollUntil`/`waitFor` (`test/helpers/waitFor.js`), never a fixed sleep; no
   fonts, locale or timezone; pointer probes are macOS-only; no token-shaped literals.

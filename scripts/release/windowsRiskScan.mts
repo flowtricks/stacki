@@ -4,8 +4,8 @@
 //   node --experimental-strip-types scripts/release/windowsRiskScan.mts            check against the baseline
 //   node --experimental-strip-types scripts/release/windowsRiskScan.mts --write    rewrite the baseline (only ever lower)
 //
-// A cheap static check for the Windows-only and shared-runner bug classes that cost the 1.4.24
-// release its rounds after the local gate was green. Each rule is a pattern the fix for that round
+// A cheap static check for the Windows-only and shared-runner bug classes that failed on GitHub after
+// the local gate was green, most of them in the 1.4.24 release. Each rule is a pattern the fix for it
 // replaced with a helper; the check stops the old pattern coming back anywhere new. It is a ratchet:
 // the counts that exist today are recorded per file in windowsRiskBaseline.json, a file may never
 // have more of a pattern than its baseline, and a new file has none. Fixing an old one lowers the
@@ -37,6 +37,8 @@ export interface ScanRule {
   // A line that matches the pattern and this is not a finding (the helper itself, a comment).
   readonly except: RegExp | undefined;
   readonly applies: (file: string) => boolean;
+  // The rule holds only in a file whose text has this too; undefined holds it in every file.
+  readonly fileHas: RegExp | undefined;
   readonly instead: string;
 }
 
@@ -51,6 +53,7 @@ export const SCAN_RULES: readonly ScanRule[] = [
     pattern: /realpathSync\((?:[^)]*\()?[^)]*tmpdir\(/,
     except: undefined,
     applies: (file) => SOURCE.test(file),
+    fileHas: undefined,
     instead: 'longTemporaryFolder(prefix) (test/helpers/longTemporaryFolder.ts) or fs.realpathSync.native',
   },
   {
@@ -59,6 +62,7 @@ export const SCAN_RULES: readonly ScanRule[] = [
     pattern: /--import=(?:\$\{|['"`]\s*\+)/,
     except: /href\b|pathToFileURL/,
     applies: (file) => SOURCE.test(file),
+    fileHas: undefined,
     instead: 'preloadImportFlag(file) (test/helpers/sheetServer.ts): a file:// URL',
   },
   {
@@ -67,6 +71,7 @@ export const SCAN_RULES: readonly ScanRule[] = [
     pattern: /\.capturePage\(/,
     except: /capturePageRetrying/,
     applies: (file) => isTest(file) && file !== 'test/helpers/capturePage.js',
+    fileHas: undefined,
     instead: 'capturePageRetrying(contents, ...) (test/helpers/capturePage.js)',
   },
   {
@@ -75,7 +80,18 @@ export const SCAN_RULES: readonly ScanRule[] = [
     pattern: /\b(?:spawn|spawnSync|execFile|execFileSync)\(\s*['"](?:npm|npx|pnpm|yarn)['"]/,
     except: undefined,
     applies: (file) => SOURCE.test(file),
+    fileHas: undefined,
     instead: 'the platform command (npm.cmd on Windows) through the repository\'s Windows command helper',
+  },
+  {
+    // 1.4.38, sanityStudioTypes (full run 52624373240): Windows holds a folder for a moment after the process that ran
+    // in it has ended, and the cleanup failed with EBUSY. A file that starts no process of its own is left alone.
+    id: 'unretried-folder-removal',
+    pattern: /\brm(?:Sync)?\(.*\brecursive: true/,
+    except: /\bmaxRetries:/,
+    applies: (file) => isTest(file) && SOURCE.test(file),
+    fileHas: /\bchild_process\b/,
+    instead: 'removeFolder(folder) (test/helpers/removeFolder.ts)',
   },
 ];
 
@@ -90,7 +106,7 @@ export interface Finding {
 export function scanText(file: string, text: string): readonly Finding[] {
   assert(text.length <= SCAN_LIMITS.fileBytesMax, `scanText: ${file} is within the size bound`);
   const findings: Finding[] = [];
-  const rules = SCAN_RULES.filter((rule) => rule.applies(file));
+  const rules = SCAN_RULES.filter((rule) => rule.applies(file) && (rule.fileHas === undefined || rule.fileHas.test(text)));
   if (rules.length === 0) {
     return findings;
   }
@@ -232,7 +248,7 @@ function main(argumentsList: readonly string[]): number {
   const baseline = fs.existsSync(baselineFile) ? parseBaseline(fs.readFileSync(baselineFile, 'utf8')) : {};
   const comparison = compareBaseline(current, baseline);
   if (comparison.regressions.length > 0) {
-    console.error(`windowsRiskScan: ${comparison.regressions.length} file(s) use a pattern that failed on Windows or a shared runner in 1.4.24:`);
+    console.error(`windowsRiskScan: ${comparison.regressions.length} file(s) use a pattern that failed on Windows or a shared runner:`);
     const shown = new Set(comparison.regressions.map((regression) => `${regression.rule} ${regression.file}`));
     for (const finding of findings.filter((candidate) => shown.has(`${candidate.rule} ${candidate.file}`)).slice(0, SCAN_LIMITS.findingsShownMax)) {
       const rule = SCAN_RULES.find((candidate) => candidate.id === finding.rule);

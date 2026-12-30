@@ -12,7 +12,7 @@ keeps a document true.
 | 2 | `AGENTS.md` | "CI runs the same checks" is no longer true for the suites | The rule text says more than CI does |
 | 3 | `docs/enforcement.md` | Rows 17, 18, 20 and 21 describe the old CI and candidate | The enforcement map is wrong |
 | 4 | `CLAUDE.md` | "CI runs it on every pull request" | Agents believe CI runs the full gate |
-| 5 | `scripts/eslintPlugin/` (optional) | Move `windowsRiskScan.mts`'s four rules into ESLint so editors show them | None: the scan runs in `check.yml` and `release:preflight` |
+| 5 | `scripts/eslintPlugin/` (optional) | Move `windowsRiskScan.mts`'s five rules into ESLint so editors show them | None: the scan runs in `check.yml` and `release:preflight` |
 
 ## 1. `scripts/policy/pushChecks.mts`: a tag needs a marker, not a green Check
 
@@ -92,7 +92,7 @@ marker. `release:ship` creates tags through the API, so it is unaffected.
 
 ## 5. Optional: the scan's rules in ESLint
 
-`scripts/release/windowsRiskScan.mts` holds four text rules with a per-file ratchet
+`scripts/release/windowsRiskScan.mts` holds five text rules with a per-file ratchet
 (`windowsRiskBaseline.json`). As ESLint rules in `scripts/eslintPlugin/` they would show in the
 editor and use the AST instead of text. Not needed for the gate; propose only if the text rules
 prove noisy.

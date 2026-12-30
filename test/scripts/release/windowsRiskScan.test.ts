@@ -1,5 +1,5 @@
-// Goal: the Windows risk scan catches each pattern that failed the 1.4.24 release on GitHub after a
-// green local gate, passes its near misses and the helpers that replaced it, and works as a ratchet:
+// Goal: the Windows risk scan catches each pattern that failed on GitHub after a green
+// local gate, passes its near misses and the helpers that replaced it, and works as a ratchet:
 // no file may gain a finding, a new file has none, and a rewrite of the baseline may only lower it.
 // Methodology: each rule gets a line that must match and near misses that must not (the safe
 // helper, a comment, a file the rule does not cover); the ratchet gets built counts; the real
@@ -51,6 +51,20 @@ test('package manager spawn: a bare npm without a shell, not the .cmd or the npm
   assert.deepEqual(rules('scripts/a.ts', "spawnSync(process.execPath, [npmCli, 'test']);"), []);
   assert.deepEqual(rules('scripts/a.ts', "spawnSync('npm.cmd', ['test'], { shell: true });"), []);
   assert.deepEqual(rules('scripts/a.ts', "spawn('node', ['npm']);"), []);
+});
+
+test('folder removal: one without retries in a test that starts a process, not the helper or a test that starts none', () => {
+  const starts = "import { spawn } from 'node:child_process';\n";
+  const found = ['unretried-folder-removal'];
+  assert.deepEqual(rules('test/a.test.ts', `${starts}fs.rmSync(root, { recursive: true, force: true });`), found);
+  assert.deepEqual(rules('test/a.test.js', "require('child_process');\ncontext.after(() => rm(root, { force: true, recursive: true }));"), found);
+  assert.deepEqual(rules('studio/test/a.test.ts', `${starts}await rm(path.join(root, 'dist'), { recursive: true });`), found);
+  assert.deepEqual(rules('test/a.test.ts', `${starts}context.after(() => removeFolder(root));`), []);
+  assert.deepEqual(rules('test/a.test.ts', `${starts}fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });`), []);
+  assert.deepEqual(rules('test/a.test.ts', `${starts}fs.rmSync(path.join(root, 'page.astro'));`), [], 'one file is not a folder');
+  assert.deepEqual(rules('test/a.test.ts', `${starts}fs.mkdirSync(root, { recursive: true });`), [], 'making one is fine');
+  assert.deepEqual(rules('test/a.test.ts', 'fs.rmSync(root, { recursive: true, force: true });'), [], 'no process ran in it');
+  assert.deepEqual(rules('electron/a.ts', `${starts}fs.rmSync(root, { recursive: true, force: true });`), [], 'app code has its own helper');
 });
 
 test('the ratchet: more than the baseline fails, a new file fails, fewer passes and may be written', () => {
