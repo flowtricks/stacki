@@ -121,6 +121,29 @@ test('a workspace site whose packages are all at the root has its collections re
   assertPosts(answer);
 });
 
+// The aliases a root config declares, as TypeScript reads them (from the root's folder) and as Astro also does (the site's).
+const ROOT_ALIASES = [
+  { name: 'from the root', target: './apps/site/src/*' },
+  { name: 'from the site', target: './src/*' },
+  { name: 'by the site’s folder', target: '${configDir}/src/*' },
+];
+
+for (const { name, target } of ROOT_ALIASES) {
+  test(`an import through an alias of the workspace’s root config, written ${name}, is followed`, async (context) => {
+    const answer = await readSite(context, 'workspace/apps/site', (folder) => {
+      const workspace = path.join(folder, 'workspace');
+      const site = path.join(workspace, 'apps/site');
+      writeFileSync(path.join(workspace, 'package.json'), '{"private":true,"workspaces":["apps/*"]}');
+      writeFileSync(path.join(workspace, 'tsconfig.base.json'), JSON.stringify({ compilerOptions: { paths: { '@/*': [target] } } }));
+      writeFileSync(path.join(site, 'tsconfig.json'), '{"extends":"../../tsconfig.base.json"}');
+      writeFileSync(path.join(site, 'src/folder.ts'), "export const folder = './src/posts';\n");
+      writeFileSync(path.join(site, 'src/content.config.ts'), `import { folder } from '@/folder';\n${CONFIG.replace("'./src/posts'", 'folder')}`);
+      writeIsolatedInstall(workspace, { astro: ASTRO, esbuild: ESBUILD }, ['astro', 'esbuild']);
+    });
+    assertPosts(answer);
+  });
+}
+
 test('packages installed above a site that is in no workspace are not used', async (context) => {
   const answer = await readSite(context, 'loose/site', (folder) => {
     writeIsolatedInstall(path.join(folder, 'loose'), { astro: ASTRO, esbuild: ESBUILD }, ['astro', 'esbuild']);

@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { copyFile, mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
+import { mkdtemp, mkdir, readFile, writeFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { walk, safePath, editableSource, listedPath, readListedSource } from '../project/projectServer';
@@ -8,7 +8,9 @@ import { batchedRead } from '../../shared/batchedRead';
 import { string } from '../../shared/validation';
 import { savedSource } from '../../shared/dataFileRefusal';
 import { stopServiceAndWait } from '../../../vendor/stacki/electron/content/contentConfig';
+import { extendedConfigs } from '../../../vendor/stacki/electron/lib/extendedConfigs';
 import { installFolders } from '../../../vendor/stacki/electron/lib/installFolders';
+import { isPathWithin } from '../../../vendor/stacki/electron/lib/platform';
 import { createHash } from 'node:crypto';
 import { PLATFORM_LIMITS } from '../../../vendor/stacki/shared/core/limits';
 import { SerialQueue } from '../../shared/serialQueue';
@@ -45,15 +47,15 @@ export class CmsReadWorkspace {
       if (this.closed) {
         throw new Error('The collection workspace has closed.');
       }
-      const packages = packageFolders(this.root);
-      // An install made while Studio runs changes where the packages are.
-      const signature = JSON.stringify([cmsSignature(snapshot), packages]);
+      const surroundings = await stageSurroundings(this.root);
+      // An install made while Studio runs changes where the packages are, and the workspace's config may be edited.
+      const signature = JSON.stringify([cmsSignature(snapshot), surroundings]);
       if (this.current?.signature !== signature) {
         await this.dispose();
-        const stage = stageIn(await mkdtemp(path.join(tmpdir(), 'studio-cms-read-')), this.root, packages);
+        const stage = stageIn(await mkdtemp(path.join(tmpdir(), 'studio-cms-read-')), surroundings);
         this.current = { stage, signature };
         try {
-          await stageSources(this.root, stage, snapshot);
+          await stageSources(stage, snapshot);
         } catch (error: unknown) {
           await this.dispose();
           throw error;
@@ -100,9 +102,10 @@ async function cmsConfiguration(root: string) {
   return entries;
 }
 export async function withCmsSnapshot<T>(root: string, snapshot: Awaited<ReturnType<typeof cmsSources>>, run: (stage: string) => Promise<T>) {
-  const stage = stageIn(await mkdtemp(path.join(tmpdir(), 'studio-cms-')), root, packageFolders(root));
+  const surroundings = await stageSurroundings(root);
+  const stage = stageIn(await mkdtemp(path.join(tmpdir(), 'studio-cms-')), surroundings);
   try {
-    await stageSources(root, stage, snapshot);
+    await stageSources(stage, snapshot);
     return await run(stage.project);
   } finally {
     await stopServiceAndWait(stage.project);
@@ -110,40 +113,58 @@ export async function withCmsSnapshot<T>(root: string, snapshot: Awaited<ReturnT
   }
 }
 
-/** The folders whose packages the project uses, nearest first: its own, and in a workspace those above it. */
-function packageFolders(root: string): readonly string[] {
-  const above = installFolders(root)
-    .slice(1)
-    .filter((folder) => existsSync(path.join(folder, 'node_modules')));
-  return [root, ...above];
+/** What tells a workspace's root, so that lookups upward from a stage end where the project's do. */
+const WORKSPACE_FILES = ['package.json', 'pnpm-workspace.yaml'] as const;
+
+/** What a project uses beyond its own sources. Every path is whole, with links followed. */
+interface Surroundings {
+  readonly root: string;
+  /** The outermost folder a stage mirrors: the project, or a folder of its workspace above it. */
+  readonly top: string;
+  /** The folders whose node_modules it uses: its own, and in a workspace those above it. */
+  readonly packages: readonly string[];
+  /** Files above the project, by path: what marks the workspace, and what the project's tsconfig extends. */
+  readonly files: readonly (readonly [string, string])[];
+}
+
+async function stageSurroundings(projectRoot: string): Promise<Surroundings> {
+  const root = realpathSync.native(projectRoot);
+  const chain = installFolders(root);
+  const packages = chain.filter((folder) => folder === root || existsSync(path.join(folder, 'node_modules')));
+  const configs = extendedConfigs(root, chain.at(-1) ?? root);
+  const used = [...packages, ...configs.map((config) => config.named)];
+  const top = chain.find((folder) => used.every((file) => isPathWithin(folder, file))) ?? root;
+  const above = chain.slice(1, chain.indexOf(top) + 1);
+  const markers = above.flatMap((folder) => WORKSPACE_FILES.map((name) => path.join(folder, name))).filter((file) => existsSync(file));
+  const sources = [...markers.map((file) => ({ named: file, real: file })), ...configs];
+  const files = await batchedRead(sources, async ({ named, real }) => [named, await readFile(real, 'utf8')] as const);
+  return { root, top, packages, files };
 }
 
 /** A copy of the project's sources in a temporary folder, with its packages linked. */
 interface Stage {
   /** The temporary folder, removed whole. */
   readonly directory: string;
-  /** The project's copy: `directory` itself, or as deep below it as the project is below the packages it uses. */
+  /** The project's copy: `directory` itself, or as deep below it as the project is in its workspace. */
   readonly project: string;
-  readonly packages: readonly string[];
-  readonly at: (file: string) => string;
+  readonly surroundings: Surroundings;
 }
 
-function stageIn(directory: string, root: string, packages: readonly string[]): Stage {
-  const top = packages.at(-1) ?? root;
-  const at = (file: string): string => path.join(directory, path.relative(top, file));
-  return { directory, project: at(root), packages, at };
+const placeIn = (directory: string, { top }: Surroundings, file: string): string => path.join(directory, path.relative(top, file));
+
+function stageIn(directory: string, surroundings: Surroundings): Stage {
+  return { directory, project: placeIn(directory, surroundings, surroundings.root), surroundings };
 }
 
-async function stageSources(root: string, { project, packages, at }: Stage, snapshot: Awaited<ReturnType<typeof cmsSources>>) {
+async function stageSources({ directory, project, surroundings }: Stage, snapshot: Awaited<ReturnType<typeof cmsSources>>) {
   await mkdir(project, { recursive: true });
-  for (const folder of packages) {
-    await symlink(path.join(folder, 'node_modules'), path.join(at(folder), 'node_modules'), 'dir');
-    if (folder !== root) {
-      // What tells a workspace's root, so that lookups upward from the copy end where the project's do.
-      for (const marker of ['package.json', 'pnpm-workspace.yaml'].filter((name) => existsSync(path.join(folder, name)))) {
-        await copyFile(path.join(folder, marker), path.join(at(folder), marker));
-      }
-    }
+  for (const folder of surroundings.packages) {
+    await symlink(path.join(folder, 'node_modules'), path.join(placeIn(directory, surroundings, folder), 'node_modules'), 'dir');
+  }
+  for (const [file, text] of surroundings.files) {
+    const destination = placeIn(directory, surroundings, file);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, text);
   }
   for (const [file, source] of snapshot.configuration) {
     await mkdir(path.dirname(path.join(project, file)), { recursive: true });
