@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import * as zlib from 'node:zlib';
 import { runCreateCommand } from '#dist/electron/project/starter.js';
 import { programOnPath } from './packagesStandIn.ts';
+import { removeFolder } from './removeFolder.ts';
 
 export interface FixtureVersion {
   readonly manifest?: Readonly<Record<string, unknown>>;
@@ -150,8 +151,8 @@ export async function pnpmSite(
         process.env[name] = value;
       }
     }
-    // Bounded retries: Windows reports EBUSY for a moment while an ended pnpm's handles close.
-    fs.rmSync(parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // Windows holds the folder for a moment while an ended pnpm's handles close.
+    removeFolder(parent);
   });
   const found = programOnPath('pnpm', { platform: process.platform, environment: process.env, fileExists: (file) => fs.existsSync(file) });
   assert.equal(found === undefined ? undefined : path.dirname(found), testPnpmFolder(), 'the pnpm found first is the one under test');

@@ -16,6 +16,7 @@ import * as path from 'node:path';
 import { runCreateCommand } from '#dist/electron/project/starter.js';
 import { programOnPath } from './packagesStandIn.ts';
 import { startRegistry, type FixtureLibrary } from './pnpmSite.ts';
+import { removeFolder } from './removeFolder.ts';
 
 export const BUN_LAYOUTS = ['hoisted', 'isolated'] as const;
 export type BunLayout = (typeof BUN_LAYOUTS)[number];
@@ -83,8 +84,8 @@ export async function bunSite(
         process.env[name] = value;
       }
     }
-    // Bounded retries: Windows reports EBUSY for a moment while an ended Bun's handles close.
-    fs.rmSync(parent, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    // Windows holds the folder for a moment while an ended Bun's handles close.
+    removeFolder(parent);
   });
   const found = programOnPath('bun', { platform: process.platform, environment: process.env, fileExists: (file) => fs.existsSync(file) });
   assert.equal(found === undefined ? undefined : path.dirname(found), testBunFolder(), 'the Bun found first is the one under test');

@@ -89,7 +89,7 @@ const bunProject =
 
 function emptyProject(context: TestContext): string {
   const root = longTemporaryFolder('stacki-layout-');
-  context.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  context.after(() => removeFolder(root));
   fs.writeFileSync(path.join(root, 'package.json'), '{"name":"site","private":true,"type":"module","dependencies":{"astro":"1.0.0"}}');
   return root;
 }

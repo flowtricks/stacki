@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
@@ -17,6 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { build } from 'esbuild';
 import { writeIsolatedInstall, type IsolatedPackage } from '../../test/helpers/isolatedInstall';
+import { removeFolder } from '../../test/helpers/removeFolder';
 import { CONTENT_WORKERS_ENV } from '../src/features/cms/cmsRuntime';
 import { codeLiteral } from '../vendor/stacki/shared/core/codeLiteral';
 
@@ -44,7 +45,7 @@ const ASTRO: IsolatedPackage = {
 
 async function temporaryFolder(context: TestContext): Promise<string> {
   const folder = await realpath(await mkdtemp(path.join(tmpdir(), 'studio-package-layout-')));
-  context.after(() => rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  context.after(() => removeFolder(folder));
   return folder;
 }
 
