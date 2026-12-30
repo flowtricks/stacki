@@ -2,7 +2,8 @@
 // workspace whose packages are spread over several folders.
 // Method: sites are laid out by hand in temporary folders, with the links each manager leaves, and Studio's own steps
 // run on them: the manifests the image gets, the image's packages linked into a container, a draft's packages, and the
-// config that lets the browser load them. Node itself then resolves the packages from the draft. Nothing is installed.
+// config that lets the browser load them. Node itself then resolves the packages from the draft. The config is also loaded
+// by Vite, as Astro loads it, with awkward characters in its paths. Nothing is installed.
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
@@ -10,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { runnerImport } from 'vite';
 import { installedPackageFolders, linkImageDependencies, linkInstalledPackages } from '../scripts/dependencies';
 import { prepareSiteCache } from '../scripts/siteCache';
 import { frozenInstallArguments, imageManagerPackage, siteInstall } from '../scripts/siteInstall';
@@ -144,4 +146,33 @@ test('the draft’s server may hand the browser the packages it links to', async
     Reflect.apply(hook, undefined, [{ server: { fs: { allow } } }]);
   }
   assert.deepEqual(allow, ['/site', 'C:/site/node_modules', '/workspace/node_modules']);
+});
+
+test('the config gives back paths with quotes, backslashes, markup and line separators exactly', async (context) => {
+  const base = await folder(context, { 'package.json': '{"type":"module"}' });
+  // Windows allows neither a double quote nor < and > in a name, and a backslash there separates folders.
+  const root = path.join(base, process.platform === 'win32' ? "it's a \u2028 site" : `it's "a" \\ </script> \u2028 site`);
+  // Vite reads a backslash in a path it loads as a folder separator, so the two files it loads are kept clear of one.
+  const packageRoot = path.join(base, process.platform === 'win32' ? "it's a \u2028 studio" : `it's "a" </script> \u2028 studio`);
+  await mkdir(root, { recursive: true });
+  await mkdir(path.join(packageRoot, 'dist'), { recursive: true });
+  await writeFile(path.join(packageRoot, 'dist/integration.mjs'), 'export default (options) => ({ name: "studio", options });\n');
+  const packages = [`/it's "a" </script> <!-- \u2028\u2029 \${site}/node_modules`];
+  await writeStudioConfig(root, packageRoot, 4350, packages);
+  const source = await readFile(path.join(root, 'astro.studio.config.ts'), 'utf8');
+  assert.doesNotMatch(source, /<|[\u2028\u2029]/, 'nothing in a path can end the block around the code');
+  const file = path.join(base, 'astro.studio.config.ts');
+  await writeFile(file, source);
+  const loaded = record((await runnerImport(file, { root: base, configFile: false, logLevel: 'silent' })).module);
+  const config = record(loaded['default']);
+  const integrations = config['integrations'];
+  assert.ok(Array.isArray(integrations));
+  assert.deepEqual(record(integrations[0])['options'], { root, assets: path.join(packageRoot, 'dist'), port: 4350 });
+  const plugins = record(config['vite'])['plugins'];
+  assert.ok(Array.isArray(plugins));
+  const hook = record(plugins[0])['configResolved'];
+  assert.ok(typeof hook === 'function');
+  const allow: string[] = [];
+  Reflect.apply(hook, undefined, [{ server: { fs: { allow } } }]);
+  assert.deepEqual(allow, packages);
 });

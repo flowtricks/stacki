@@ -12,6 +12,7 @@ import { createIpcRegistrar } from '#dist/electron/lib/ipcRegistrar.js';
 import { setToolPathHome } from '#dist/electron/lib/nodeTools.js';
 import { detectPackageManager, installArguments } from '#dist/electron/project/packageManager.js';
 import { CREATE_PACKAGE_MANAGERS, PACKAGE_MANAGERS, type CreatePackageManager } from '#dist/shared/properties/packageManager.js';
+import { jsLiteral } from '../../helpers/codeLiteral.js';
 import { standInLaunchers } from '../../helpers/packagesStandIn.ts';
 
 const OWN_LOCKFILE: Readonly<Record<CreatePackageManager, string>> = { npm: 'package-lock.json', pnpm: 'pnpm-lock.yaml', bun: 'bun.lock' };
@@ -21,14 +22,14 @@ const program = (name: string, log: string): string => `const fs = require('fs')
 const path = require('path');
 const args = process.argv.slice(2);
 if (args[0] === '--version') { console.log('1.0.0'); process.exit(0); }
-fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify([${JSON.stringify(name)}, ...args]) + '\\n');
+fs.appendFileSync(${jsLiteral(log)}, JSON.stringify([${jsLiteral(name)}, ...args]) + '\\n');
 if (args[0] === 'create') {
   const folder = path.resolve(args[2]);
   fs.mkdirSync(folder, { recursive: true });
   fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ name: 'template', packageManager: 'yarn@4.0.0' }));
   fs.writeFileSync(path.join(folder, 'package-lock.json'), '{}');
 } else {
-  fs.writeFileSync(${JSON.stringify(OWN_LOCKFILE)}[${JSON.stringify(name)}], '');
+  fs.writeFileSync(${jsLiteral(OWN_LOCKFILE)}[${jsLiteral(name)}], '');
 }
 `;
 

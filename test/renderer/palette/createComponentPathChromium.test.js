@@ -11,7 +11,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { ROOT, repoPath, sourceSpecifier } = require('../../helpers/sources.js');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
+const { ROOT, repoPath } = require('../../helpers/sources.js');
 
 const directory = repoPath('node_modules/.stacki-test/create-component-path');
 const STYLES = [
@@ -33,13 +34,13 @@ function writePage() {
     entry,
     `import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { CreateComponentModal } from ${sourceSpecifier('src/features/palette/PaletteDialogs.tsx')};
-import GlobalTooltip from ${sourceSpecifier('src/ui/GlobalTooltip.tsx')};
-import TipAnchor from ${sourceSpecifier('src/ui/TipAnchor.tsx')};
+import { CreateComponentModal } from ${jsLiteral(repoPath('src/features/palette/PaletteDialogs.tsx'))};
+import GlobalTooltip from ${jsLiteral(repoPath('src/ui/GlobalTooltip.tsx'))};
+import TipAnchor from ${jsLiteral(repoPath('src/ui/TipAnchor.tsx'))};
 const component = (folder, name) => ({ name, file: 'src/components/' + folder + '/' + name + '.astro' });
 const root = createRoot(document.getElementById('root'));
 const source = { kind: 'ready', name: 'H1', label: '<h1>', plan: () => ({ values: [] }), styles: async () => [] };
-const components = [component('Form', 'Field'), component(${JSON.stringify(LONG_FOLDER)}, 'Deep')];
+const components = [component('Form', 'Field'), component(${jsLiteral(LONG_FOLDER)}, 'Deep')];
 window.showDialog = () => root.render(<><GlobalTooltip /><CreateComponentModal key="dialog" source={source} components={components} root="src/components" onClose={() => {}} onCreate={() => {}} /></>);
 window.showField = () => root.render(
   <div key="field" style={{ padding: 100 }}>
@@ -67,7 +68,7 @@ window.showField = () => root.render(
 
 // Runs in Electron's main process: this function's source is written to the probe file.
 async function probe({ app, BrowserWindow }, helpers) {
-  const { capturePageRetrying, MOTION_SETTLED_EXPRESSION, waitFor, write, LONG_NAME: longName, LONG_FOLDER: longFolder, page } = helpers;
+  const { capturePageRetrying, jsLiteral, MOTION_SETTLED_EXPRESSION, waitFor, write, LONG_NAME: longName, LONG_FOLDER: longFolder, page } = helpers;
   app.disableHardwareAcceleration();
   await app.whenReady();
   const win = new BrowserWindow({ show: false, width: 700, height: 600, webPreferences: { backgroundThrottling: false } });
@@ -102,7 +103,7 @@ async function probe({ app, BrowserWindow }, helpers) {
   const type = async (text) => {
     await run("document.querySelector('.create-name input').select()");
     await win.webContents.insertText(text);
-    await until('the name typed', `${value} === ${JSON.stringify(text)}`);
+    await until('the name typed', `${value} === ${jsLiteral(text)}`);
   };
   const results = {};
   win.webContents.focus();
@@ -119,8 +120,8 @@ async function probe({ app, BrowserWindow }, helpers) {
   results.longName = await read('long-name');
   await run("document.querySelector('.create-folder .dd-trigger').click()");
   await until('the folders', "document.querySelector('.dd-option') !== null");
-  await run(`[...document.querySelectorAll('.dd-option')].find((option) => option.textContent.trim() === ${JSON.stringify(longFolder)}).click()`);
-  await until('the folder chosen', `document.querySelector('.create-folder .dd-trigger').textContent.includes(${JSON.stringify(longFolder)})`);
+  await run(`[...document.querySelectorAll('.dd-option')].find((option) => option.textContent.trim() === ${jsLiteral(longFolder)}).click()`);
+  await until('the folder chosen', `document.querySelector('.create-folder .dd-trigger').textContent.includes(${jsLiteral(longFolder)})`);
   results.longBoth = await read('long-both');
   await type('Hero');
   results.longFolder = await read('long-folder');
@@ -175,10 +176,11 @@ if (typeof electronPath !== 'string') {
     `const electron = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
-const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
-const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${JSON.stringify(repoPath('test/helpers/waitFor.js'))});
+const { capturePageRetrying } = require(${jsLiteral(repoPath('test/helpers/capturePage.js'))});
+const { jsLiteral } = require(${jsLiteral(repoPath('test/helpers/codeLiteral.js'))});
+const { MOTION_SETTLED_EXPRESSION, waitFor } = require(${jsLiteral(repoPath('test/helpers/waitFor.js'))});
 const write = (name, bytes) => fs.writeFileSync(path.join(__dirname, name + '.png'), bytes);
-(${probe.toString()})(electron, { capturePageRetrying, MOTION_SETTLED_EXPRESSION, waitFor, write, LONG_NAME: ${JSON.stringify(LONG_NAME)}, LONG_FOLDER: ${JSON.stringify(LONG_FOLDER)}, page: path.join(__dirname, 'index.html') })
+(${probe.toString()})(electron, { capturePageRetrying, jsLiteral, MOTION_SETTLED_EXPRESSION, waitFor, write, LONG_NAME: ${jsLiteral(LONG_NAME)}, LONG_FOLDER: ${jsLiteral(LONG_FOLDER)}, page: path.join(__dirname, 'index.html') })
   .then((results) => console.log('RESULT ' + JSON.stringify(results)), (error) => console.log('PROBE ' + String(error.stack)))
   .finally(() => electron.app.quit());`,
   );

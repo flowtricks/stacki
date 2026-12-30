@@ -10,6 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { DevServers } = require('#dist/electron/handlers/devServers.js');
 const { setToolPathHome } = require('#dist/electron/lib/nodeTools.js');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 const { waitFor } = require('../../helpers/waitFor.js');
 const { removeFolder } = require('../../helpers/removeFolder.ts');
 setToolPathHome(os.homedir());
@@ -25,7 +26,7 @@ async function fixture(context, failures, said = 'Temporary startup failure') {
       'if (process.argv.includes("logs")) process.exit(0);',
       'const count = existsSync("attempts") ? Number(readFileSync("attempts", "utf8")) : 0;',
       'writeFileSync("attempts", String(count + 1));',
-      `if (count < ${failures}) { console.error(${JSON.stringify(said)}); process.exit(1); }`,
+      `if (count < ${failures}) { console.error(${jsLiteral(said)}); process.exit(1); }`,
       'const port = Number(process.argv[process.argv.indexOf("--port") + 1]);',
       'createServer((request, response) => response.end("ready")).listen(port, "127.0.0.1");',
     ].join('\n'),

@@ -22,6 +22,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { buildSync } = require('esbuild');
+const { jsLiteral } = require('../../helpers/codeLiteral.js');
 const { repoPath } = require('../../helpers/sources.js');
 
 const PARA = 'Three clinics across the valley, one team that knows you by name.';
@@ -35,7 +36,7 @@ import ${JSON.stringify(repoPath('src/app/styles.css'))};
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import MarkdownField from ${JSON.stringify(repoPath('src/ui/MarkdownField.tsx'))};
-import { capabilitiesFor } from ${JSON.stringify(repoPath('src/ui/richTextFormat.ts'))};
+import { capabilitiesFor } from ${jsLiteral(repoPath('src/ui/richTextFormat.ts'))};
 import RawCodeView from ${JSON.stringify(repoPath('src/ui/RawCodeView.tsx'))};
 import { AssetPickOverlay } from ${JSON.stringify(repoPath('src/ui/AssetPickOverlay.tsx'))};
 import { onAssetRequest, clearAssetRequest } from ${JSON.stringify(repoPath('src/ui/assetPick.ts'))};
@@ -87,7 +88,7 @@ window.mountImage = (astroVersion) => {
   window.root?.unmount();
   window.root = createRoot(document.getElementById('field'));
   window.root.render(React.createElement('div', { className: 'props-field', style: { width: '520px' } },
-    React.createElement(MarkdownField, { value: ${JSON.stringify(MDX_BODY)}, label: 'Body', extensions: 'gfm', capabilities: MDX, project: { path: '/p', folder: 'src/content/posts' }, onChange: () => {} })));
+    React.createElement(MarkdownField, { value: ${jsLiteral(MDX_BODY)}, label: 'Body', extensions: 'gfm', capabilities: MDX, project: { path: '/p', folder: 'src/content/posts' }, onChange: () => {} })));
 };
 window.imageLabels = () => [...document.querySelectorAll('.html-image-popover .html-image-label')].map((label) => label.textContent.trim());
 window.until = (condition, framesMax = 300) =>
@@ -167,6 +168,7 @@ const HOST =
 const PROBE = (directory) => `
 const { app, BrowserWindow } = require('electron');
 const { capturePageRetrying } = require(${JSON.stringify(repoPath('test/helpers/capturePage.js'))});
+const { jsLiteral } = require(${jsLiteral(repoPath('test/helpers/codeLiteral.js'))});
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -233,7 +235,7 @@ app.whenReady().then(async () => {
     // The settings of an optimized image, by the Astro the listing names.
     output.settings = {};
     for (const version of ['7.3.8', '5.9.4', undefined]) {
-      await host('window.mountImage(' + JSON.stringify(version) + ')');
+      await host('window.mountImage(' + (version === undefined ? '' : jsLiteral(version)) + ')');
       await host('window.until(() => document.querySelector(".html-content img"))');
       await host('new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
       await press('.html-content img');

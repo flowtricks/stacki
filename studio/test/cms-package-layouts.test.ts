@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { build } from 'esbuild';
 import { writeIsolatedInstall, type IsolatedPackage } from '../../test/helpers/isolatedInstall';
 import { CONTENT_WORKERS_ENV } from '../src/features/cms/cmsRuntime';
+import { codeLiteral } from '../vendor/stacki/shared/core/codeLiteral';
 
 const CONFIG = `import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
@@ -34,7 +35,7 @@ process.stdout.write('\\nANSWER ' + JSON.stringify(answer) + '\\n');
 process.exit(0);
 `;
 
-const repositoryModule = (file: string): string => JSON.stringify(pathToFileURL(path.resolve('node_modules', file)).href);
+const repositoryModule = (file: string): string => codeLiteral(pathToFileURL(path.resolve('node_modules', file)).href);
 
 const ASTRO: IsolatedPackage = {
   manifest: { exports: { './zod': './zod.js' } },

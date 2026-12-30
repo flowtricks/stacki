@@ -12,6 +12,7 @@ import { aimCloudflareOutput, readCloudflareOutput } from '#dist/electron/projec
 import { deployCloudflareOutput } from '#dist/electron/project/cloudflare/deployOutput.js';
 import { checkHostingReady, deployHosting } from '#dist/electron/project/publishCommands.js';
 import { readWorkerEnvironments } from '#dist/electron/project/publishDestinationWorker.js';
+import { jsLiteral } from '../../../helpers/codeLiteral.js';
 import { destinationsFile, entry, production, publishDestination, publisherFor, refusedAs, services } from '../../../helpers/publishDestinations.ts';
 import { publishSite } from '../../../helpers/publishSite.ts';
 
@@ -58,7 +59,7 @@ async function site(
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-cf-publish-'));
   context.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const log = path.join(directory, 'log.jsonl');
-  const filled = (source: string) => source.replaceAll('LOG', JSON.stringify(log)).replaceAll('BUILT', JSON.stringify(BUILT));
+  const filled = (source: string) => source.replaceAll('LOG', jsLiteral(log)).replaceAll('BUILT', jsLiteral(BUILT));
   const made = await publishSite(context, {
     publish: { ...production(WORKERS), beforePublish: [], afterPublish: [] },
     destinations: destinationsFile([entry('staging', options.target ?? { kind: 'cloudflare-environment', environment: 'staging' })]),

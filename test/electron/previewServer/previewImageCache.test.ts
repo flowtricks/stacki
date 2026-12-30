@@ -5,7 +5,8 @@
 // does (writeHead with a year-long Cache-Control) and in each other way Node allows; the headers are read off the wire.
 // The route matching is checked with a base path, a trailing slash and a configured endpoint, and with the addresses
 // it must leave alone. Then the config for the servers without the canvas's own is written into a temporary project
-// and loaded by Node, which proves it keeps the project's settings and plugins and loads the real plugin file.
+// and loaded by Node, which proves it keeps the project's settings and plugins and loads the real plugin file. One
+// with awkward characters in its paths is loaded by Node and by Vite, the two ways Astro loads a config.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isFileServingAllowed, resolveConfig, type Plugin } from 'vite';
+import { isFileServingAllowed, resolveConfig, runnerImport, type Plugin } from 'vite';
 import { forbidStoring, imageRoutesOf, isImageRequest, previewImageCachePlugin } from '#dist/electron/previewServer/previewImageCache.js';
 import { imageCacheConfigArgs, renderImageCacheConfig } from '#dist/electron/preview/imageCacheConfig.js';
 
@@ -230,6 +231,40 @@ test('an older version, which runs from a checkout inside the project, may serve
     assert.equal(allowed(elsewhere), false, 'nothing but the packages is opened up');
     const plain = await resolveConfig({ root: checkout, configFile: false, logLevel: 'silent' }, 'serve');
     assert.equal(isFileServingAllowed(plain, `/@fs/${own.replaceAll('\\', '/').replace(/^\//, '')}`), false, 'the plugin is what allows them');
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('paths with quotes, backslashes, markup and line separators come back exactly as they were', async () => {
+  const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'stacki-awkward-paths-')));
+  try {
+    // Windows allows neither a double quote nor < and > in a name, and a backslash there separates folders.
+    const named = process.platform === 'win32' ? "it's a \u2028 site" : `it's "a" \\ </script> \u2028 site`;
+    const pluginPath = path.join(folder, named, 'plugin.cjs');
+    fs.mkdirSync(path.dirname(pluginPath), { recursive: true });
+    fs.writeFileSync(pluginPath, 'exports.previewImageCachePlugin = () => ({ name: __filename });\n');
+    fs.writeFileSync(path.join(folder, 'astro.config.mjs'), "export default { base: '/docs' };\n");
+    // Only listed, never opened, so every character can be there whatever the platform.
+    const packages = [`/it's "a" \\ </script> <!-- \u2028\u2029 \${site}/node_modules`, 'C:\\Users\\new site\\node_modules'];
+    const file = path.join(folder, 'node_modules', '.avb', 'image-cache.astro.config.mjs');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const source = renderImageCacheConfig('astro.config.mjs', pluginPath, packages);
+    assert.doesNotMatch(source, /<|[\u2028\u2029]/, 'nothing in a path can end the block around the code');
+    fs.writeFileSync(file, source);
+    const byNode: unknown = await import(pathToFileURL(file).href);
+    const byVite: unknown = (await runnerImport(file, { root: folder, configFile: false, logLevel: 'silent' })).module;
+    for (const loaded of [byNode, byVite]) {
+      const config = child(loaded, 'default');
+      assert.equal(child(config, 'base'), '/docs', "the project's config is imported");
+      const [plugin, installed] = [child(child(child(config, 'vite'), 'plugins'), '0'), child(child(child(config, 'vite'), 'plugins'), '1')];
+      assert.equal(child(plugin, 'name'), pluginPath);
+      const allow: unknown[] = [];
+      const hook = child(installed, 'configResolved');
+      assert.ok(typeof hook === 'function');
+      Reflect.apply(hook, undefined, [{ server: { fs: { allow } } }]);
+      assert.deepEqual(allow, packages);
+    }
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

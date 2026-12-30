@@ -1,6 +1,7 @@
 import { access, readdir, writeFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
+import { codeLiteral } from '../vendor/stacki/shared/core/codeLiteral';
 
 /**
  * `packages`: the node_modules folders the site's packages are really in. A draft and a container only link to them,
@@ -15,9 +16,9 @@ export async function writeStudioConfig(root: string, packageRoot: string, port:
     .map((value) => new URL(value).hostname);
   const allowed = packages.map((folder) => folder.replaceAll('\\', '/'));
   const content = `${configuration ? `import config from './${configuration}';` : 'const config = {};'}
-import studio from ${JSON.stringify(integration)};
-const installedPackages = { name: 'stacki-installed-packages', configResolved: (resolved) => void resolved.server.fs.allow.push(...${JSON.stringify(allowed)}) };
-export default { ...config, ${hosts.length ? `server: { ...config.server, allowedHosts: ${JSON.stringify(hosts)} },` : ''} vite: { ...config.vite, plugins: [...(config.vite?.plugins ?? []), installedPackages] }, devToolbar: { enabled: false }, integrations: [...(config.integrations ?? []), studio(${JSON.stringify({ root, assets: path.join(packageRoot, 'dist'), port })})] };
+import studio from ${codeLiteral(integration)};
+const installedPackages = { name: 'stacki-installed-packages', configResolved: (resolved) => void resolved.server.fs.allow.push(...${codeLiteral(allowed)}) };
+export default { ...config, ${hosts.length ? `server: { ...config.server, allowedHosts: ${codeLiteral(hosts)} },` : ''} vite: { ...config.vite, plugins: [...(config.vite?.plugins ?? []), installedPackages] }, devToolbar: { enabled: false }, integrations: [...(config.integrations ?? []), studio(${codeLiteral({ root, assets: path.join(packageRoot, 'dist'), port })})] };
 `;
   await writeFile(path.join(root, 'astro.studio.config.ts'), content);
 }
