@@ -398,7 +398,7 @@ function lastOwnItem(items: readonly TranscriptItem[]): TranscriptItem | undefin
 
 /** Words a subagent said: its own transcript draws them, re-rooted, so here they are left out. */
 function isSubagentText(item: TranscriptItem): boolean {
-  return item.kind === 'text' && item.parent !== undefined;
+  return item.kind === 'text' && (item.parent !== undefined || item.childSession !== undefined);
 }
 
 /** The tool calls of a transcript by call id, so a permission request finds the call it asks about. */

@@ -27,6 +27,7 @@ esbuild.buildSync({
       "export { RunningChip } from './src/features/ai/transcript/RunningPanel';",
       "export { SubagentCard } from './src/features/ai/transcript/SubagentCard';",
       "export { deriveSubagentWork } from './src/features/ai/subagents';",
+      "export { deriveRunningWork, isOnlyOpenCodeChildWork } from './src/features/ai/runningWork';",
       "export { expandAllItems, resetTranscriptUi } from './src/features/ai/transcript/transcriptUi';",
       "export { EMPTY_CHAT, reduceChat } from './src/features/ai/chatReducer';",
       "export { aiState, loadAiProject, resetAiStore } from './src/features/ai/aiStore';",
@@ -365,4 +366,52 @@ test('the inline unit draws the same steps, its commands behind the same disclos
   const reveal = byText(container, '.ai-step-unit', 'Started the dev server').querySelector('.ai-step-reveal');
   await click(reveal);
   assert.ok(byText(container, '.code-inline', 'npm run dev -- --port 4321'), 'the command, revealed');
+});
+
+test('the chip steps aside when only OpenCode child sessions run (the strip already lists them)', async () => {
+  const child = { id: 'ses_child', parentID: 'ses_parent', depth: 1, title: 'Review the form' };
+  const openCodeView = (extra = []) =>
+    ui.reduceChat(ui.EMPTY_CHAT, [
+      { kind: 'turn-start', turn: TURN, at: 0 },
+      { kind: 'user', turn: TURN, text: 'go', attachments: [], at: 0 },
+      { kind: 'text', turn: TURN, role: 'agent', text: 'Working.', childSession: child },
+      {
+        kind: 'child-status',
+        rootSessionId: 'ses_parent',
+        childSessionId: child.id,
+        parentSessionId: child.parentID,
+        depth: child.depth,
+        title: child.title,
+        status: 'running',
+        error: undefined,
+        at: 10,
+      },
+      ...extra,
+    ]);
+  const only = openCodeView();
+  assert.equal(ui.isOnlyOpenCodeChildWork(ui.deriveRunningWork(only, ui.deriveSubagentWork(only))), true);
+  const hidden = await mount(chip(only));
+  assert.ok(hidden.container.querySelector('.ai-running-chip') === null, 'no second card over the composer');
+
+  const withCommand = openCodeView([
+    {
+      kind: 'tool',
+      turn: TURN,
+      call: 'bg1',
+      title: 'Run the server',
+      toolKind: 'execute',
+      status: 'in_progress',
+      paths: undefined,
+      diffs: undefined,
+      output: undefined,
+      exitCode: undefined,
+      parent: undefined,
+      background: true,
+      command: 'npm run dev',
+      at: 20,
+    },
+  ]);
+  assert.equal(ui.isOnlyOpenCodeChildWork(ui.deriveRunningWork(withCommand, ui.deriveSubagentWork(withCommand))), false);
+  const shown = await mount(chip(withCommand));
+  assert.ok(shown.container.querySelector('.ai-running-chip'), 'a background command still gets the chip');
 });

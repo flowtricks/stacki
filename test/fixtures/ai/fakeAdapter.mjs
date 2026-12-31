@@ -7,6 +7,8 @@
 // Scenarios, chosen by what a prompt says (so a test needs no side channel):
 //   usage         a usage_update with a 1,000,000-token window
 //   background    a Bash call with run_in_background that finishes AFTER the turn
+//   wake later    the orchestrator speaks on its own AFTER the turn (a background wake), outside any prompt
+//   child work    OpenCode's native child-session metadata, status extension and child update stream
 //   stream        a command whose output arrives as terminal deltas and again as result text
 //   capabilities  echoes the client capabilities it was given as the agent's message
 //   notice        a notice update, twice
@@ -406,6 +408,51 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     if (text.includes('capabilities')) {
       update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: JSON.stringify(clientCapabilities) } });
     }
+    if (text.includes('child permission') && clientCapabilities._meta?.['opencode/child-session-updates'] === true) {
+      const childSessionId = 'ses_permission';
+      const child = { id: childSessionId, parentID: sessionId, depth: 1, title: 'Approve child edit' };
+      send({ method: 'opencode/session/child_update', params: { type: 'status', rootSessionId: sessionId, childSessionId, parentSessionId: sessionId, depth: 1, title: child.title, status: 'running' } });
+      update(sessionId, {
+        sessionUpdate: 'tool_call',
+        toolCallId: `${childSessionId}:edit1`,
+        title: 'Edit from child',
+        kind: 'edit',
+        status: 'pending',
+        _meta: { 'opencode/child-session': child },
+      });
+      const answer = await request('session/request_permission', {
+        sessionId: childSessionId,
+        toolCall: {
+          toolCallId: `${childSessionId}:edit1`,
+          title: 'Edit from child',
+          kind: 'edit',
+          _meta: { 'opencode/child-session': child },
+        },
+        options: [
+          { optionId: 'yes', name: 'Allow', kind: 'allow_once' },
+          { optionId: 'no', name: 'Reject', kind: 'reject_once' },
+        ],
+      });
+      if (answer.result?.outcome?.outcome !== 'selected' || answer.result.outcome.optionId !== 'yes') {
+        send({ method: 'opencode/session/child_update', params: { type: 'status', rootSessionId: sessionId, childSessionId, parentSessionId: sessionId, depth: 1, title: child.title, status: 'failed' } });
+        send({ id, result: { stopReason: 'cancelled' } });
+        return;
+      }
+      send({ method: 'opencode/session/child_update', params: { type: 'status', rootSessionId: sessionId, childSessionId, parentSessionId: sessionId, depth: 1, title: child.title, status: 'completed' } });
+    }
+    if (text.includes('child work') && clientCapabilities._meta?.['opencode/child-session-updates'] === true) {
+      const childSessionId = 'ses_child';
+      const child = { rootSessionId: sessionId, childSessionId, parentSessionId: sessionId, depth: 1, title: 'Review the form' };
+      send({ method: 'opencode/session/child_update', params: { type: 'status', ...child, status: 'created' } });
+      send({ method: 'opencode/session/child_update', params: { type: 'status', ...child, status: 'running' } });
+      send({
+        method: 'opencode/session/child_update',
+        params: { type: 'update', ...child, update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Reviewing the form.' } } },
+      });
+      if (!text.includes('active')) {
+        send({ method: 'opencode/session/child_update', params: { type: 'status', ...child, status: 'completed' } });
+      }
+    }
     if (text.includes('stream')) {
       update(sessionId, { sessionUpdate: 'tool_call', toolCallId: 'run1', title: 'Run it', kind: 'execute', status: 'in_progress', rawInput: { command: 'echo ab' } });
       for (const data of ['a', 'b']) {
@@ -437,6 +484,26 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
       });
       // The command finishes after the turn has ended.
       setTimeout(() => update(sessionId, { sessionUpdate: 'tool_call_update', toolCallId: 'bg1', status: 'completed' }), 300);
+    }
+    if (text.includes('wake later')) {
+      // The orchestrator wakes on its own after the prompt has answered, as OpenCode wakes a session when a
+      // background child finishes: its words arrive outside any prompt Stacki started.
+      setTimeout(() => {
+        update(sessionId, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Synthetic thinking.' } });
+        update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Synthetic result.' } });
+      }, 300);
+    }
+    if (text.includes('wake twice')) {
+      // Two wakes in a row, each announced by the agent's own user-role notice chunk: the second notice
+      // proves the first episode ended, whatever the timers say.
+      setTimeout(() => {
+        update(sessionId, { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Background child finished.' } });
+        update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'First wake.' } });
+      }, 300);
+      setTimeout(() => {
+        update(sessionId, { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'Background child finished again.' } });
+        update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Second wake.' } });
+      }, 900);
     }
     for (const word of ['Done', ' and', ' dusted.']) {
       update(sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: word } });

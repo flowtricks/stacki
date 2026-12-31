@@ -101,7 +101,7 @@ import ${JSON.stringify(repoPath('src/features/ai/transcript/chrome.css'))};
 const width = Number(new URLSearchParams(location.search).get('w'));
 const view = ${JSON.stringify(viewForPage())};
 createRoot(document.getElementById('root')!).render(
-  <LocaleProvider onPreference={() => undefined}>
+  <LocaleProvider languageTags={['en']} onPreference={() => undefined}>
     <div className="ai-body" style={{ width, height: 860, boxSizing: 'border-box' }}>
       <div className="ai-transcript" style={{ flex: 1 }}>
         <div className="ai-transcript-flow">{Array.from({ length: 80 }, (_, index) => <p key={index}>01-bulletin-board.astro New +5842 −0 Applied</p>)}</div>

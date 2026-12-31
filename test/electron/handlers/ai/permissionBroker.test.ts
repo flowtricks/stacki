@@ -57,6 +57,16 @@ test("another chat cannot answer, or repeat, a chat's request", () => {
   assert.equal(broker.answer(OTHER, request, { kind: 'option', optionId: 'yes' }), 'unknown');
 });
 
+test('hasPending names the chat whose request still waits', () => {
+  const broker = new PermissionBroker();
+  assert.equal(broker.hasPending(CHAT), false);
+  const { request } = asked(broker);
+  assert.equal(broker.hasPending(CHAT), true);
+  assert.equal(broker.hasPending(OTHER), false);
+  assert.equal(broker.answer(CHAT, request, { kind: 'option', optionId: 'yes' }), 'accepted');
+  assert.equal(broker.hasPending(CHAT), false);
+});
+
 test('an option the request did not offer is unknown and leaves it waiting', () => {
   const broker = new PermissionBroker();
   const { request } = asked(broker);

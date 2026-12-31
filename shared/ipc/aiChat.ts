@@ -428,7 +428,7 @@ export const AI_PAYLOADS = {
   'ai:sections': object({ projectPath, action: parseSectionAction }),
   'ai:diff': object({ projectPath, chat, turn: (input: unknown) => toTurnId(text(input)), path: pathText }),
   'ai:mentions': object({ projectPath, query: parseMentionQuery, kinds: parseMentionKinds }),
-  'ai:cancel': object({ projectPath, chat }),
+  'ai:cancel': object({ projectPath, chat, childSessionId: optional(bounded(AI_LIMITS.idCharsMax, 'childSessionId')) }),
   'ai:elicitation': object({ projectPath, chat, request: (input: unknown) => toElicitationId(text(input)), answer: parseElicitationAnswer }),
   /** Brings a shown chat up to date with its session as it was continued outside Stacki; what it adds arrives as `ai:events`, and the answer comes once it is over. */
   'ai:chatCatchUp': object({ projectPath, chat }),

@@ -65,6 +65,7 @@ export function eventsForUpdate(update: AcpUpdate, turn: TurnId | undefined, con
               text,
               ...(at === undefined ? {} : { at, until: at }),
               ...(update.parent === undefined ? {} : { parent: update.parent }),
+              ...(update.childSession === undefined ? {} : { childSession: update.childSession }),
               ...(update.message === undefined ? {} : { message: update.message }),
             },
           ];
@@ -204,6 +205,7 @@ function toolEvent(call: AcpToolCall, turn: TurnId, at: number | undefined): Cha
     output: output === '' ? undefined : output.slice(-AI_LIMITS.toolOutputCharsMax),
     exitCode: call.exitCode,
     parent: call.parent,
+    ...(call.childSession === undefined ? {} : { childSession: call.childSession }),
     // Only what is known is set, so an event without timings or names stores exactly what it did before.
     ...(at === undefined ? {} : { at }),
     ...(call.toolName === undefined ? {} : { toolName: call.toolName }),

@@ -55,6 +55,7 @@ import type {
 import {
   ACP_AUTH_REQUIRED,
   ACP_PROTOCOL_VERSION,
+  parseChildSessionUpdate,
   parseInitializeResult,
   parsePermissionRequest,
   parsePromptResult,
@@ -64,6 +65,7 @@ import {
   parseSessionResult,
   parseSteerResult,
   parseWriteFileRequest,
+  type AcpChildSession,
   type AcpInitialize,
   type AcpSession,
   type AcpToolCall,
@@ -178,6 +180,19 @@ export const CLIENT_CAPABILITIES = {
  * repeated line of output, never correctness.
  */
 const TOOL_CALLS_TRACKED_MAX = 1_024;
+
+/**
+ * How long a woken orchestrator turn may stay silent before Stacki ends it. OpenCode sends no terminal
+ * notification for a background wake (its `execution.succeeded` folds to no output), so silence is the only
+ * end signal: streamed thoughts, tool calls and permission asks keep resetting the wait while it works.
+ * After the agent's own words the wait is short — a final verdict streams as agent text, and once it stops
+ * the wake is done; a longer silence there would leave "thinking" (and Stop) hanging over a finished answer.
+ */
+const WAKE_TURN_IDLE_MS_MAX = 30_000;
+const WAKE_TURN_TEXT_IDLE_MS_MAX = 5_000;
+
+/** What a woken orchestrator did last: its words end a wake soon, its thinking and tools may take their time. */
+type WakeActivity = 'agent' | 'thought' | 'tool' | 'other';
 
 /** The longest a turn waits for the branch name at its start or end; past it the answer is "unknown" and no notice is made. */
 const BRANCH_READ_MS_MAX = 2_000;
@@ -316,6 +331,82 @@ class AgentProcess {
   }
 }
 
+/** What an orchestrator update is doing, for how much silence may end its wake turn. */
+function wakeActivityOf(update: AcpUpdate): WakeActivity {
+  switch (update.kind) {
+    case 'message':
+      return update.role === 'agent' ? 'agent' : update.role === 'thought' ? 'thought' : 'other';
+    case 'tool-call':
+    case 'tool-call-update':
+      return 'tool';
+    case 'plan':
+    case 'commands':
+    case 'mode':
+    case 'config':
+    case 'info':
+    case 'usage':
+    case 'compaction':
+    case 'compaction-summary':
+    case 'notice':
+    case 'unknown-update':
+      return 'other';
+    default: {
+      const exhaustive: never = update;
+      return exhaustive;
+    }
+  }
+}
+
+/** Whether an update is the orchestrator itself speaking, as opposed to chat-wide settings or a child's work. */
+function wakesOrchestrator(update: AcpUpdate): boolean {
+  switch (update.kind) {
+    case 'message':
+    case 'tool-call':
+    case 'tool-call-update':
+    case 'plan':
+    case 'compaction':
+      return true;
+    case 'commands':
+    case 'mode':
+    case 'config':
+    case 'info':
+    case 'usage':
+    case 'compaction-summary':
+    case 'notice':
+    case 'unknown-update':
+      return false;
+    default: {
+      const exhaustive: never = update;
+      return exhaustive;
+    }
+  }
+}
+
+function withChildSession(update: AcpUpdate, childSession: AcpChildSession): AcpUpdate {
+  switch (update.kind) {
+    case 'message':
+      return { ...update, childSession };
+    case 'tool-call':
+    case 'tool-call-update':
+      return { ...update, call: { ...update.call, childSession } };
+    case 'plan':
+    case 'commands':
+    case 'mode':
+    case 'config':
+    case 'info':
+    case 'usage':
+    case 'compaction':
+    case 'compaction-summary':
+    case 'notice':
+    case 'unknown-update':
+      return update;
+    default: {
+      const exhaustive: never = update;
+      return exhaustive;
+    }
+  }
+}
+
 class ChatRuntime {
   sessionId: string | undefined = undefined;
   /**
@@ -334,6 +425,20 @@ class ChatRuntime {
   commands: ReadonlySet<string> = new Set();
   /** Ids of tool calls that are compactions, so an update naming only the id is never shown as a tool. */
   readonly compactionCalls = new CompactionCalls();
+  /** OpenCode child sessions whose updates or permission requests this runtime has seen. */
+  readonly childSessions = new Set<string>();
+  /**
+   * A turn the agent started on its own while Stacki had no prompt open (OpenCode wakes the parent session
+   * when a background child finishes). It is not `turn`: a person's prompt may claim the runtime at any
+   * moment, and that prompt's start ends this turn first.
+   */
+  wakeTurn: TurnId | undefined = undefined;
+  /** The idle end of `wakeTurn`; reset by every update that belongs to it. */
+  wakeTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  /** What the wake turn did last, which sets how much silence ends it. */
+  wakeActivity: WakeActivity | undefined = undefined;
+  /** Tool calls the wake turn opened and has not seen finish: silence while one runs is work, not the end. */
+  private readonly wakeCalls = new Set<string>();
   /** Compaction events seen in the running turn, for the compaction turn's closing row. */
   compactionSignals = 0;
   private readonly compactionStates = new Map<string, CompactionStatus>();
@@ -363,6 +468,54 @@ class ChatRuntime {
 
   noteCatchingUp(catchingUp: Promise<void> | undefined): void {
     this.catchingUp = catchingUp;
+  }
+
+  /** Claims the wake turn; undefined-safe: a second claim while one runs keeps the first. */
+  claimWake(turn: TurnId): TurnId {
+    if (this.wakeTurn === undefined) {
+      this.wakeTurn = turn;
+    }
+    return this.wakeTurn;
+  }
+
+  /** Releases the wake turn and its idle timer, returning the turn that ran. */
+  takeWake(): TurnId | undefined {
+    const turn = this.wakeTurn;
+    this.wakeTurn = undefined;
+    this.wakeActivity = undefined;
+    this.wakeCalls.clear();
+    if (this.wakeTimer !== undefined) {
+      clearTimeout(this.wakeTimer);
+      this.wakeTimer = undefined;
+    }
+    return turn;
+  }
+
+  /** What the wake turn did last. */
+  noteWakeActivity(activity: WakeActivity): void {
+    this.wakeActivity = activity;
+  }
+
+  /** A tool call of the wake turn opened (status absent or open) or finished (completed or failed). */
+  noteWakeCall(call: string, status: string | undefined): void {
+    if (status === 'completed' || status === 'failed') {
+      this.wakeCalls.delete(call);
+    } else {
+      this.wakeCalls.add(call);
+    }
+  }
+
+  /** Whether a tool call the wake turn opened has not finished yet. */
+  hasOpenWakeCalls(): boolean {
+    return this.wakeCalls.size > 0;
+  }
+
+  /** Replaces the wake idle timer: the previous wait is cancelled, so only the newest silence counts. */
+  replaceWakeTimer(timer: ReturnType<typeof setTimeout>): void {
+    if (this.wakeTimer !== undefined) {
+      clearTimeout(this.wakeTimer);
+    }
+    this.wakeTimer = timer;
   }
 
   /** `history` says whether the chat had a conversation before this run's first message: if so it is not one made for pins. */
@@ -815,6 +968,7 @@ export class AgentHost {
     runtime.joinWrites(writes);
     await runtime.ledger.begin(turn, this.trackingMode(), writes);
     const now = this.deps.now();
+    this.endWakeTurn(runtime, 'end_turn');
     this.emit(runtime, [
       { kind: 'turn-start', turn, at: now },
       userEvent(turn, now, { text, attachments: built.value.shown ?? attachments, sent: built.value.sent, mode: undefined }, this.pictureCopies(runtime)),
@@ -945,6 +1099,7 @@ export class AgentHost {
       runtime.release();
       return started;
     }
+    this.endWakeTurn(runtime, 'end_turn');
     this.emit(runtime, [{ kind: 'turn-start', turn, at: this.deps.now() }]);
     void this.runTurn(started.value, runtime, turn, [{ type: 'text', text: '/compact' }], 'compaction');
     assert(runtime.turn === turn, 'compact: the compaction is running');
@@ -957,21 +1112,105 @@ export class AgentHost {
     return runtime === undefined || runtime.root !== root ? undefined : runtime.turn;
   }
 
-  cancel(root: string, chat: ChatId): void {
+  cancel(root: string, chat: ChatId, childSessionId?: string): void {
     const runtime = this.chats.get(chat);
     if (runtime === undefined || runtime.root !== root) {
       return;
     }
-    // "Stop agent" also reaches a background command that outlives its turn; with neither there is nothing to stop.
-    if (runtime.turn === undefined && !runtime.hasBackground()) {
+    const process = this.processes.get(processKey(runtime.agent, root));
+    if (childSessionId !== undefined) {
+      if (process?.agent !== 'opencode' || !this.activeChildSessions(runtime).includes(childSessionId)) {
+        return;
+      }
+      this.cancelChildPermissions(runtime, childSessionId);
+      void this.closeOpenCodeChild(process, runtime, childSessionId);
+      return;
+    }
+    const activeChildren = process?.agent === 'opencode' ? this.activeChildSessions(runtime) : [];
+    // "Stop agent" also reaches a background command and a woken orchestrator turn; with none there is nothing to stop.
+    if (runtime.turn === undefined && runtime.wakeTurn === undefined && !runtime.hasBackground() && activeChildren.length === 0) {
       return;
     }
     this.permissions.cancel(chat);
     this.elicitations.cancelChat(chat);
-    const process = this.processes.get(processKey(runtime.agent, root));
     if (process !== undefined && runtime.sessionId !== undefined) {
       process.connection.notify('session/cancel', { sessionId: runtime.sessionId });
     }
+    if (process?.agent === 'opencode') {
+      for (const activeChildSessionId of activeChildren) {
+        void this.closeOpenCodeChild(process, runtime, activeChildSessionId);
+      }
+    }
+    this.endWakeTurn(runtime, 'cancelled');
+  }
+
+  private cancelChildPermissions(runtime: ChatRuntime, childSessionId: string): void {
+    const events = this.deps.store.read(runtime.root, runtime.chat).events;
+    const answered = new Set(events.flatMap((event) => (event.kind === 'permission-answered' ? [event.request] : [])));
+    for (const event of events) {
+      if (event.kind !== 'permission' || event.childSession?.id !== childSessionId || answered.has(event.request)) {
+        continue;
+      }
+      this.permissions.answer(runtime.chat, event.request, { kind: 'cancel' });
+    }
+  }
+
+  private activeChildSessions(runtime: ChatRuntime): readonly string[] {
+    const statuses = new Map<string, Extract<ChatEvent, { readonly kind: 'child-status' }>>();
+    for (const event of this.deps.store.read(runtime.root, runtime.chat).events) {
+      if (event.kind === 'child-status') {
+        statuses.set(event.childSessionId, event);
+        continue;
+      }
+      if ((event.kind === 'text' || event.kind === 'tool') && event.childSession !== undefined) {
+        const status = statuses.get(event.childSession.id);
+        if (status !== undefined && status.status !== 'created' && status.status !== 'running') {
+          // A later ordinary update after a terminal status means the child was reused for another run.
+          statuses.delete(event.childSession.id);
+        }
+      }
+    }
+    return [...statuses.values()]
+      .filter((event) => event.status === 'created' || event.status === 'running')
+      .sort((left, right) => right.depth - left.depth)
+      .map((event) => event.childSessionId);
+  }
+
+  private async closeOpenCodeChild(process: AgentProcess, runtime: ChatRuntime, childSessionId: string): Promise<void> {
+    const ready = await process.ready;
+    if (!ready.ok || !ready.value.close) {
+      return;
+    }
+    const closed = await process.connection.request('session/close', { sessionId: childSessionId }, AI_LIMITS.requestMsMax);
+    if (!closed.ok) {
+      console.warn(`[ai] opencode: a child session could not be stopped: ${closed.error.kind}`);
+      return;
+    }
+    const events = this.deps.store.read(runtime.root, runtime.chat).events;
+    let latest: Extract<ChatEvent, { readonly kind: 'child-status' }> | undefined;
+    for (let index = events.length - 1; index >= 0; index -= 1) {
+      const event = events[index];
+      if (event?.kind === 'child-status' && event.childSessionId === childSessionId) {
+        latest = event;
+        break;
+      }
+    }
+    if (latest === undefined || (latest.status !== 'created' && latest.status !== 'running')) {
+      return;
+    }
+    this.emit(runtime, [
+      {
+        kind: 'child-status',
+        rootSessionId: latest.rootSessionId,
+        childSessionId: latest.childSessionId,
+        parentSessionId: latest.parentSessionId,
+        depth: latest.depth,
+        title: latest.title,
+        status: 'interrupted',
+        error: undefined,
+        at: this.deps.now(),
+      },
+    ]);
   }
 
   /**
@@ -1663,7 +1902,12 @@ export class AgentHost {
         'initialize',
         {
           protocolVersion: ACP_PROTOCOL_VERSION,
-          clientCapabilities: agent === 'codex' ? { ...CLIENT_CAPABILITIES, elicitation: { form: {} } } : CLIENT_CAPABILITIES,
+          clientCapabilities:
+            agent === 'opencode'
+              ? { ...CLIENT_CAPABILITIES, _meta: { ...CLIENT_CAPABILITIES._meta, 'opencode/child-session-updates': true } }
+              : agent === 'codex'
+                ? { ...CLIENT_CAPABILITIES, elicitation: { form: {} } }
+                : CLIENT_CAPABILITIES,
           // i18n-ignore: the client name sent to the agent, a brand.
           clientInfo: { name: 'stacki', title: 'Stacki', version: this.deps.version },
         },
@@ -2083,6 +2327,10 @@ export class AgentHost {
       this.watchBilling(process, params);
       return;
     }
+    if (method === 'opencode/session/child_update') {
+      this.handleChildSessionUpdate(process, params);
+      return;
+    }
     if (method !== 'session/update') {
       return; // Auth status and other extensions: the turn's own answer says what matters.
     }
@@ -2104,6 +2352,15 @@ export class AgentHost {
       return;
     }
     const update = parsed.value.update;
+    const childSession =
+      update.kind === 'message'
+        ? update.childSession
+        : update.kind === 'tool-call' || update.kind === 'tool-call-update'
+          ? update.call.childSession
+          : undefined;
+    if (childSession !== undefined) {
+      runtime.childSessions.add(childSession.id);
+    }
     if (runtime.replay.kind === 'record') {
       this.recordReplayed(runtime, runtime.replay, update);
       return;
@@ -2137,8 +2394,27 @@ export class AgentHost {
       return;
     }
     // A background command finishes after its turn did: its update still belongs to the turn that started it.
+    // A child's own update after the prompt ended still belongs to the turn that started the child. Anything
+    // else the orchestrator says while no prompt is open is a wake: it gets a turn of its own (ensureWakeTurn),
+    // so its words are kept and drawn as work in progress instead of being dropped for having no turn.
     const owner = update.kind === 'tool-call' || update.kind === 'tool-call-update' ? runtime.backgroundTurn(update.call.id) : undefined;
-    const turn = owner ?? runtime.turn;
+    // A fresh user-role chunk on the root session while a wake runs is the agent's next background notice
+    // (a child finished again): the previous wake episode is over by construction, so end it here instead
+    // of merging two episodes into one turn. The notice's own words still drop (they are not the person's),
+    // and the next content chunk starts the new wake.
+    const rotatedWake =
+      runtime.turn === undefined && runtime.wakeTurn !== undefined && update.kind === 'message' && update.role === 'user' && childSession === undefined;
+    if (rotatedWake) {
+      this.endWakeTurn(runtime, 'end_turn');
+    }
+    const turn =
+      owner ??
+      runtime.turn ??
+      (childSession !== undefined ? this.lastChildTurn(runtime, childSession.id) : undefined) ??
+      (wakesOrchestrator(update) && !rotatedWake ? this.ensureWakeTurn(runtime, wakeActivityOf(update)) : undefined);
+    if (turn !== undefined && turn === runtime.wakeTurn && (update.kind === 'tool-call' || update.kind === 'tool-call-update')) {
+      runtime.noteWakeCall(update.call.id, update.call.status);
+    }
     const events = eventsForUpdate(update, turn, { at: this.deps.now(), compactions: runtime.compactionCalls }).flatMap((event) =>
       this.refine(runtime, update, event),
     );
@@ -2147,6 +2423,135 @@ export class AgentHost {
       // Outside a turn (a compaction the CLI ran on its own) nothing will persist it later.
       this.deps.store.update(runtime.root, runtime.chat, (current) => ({ ...current, context: runtime.takeContext() ?? current.context }));
     }
+  }
+
+  private handleChildSessionUpdate(process: AgentProcess, params: unknown): void {
+    if (process.agent !== 'opencode') {
+      return;
+    }
+    const parsed = parseChildSessionUpdate(params);
+    if (!parsed.ok) {
+      console.warn(`[ai] opencode: a child session update was refused: ${parsed.error.message}`);
+      return;
+    }
+    const notification = parsed.value;
+    const chat = process.sessions.get(notification.rootSessionId);
+    const runtime = chat === undefined ? undefined : this.chats.get(chat);
+    if (runtime === undefined || runtime.replay.kind === 'ignore') {
+      return;
+    }
+    runtime.childSessions.add(notification.childSessionId);
+    if (notification.type === 'status') {
+      this.emit(runtime, [
+        {
+          kind: 'child-status',
+          rootSessionId: notification.rootSessionId,
+          childSessionId: notification.childSessionId,
+          parentSessionId: notification.parentSessionId,
+          depth: notification.depth,
+          title: notification.title,
+          status: notification.status,
+          error: notification.error,
+          at: this.deps.now(),
+        },
+      ]);
+      return;
+    }
+    const parsedUpdate = parseSessionNotification({
+      sessionId: notification.childSessionId,
+      update: notification.update,
+    });
+    if (!parsedUpdate.ok) {
+      console.warn(`[ai] opencode: a child update was refused: ${parsedUpdate.error.message}`);
+      return;
+    }
+    const turn = runtime.turn ?? this.lastChildTurn(runtime, notification.childSessionId);
+    if (turn === undefined) {
+      return;
+    }
+    const childSession = {
+      id: notification.childSessionId,
+      parentID: notification.parentSessionId,
+      depth: notification.depth,
+      title: notification.title,
+    };
+    const update = withChildSession(parsedUpdate.value.update, childSession);
+    if (update.kind === 'tool-call' || update.kind === 'tool-call-update') {
+      this.noteCall(runtime, update.call);
+    }
+    const events = eventsForUpdate(update, turn, { at: this.deps.now(), compactions: runtime.compactionCalls }).flatMap((event) =>
+      this.refine(runtime, update, event),
+    );
+    this.emit(runtime, events);
+  }
+
+  /**
+   * The turn for work the orchestrator does while no prompt of Stacki's is open, started on its first update.
+   * Why a turn at all: without one its chunks have no turn to attach to and are dropped, so a wake reads as
+   * silence — no words, no running line, no Stop. The idle timer ends it, because the agent sends no end.
+   */
+  private ensureWakeTurn(runtime: ChatRuntime, activity: WakeActivity): TurnId {
+    if (runtime.wakeTurn !== undefined) {
+      this.touchWakeTurn(runtime, activity);
+      return runtime.wakeTurn;
+    }
+    const turn = toTurnId(`t${randomBytes(8).toString('hex')}`);
+    const claimed = runtime.claimWake(turn);
+    assert(claimed === turn, 'ensureWakeTurn: the new wake turn is the claimed one');
+    this.emit(runtime, [{ kind: 'turn-start', turn, at: this.deps.now() }]);
+    this.touchWakeTurn(runtime, activity);
+    return turn;
+  }
+
+  private touchWakeTurn(runtime: ChatRuntime, activity?: WakeActivity): void {
+    assert(runtime.wakeTurn !== undefined, 'touchWakeTurn: a wake turn is running');
+    if (activity !== undefined) {
+      runtime.noteWakeActivity(activity);
+    }
+    const current = runtime.wakeActivity ?? 'other';
+    const idleMs = current === 'agent' ? WAKE_TURN_TEXT_IDLE_MS_MAX : WAKE_TURN_IDLE_MS_MAX;
+    const timer = setTimeout(() => this.wakeIdleReached(runtime, current), idleMs);
+    timer.unref?.();
+    runtime.replaceWakeTimer(timer);
+  }
+
+  /**
+   * One idle wait elapsed. Waiting on the person, or on a tool the wake itself opened, re-arms the wait
+   * (each re-arm is a fresh timer, so the stack unwinds — this is a loop over time, not recursion).
+   * Anything else is the end: the agent sent no terminal notification for a wake.
+   */
+  private wakeIdleReached(runtime: ChatRuntime, activity: WakeActivity): void {
+    if (runtime.wakeTurn === undefined) {
+      return;
+    }
+    if (this.permissions.hasPending(runtime.chat) || this.elicitations.hasPending(runtime.chat)) {
+      this.touchWakeTurn(runtime);
+      return;
+    }
+    if (activity === 'tool' && runtime.hasOpenWakeCalls()) {
+      this.touchWakeTurn(runtime);
+      return;
+    }
+    this.endWakeTurn(runtime, 'end_turn');
+  }
+
+  private endWakeTurn(runtime: ChatRuntime, stop: TurnStop): void {
+    const turn = runtime.takeWake();
+    if (turn === undefined) {
+      return;
+    }
+    this.emit(runtime, [{ kind: 'turn-end', turn, stop, message: undefined, at: this.deps.now() }]);
+  }
+
+  private lastChildTurn(runtime: ChatRuntime, childSessionId: string): TurnId | undefined {
+    const events = this.deps.store.read(runtime.root, runtime.chat).events;
+    for (let index = events.length - 1; index >= 0; index -= 1) {
+      const event = events[index];
+      if ((event?.kind === 'text' || event?.kind === 'tool') && event.childSession?.id === childSessionId) {
+        return event.turn;
+      }
+    }
+    return undefined;
   }
 
   /**
@@ -2248,8 +2653,12 @@ export class AgentHost {
     }
     const { sessionId, form } = parsed.value;
     const runtime = this.runtimeOfSession(process, sessionId);
-    if (runtime?.turn === undefined) {
+    const turn = runtime?.turn ?? runtime?.wakeTurn;
+    if (runtime === undefined || turn === undefined) {
       return CANCELLED_ELICITATION;
+    }
+    if (turn === runtime.wakeTurn) {
+      this.touchWakeTurn(runtime);
     }
     const asked = this.elicitations.ask(runtime.chat, form, process.connection, rpcId, (request, outcome) => {
       this.emit(runtime, [{ kind: 'elicitation-closed', request, outcome }]);
@@ -2258,20 +2667,27 @@ export class AgentHost {
     if (asked === undefined) {
       return CANCELLED_ELICITATION;
     }
-    this.emit(runtime, [{ kind: 'elicitation', turn: runtime.turn, request: asked.id, form }]);
+    this.emit(runtime, [{ kind: 'elicitation', turn, request: asked.id, form }]);
     this.pump.flush();
     return asked.answer;
   }
 
   private requestPermission(process: AgentProcess, params: unknown): Promise<AcpAnswer> {
     const parsed = parsePermissionRequest(params);
-    const runtime = parsed.ok ? this.runtimeOfSession(process, parsed.value.sessionId) : undefined;
-    if (!parsed.ok || runtime === undefined || runtime.turn === undefined) {
+    const runtime = parsed.ok ? this.runtimeForAgentSession(process, parsed.value.sessionId) : undefined;
+    if (!parsed.ok || runtime === undefined) {
       return Promise.resolve(cancelled());
     }
     const request = parsed.value;
+    const turn =
+      runtime.turn ?? runtime.wakeTurn ?? (request.call.childSession === undefined ? undefined : this.lastChildTurn(runtime, request.call.childSession.id));
+    if (turn === undefined) {
+      return Promise.resolve(cancelled());
+    }
+    if (turn === runtime.wakeTurn) {
+      this.touchWakeTurn(runtime);
+    }
     this.noteCall(runtime, request.call);
-    const turn = runtime.turn;
     // The broker settles a request only after `ask` returns, so the id is known by then.
     let asking: PermissionRequestId | undefined;
     const asked = this.permissions.ask(
@@ -2292,6 +2708,7 @@ export class AgentHost {
         turn,
         request: asked.request,
         call: request.call.id,
+        childSession: request.call.childSession,
         title: request.call.title ?? 'The agent asks for permission', // i18n-ignore: the stored fallback title of a request the agent did not name; the card's heading is translated from the tool kind.
         options: request.options.map((option) => ({ id: option.optionId, name: option.name, kind: option.kind })),
       },
@@ -2463,6 +2880,27 @@ export class AgentHost {
   private runtimeOfSession(process: AgentProcess, sessionId: string): ChatRuntime | undefined {
     const chat = process.sessions.get(sessionId);
     return chat === undefined ? undefined : this.chats.get(chat);
+  }
+
+  /**
+   * Resolves a permission or request session. OpenCode sends child-session requests on the child's own id,
+   * which is not the root session in `process.sessions`; the runtime records child ids from their updates.
+   */
+  private runtimeForAgentSession(process: AgentProcess, sessionId: string): ChatRuntime | undefined {
+    const direct = this.runtimeOfSession(process, sessionId);
+    if (direct !== undefined) {
+      return direct;
+    }
+    if (process.agent !== 'opencode') {
+      return undefined;
+    }
+    for (const chatId of new Set(process.sessions.values())) {
+      const runtime = this.chats.get(chatId);
+      if (runtime?.childSessions.has(sessionId) === true) {
+        return runtime;
+      }
+    }
+    return undefined;
   }
 
   private emit(runtime: ChatRuntime, events: readonly ChatEvent[]): void {

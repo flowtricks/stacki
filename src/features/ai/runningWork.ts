@@ -120,6 +120,26 @@ export function deriveRunningWork(view: ChatView, work: SubagentWork): RunningWo
   return result;
 }
 
+/**
+ * Whether everything the chip would show is OpenCode child sessions. Why it matters: those units already
+ * have a surface of their own — the subagent strip above the transcript, with a drill-in and (while they
+ * work) its Stop all — so the composer chip would only hang there saying the same thing a second time.
+ * Work past the rows' bounds cannot prove this, so an omitted row keeps the chip.
+ */
+export function isOnlyOpenCodeChildWork(work: RunningWork): boolean {
+  if (work.runningOmitted > 0 || work.finishedOmitted > 0 || work.commandsRunning > 0) {
+    return false;
+  }
+  const agents = [...work.running, ...work.finished].filter((item) => item.kind === 'agent');
+  if (agents.length === 0) {
+    return false;
+  }
+  if (work.finished.some((item) => item.kind === 'command') || work.running.some((item) => item.kind === 'command')) {
+    return false;
+  }
+  return agents.every((item) => item.kind === 'agent' && item.unit.agent.childSessionId !== undefined);
+}
+
 /** The chip for the work: what runs, else what just finished, else nothing. */
 export function chipState(work: RunningWork): ChipState {
   if (work.agentsRunning + work.commandsRunning > 0) {

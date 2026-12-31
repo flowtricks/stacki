@@ -10,8 +10,10 @@
 import { useCallback, useMemo, useState, type ComponentProps } from 'react';
 import { ChevronLeftIcon } from '../../../ui/Icons';
 import { useTranslate } from '../../../lib/i18n/useTranslate';
+import type { ChatId } from '../../../../shared/properties/ai/chatModel';
 import type { SignInReading } from '../signInTranscript';
-import { deriveSubagents, findSubagent, subagentView } from '../subagents';
+import { stopChat } from '../aiStore';
+import { deriveSubagents, findSubagent, isWorking, subagentView } from '../subagents';
 import { displayName, modelLabel, SubagentDot, SubagentStrip, SubagentTime } from './SubagentStrip';
 import { Transcript } from './TranscriptView';
 
@@ -28,16 +30,30 @@ export function ChatTranscript(props: ComponentProps<typeof Transcript>) {
   const [reveal, setReveal] = useState<{ readonly chat: string; readonly call: string; readonly count: number } | undefined>(undefined);
   const list = useMemo(() => deriveSubagents(view), [view]);
   const openSubagent = useCallback((opened: string) => setFocus({ kind: 'subagent', chat: chatId, call: opened }), [chatId]);
+  const openFromStrip = useCallback(
+    (asked: string) => {
+      if (asked.startsWith('opencode-child:')) {
+        openSubagent(asked);
+        return;
+      }
+      setReveal((previous) => ({ chat: chatId, call: asked, count: (previous?.count ?? 0) + 1 }));
+    },
+    [chatId, openSubagent],
+  );
   // A focus left from another chat is the chat's own transcript here.
   const call = focus.kind === 'subagent' && focus.chat === chatId ? focus.call : undefined;
   const sub = useMemo(() => (call === undefined ? undefined : subagentView(view, call)), [view, call]);
+  // The strip is the OpenCode children's surface (the composer chip steps aside for them), so while one is
+  // still working it carries the chat's Stop all — the composer's own Stop only shows with a running prompt.
+  const stopOpenCodeChildren = list.agents.some((agent) => agent.childSessionId !== undefined && isWorking(agent.status));
   const strip = (
     <SubagentStrip
       list={list}
       chatId={chatId}
       projectPath={projectPath}
       options={view.options}
-      onOpen={(asked) => setReveal((previous) => ({ chat: chatId, call: asked, count: (previous?.count ?? 0) + 1 }))}
+      onOpen={openFromStrip}
+      onStopAll={stopOpenCodeChildren ? () => void stopChat(chatId) : undefined}
     />
   );
   if (call === undefined || sub === undefined) {
@@ -54,8 +70,7 @@ export function ChatTranscript(props: ComponentProps<typeof Transcript>) {
     );
   }
   const agent = findSubagent(list, call);
-  const root = view.items.find((item) => item.kind === 'tool' && item.call === call);
-  const title = root?.kind === 'tool' ? displayName({ title: root.title, kind: agent?.kind ?? 'agent' }, projectPath, translate) : '';
+  const title = agent === undefined ? '' : displayName(agent, projectPath, translate);
   return (
     <>
       <div className="ai-agent-pane-head" role="group" aria-label={translate('ai.subagents.label')}>
@@ -66,8 +81,36 @@ export function ChatTranscript(props: ComponentProps<typeof Transcript>) {
         <span className="ai-agent-name">{title}</span>
         {agent !== undefined && <span className="ai-agent-model">{modelLabel(agent.model, view.options)}</span>}
         {agent !== undefined && <SubagentTime status={agent.status} />}
+        {agent !== undefined && agent.childSessionId !== undefined && isWorking(agent.status) && (
+          <ChildStopButton chatId={chatId} childSessionId={agent.childSessionId} />
+        )}
       </div>
       <Transcript key={`agent:${call}`} {...props} view={sub} reading={NO_SIGN_IN} retryHeldByCard={true} empty={translate('ai.subagents.empty')} />
     </>
+  );
+}
+
+function ChildStopButton({ chatId, childSessionId }: { readonly chatId: ChatId; readonly childSessionId: string }) {
+  const translate = useTranslate();
+  const [stopping, setStopping] = useState(false);
+  return (
+    <button
+      type="button"
+      className="ai-running-stop"
+      data-tooltip={translate('ai.composer.stop.title')}
+      aria-label={translate('ai.composer.stop')}
+      disabled={stopping}
+      aria-busy={stopping}
+      onClick={() => {
+        setStopping(true);
+        void stopChat(chatId, childSessionId).then((sent) => {
+          if (!sent) {
+            setStopping(false);
+          }
+        });
+      }}
+    >
+      {translate('ai.composer.stop')}
+    </button>
   );
 }

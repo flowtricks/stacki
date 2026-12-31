@@ -14,7 +14,7 @@
 import { withoutPinNumber } from '../../../shared/properties/ai/commentPinBrief';
 import { plainWords, withoutInternalMarkup } from './internalText';
 import { assert } from '../../../shared/core/assert';
-import type { ChatOption, ToolKindName, TurnId } from '../../../shared/properties/ai/chatModel';
+import type { ChatEvent, ChatOption, OpenCodeChildSession, ToolKindName, TurnId } from '../../../shared/properties/ai/chatModel';
 import type { ChatView, PermissionItem, ToolItem, TranscriptItem } from './chatReducer';
 
 /**
@@ -83,6 +83,8 @@ export interface Subagent {
   readonly turn: TurnId;
   /** A subagent's start, or a message that woke one again. */
   readonly kind: 'agent' | 'follow-up';
+  /** OpenCode's stable child session identity; undefined for Claude and Codex units. */
+  readonly childSessionId?: string | undefined;
   /** Its role (Claude's `subagent_type`), when the agent said. */
   readonly role: string | undefined;
   /** What it was asked to do, in the agent's words (the call's title). */
@@ -276,6 +278,7 @@ export function chosenModelName(id: string, options: readonly ChatOption[]): str
 export function deriveSubagentWork(view: ChatView, previous?: SubagentWork): SubagentWork {
   const facts = readFacts(view.items);
   const units = new Map<string, SubagentUnit>();
+  const unitOf = new Map(facts.unitOf);
   for (const call of facts.units) {
     const follow = !isSubagentCall(call);
     const all = facts.children.get(call.call) ?? [];
@@ -301,8 +304,42 @@ export function deriveSubagentWork(view: ChatView, previous?: SubagentWork): Sub
     assert(unit.children.length <= SUBAGENT_ITEMS_MAX, 'deriveSubagentWork: a unit’s calls are bounded');
     units.set(call.call, unit);
   }
-  assert(units.size === facts.units.length, 'deriveSubagentWork: one unit per unit call');
-  return { units, unitOf: facts.unitOf, activeIn: facts.reportedIn };
+  const childSessions = readOpenCodeChildSessions(view);
+  for (const child of childSessions.values()) {
+    const call = openCodeUnitKey(child.identity.id);
+    const children = child.items.filter((item): item is ToolItem => item.kind === 'tool');
+    const omitted = Math.max(0, children.length - SUBAGENT_ITEMS_MAX);
+    const visibleChildren = omitted === 0 ? children : children.slice(omitted);
+    for (const childTool of children) {
+      unitOf.set(childTool.call, call);
+    }
+    const status = openCodeStatus(child, view);
+    const turn = child.lastTurn ?? lastUserTurn(view.items);
+    if (turn === undefined) {
+      continue;
+    }
+    const agent: Subagent = {
+      call,
+      turn,
+      kind: 'agent',
+      childSessionId: child.identity.id,
+      role: undefined,
+      title: child.identity.title ?? 'OpenCode subagent',
+      model: { kind: 'inherited' },
+      status,
+      activity: activityOf(child.lastActivity),
+      result: undefined,
+      message: undefined,
+      target: undefined,
+      delivery: undefined,
+    };
+    const before = previous?.units.get(call);
+    const unit = before !== undefined && sameUnit(before, agent, visibleChildren, omitted) ? before : { agent, children: visibleChildren, omitted };
+    units.set(call, unit);
+  }
+  assert(units.size >= facts.units.length, 'deriveSubagentWork: existing units remain represented');
+  assert(units.size <= facts.units.length + childSessions.size, 'deriveSubagentWork: OpenCode units are bounded by child sessions');
+  return { units, unitOf, activeIn: facts.reportedIn };
 }
 
 /**
@@ -373,6 +410,9 @@ export function resultSummary(result: string | undefined): string | undefined {
  * subagent itself. Undefined when the chat has no such call. Bounded to the newest `SUBAGENT_ITEMS_MAX`.
  */
 export function subagentView(view: ChatView, call: string): ChatView | undefined {
+  if (call.startsWith('opencode-child:')) {
+    return openCodeSubagentView(view, call.slice('opencode-child:'.length));
+  }
   const root = view.items.find((item): item is ToolItem => item.kind === 'tool' && item.call === call);
   if (root === undefined) {
     return undefined;
@@ -409,6 +449,7 @@ export function subagentView(view: ChatView, call: string): ChatView | undefined
     usage: undefined,
     compaction: undefined,
     activeTasks: [],
+    childStatuses: [],
     title: undefined,
     lastPrompt: undefined,
   };
@@ -416,6 +457,57 @@ export function subagentView(view: ChatView, call: string): ChatView | undefined
   assert(
     sub.items.every((item) => item.kind === 'permission' || ((item.kind === 'tool' || item.kind === 'text') && item.parent === undefined)),
     'subagentView: only its own re-rooted work and its requests',
+  );
+  return sub;
+}
+
+function openCodeSubagentView(view: ChatView, childSessionId: string): ChatView | undefined {
+  const own = view.items.filter(
+    (item) => (item.kind === 'tool' || item.kind === 'text' || item.kind === 'permission') && item.childSession?.id === childSessionId,
+  );
+  if (own.length === 0) {
+    return undefined;
+  }
+  const items: TranscriptItem[] = [];
+  for (const item of own) {
+    const copy = item.kind === 'tool' || item.kind === 'text' ? rerooted(item) : { ...item, childSession: undefined };
+    const last = items[items.length - 1];
+    const joined = last === undefined ? undefined : joinedText(last, copy);
+    if (joined === undefined) {
+      items.push(copy);
+    } else {
+      items[items.length - 1] = joined;
+    }
+  }
+  const boundedItems = items.length > SUBAGENT_ITEMS_MAX ? items.slice(items.length - SUBAGENT_ITEMS_MAX) : items;
+  const latest = view.childStatuses.find((status) => status.childSessionId === childSessionId);
+  const last = own[own.length - 1];
+  const first = own[0];
+  const lastTurn = last?.kind === 'tool' || last?.kind === 'text' || last?.kind === 'permission' ? last.turn : undefined;
+  const firstAt = first?.kind === 'tool' || first?.kind === 'text' ? first.at : undefined;
+  const hasWaitingPermission = own.some((item) => item.kind === 'permission' && item.answer === undefined);
+  const running = latest?.status === 'running' || hasWaitingPermission ? lastTurn : undefined;
+  const sub: ChatView = {
+    items: boundedItems,
+    nextItemId: view.nextItemId,
+    running,
+    turnStartedAt: running === undefined ? undefined : firstAt,
+    plan: undefined,
+    commands: [],
+    options: view.options,
+    usage: undefined,
+    compaction: undefined,
+    activeTasks: [],
+    childStatuses: [],
+    title: undefined,
+    lastPrompt: undefined,
+  };
+  assert(sub.items.length <= SUBAGENT_ITEMS_MAX, 'openCodeSubagentView: bounded');
+  assert(
+    sub.items.every(
+      (item) => item.kind === 'permission' || ((item.kind === 'tool' || item.kind === 'text') && item.parent === undefined && item.childSession === undefined),
+    ),
+    'openCodeSubagentView: contains only this re-rooted child session',
   );
   return sub;
 }
@@ -430,6 +522,113 @@ export function findSubagent(list: SubagentList, call: string): Subagent | undef
 // ---------------------------------------------------------------------------
 
 type TextItem = Extract<TranscriptItem, { readonly kind: 'text' }>;
+
+interface OpenCodeChildFacts {
+  readonly identity: OpenCodeChildSession;
+  readonly items: readonly TranscriptItem[];
+  readonly latestStatus: Extract<ChatEvent, { readonly kind: 'child-status' }> | undefined;
+  readonly lastActivity: ToolItem | TextItem | undefined;
+  readonly lastTurn: TurnId | undefined;
+  /** When the child session first reported: the clock a row shows is the whole child's, from here. */
+  readonly firstAt: number | undefined;
+}
+
+function readOpenCodeChildSessions(view: ChatView): ReadonlyMap<string, OpenCodeChildFacts> {
+  const items = view.items;
+  const identities = new Map<string, OpenCodeChildSession>();
+  const grouped = new Map<string, TranscriptItem[]>();
+  const lastActivity = new Map<string, ToolItem | TextItem>();
+  const lastTurn = new Map<string, TurnId>();
+  const firstAt = new Map<string, number>();
+  for (const item of items) {
+    if (item.kind === 'tool' || item.kind === 'text' || item.kind === 'permission') {
+      const identity = item.childSession;
+      if (identity === undefined) {
+        continue;
+      }
+      identities.set(identity.id, mergeChildIdentity(identities.get(identity.id), identity));
+      const group = grouped.get(identity.id) ?? [];
+      group.push(item);
+      grouped.set(identity.id, group);
+      lastTurn.set(identity.id, item.turn);
+      if (item.kind === 'tool' || item.kind === 'text') {
+        lastActivity.set(identity.id, item);
+        if (item.at !== undefined) {
+          firstAt.set(identity.id, Math.min(item.at, firstAt.get(identity.id) ?? item.at));
+        }
+      }
+    }
+  }
+  for (const status of view.childStatuses) {
+    const identity: OpenCodeChildSession = {
+      id: status.childSessionId,
+      parentID: status.parentSessionId,
+      depth: status.depth,
+      title: status.title,
+    };
+    identities.set(status.childSessionId, mergeChildIdentity(identities.get(status.childSessionId), identity));
+  }
+  const result = new Map<string, OpenCodeChildFacts>();
+  for (const [id, identity] of identities) {
+    const latestStatus = view.childStatuses.find((status) => status.childSessionId === id);
+    result.set(id, {
+      identity,
+      items: grouped.get(id) ?? [],
+      latestStatus,
+      lastActivity: lastActivity.get(id),
+      lastTurn: lastTurn.get(id),
+      // No stamped item of its own: the status that is on record is the earliest evidence there is.
+      firstAt: firstAt.get(id) ?? latestStatus?.at,
+    });
+  }
+  assert(result.size <= items.length + view.childStatuses.length, 'readOpenCodeChildSessions: bounded by transcript and status evidence');
+  return result;
+}
+
+function mergeChildIdentity(before: OpenCodeChildSession | undefined, next: OpenCodeChildSession): OpenCodeChildSession {
+  if (before === undefined) {
+    return next;
+  }
+  return { id: next.id, parentID: next.parentID, depth: next.depth, title: next.title ?? before.title };
+}
+
+function openCodeUnitKey(id: string): string {
+  return `opencode-child:${id}`;
+}
+
+function openCodeStatus(child: OpenCodeChildFacts, view: ChatView): SubagentStatus {
+  // The row's clock is the whole child's, from its first report to its terminal status — never the last
+  // command's own start, which would restart the clock at every step the child takes.
+  const startedAt = child.firstAt;
+  const endedAt = child.latestStatus?.at;
+  const durationMs = startedAt === undefined || endedAt === undefined || endedAt < startedAt ? undefined : endedAt - startedAt;
+  const waiting = child.items.some((item) => item.kind === 'permission' && item.answer === undefined);
+  if (waiting) {
+    return { kind: 'waiting', startedAt };
+  }
+  const status = child.latestStatus?.status;
+  switch (status) {
+    case 'created':
+      return { kind: 'queued', startedAt };
+    case 'running':
+      return { kind: 'running', startedAt, end: 'reply' };
+    case 'completed':
+      return { kind: 'done', durationMs };
+    case 'failed':
+      return { kind: 'failed', durationMs };
+    case 'interrupted':
+      return { kind: 'stopped', durationMs };
+    case undefined:
+      if (view.running !== undefined && child.lastTurn === view.running) {
+        return { kind: 'running', startedAt, end: 'reply' };
+      }
+      return { kind: 'unreported' };
+    default: {
+      const exhaustive: never = status;
+      return exhaustive;
+    }
+  }
+}
 
 interface Facts {
   /** For each agent a follow-up reached: the turn of the newest one. It woke the agent, so its work goes on there. */
@@ -837,6 +1036,7 @@ function sameUnit(before: SubagentUnit, agent: Subagent, children: readonly Tool
     was.title === agent.title &&
     was.role === agent.role &&
     was.kind === agent.kind &&
+    was.childSessionId === agent.childSessionId &&
     was.result === agent.result &&
     was.message === agent.message &&
     was.target === agent.target &&
@@ -857,7 +1057,7 @@ function rerooted(item: Extract<TranscriptItem, { readonly kind: 'tool' | 'text'
   if (known !== undefined) {
     return known;
   }
-  const copy: TranscriptItem = { ...item, parent: undefined };
+  const copy: TranscriptItem = { ...item, parent: undefined, childSession: undefined };
   REROOTED.set(item, copy);
   return copy;
 }

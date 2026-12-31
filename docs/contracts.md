@@ -3046,12 +3046,13 @@ optional `parent` of a `text` event and `agentType` and `agentModel` of a `tool`
 chats, which still read; an absent `agentModel` means the subagent runs on the session's model);
 `coalesceEvents` and the reducer never join two speakers' text. The reducer also records where the
 update that finished a call began in its output (`resultFrom`), so a subagent's report reads apart from
-the prompt its call showed while it ran. The panel derives the subagents from these alone
+the prompt its call showed while it ran. OpenCode instead stamps `_meta["opencode/child-session"]` with `id`, `parentID`, `depth` and optional `title` on child messages, tool calls and permission tool calls; the parser keeps it as `childSession`, separate from Claude's tool-call `parent`, and does not group by title or tool-call prefix. Stacki opts OpenCode into `_meta["opencode/child-session-updates"]: true`, parses `opencode/session/child_update`, and keeps the newest `created`, `running`, `completed`, `failed` or `interrupted` status in the plain `ChatView.childStatuses` array (one latest record per child); a later ordinary update invalidates a terminal status because a child session can be reused. The panel derives Claude/Codex units from their calls and OpenCode units from child session IDs. For Claude/Codex
 (`src/features/ai/subagents.ts`, bounds `SUBAGENTS_SHOWN_MAX`, `SUBAGENT_ITEMS_MAX` and
 `RESULT_SUMMARY_CHARS_MAX` beside it): each Agent or Task call, and each SendMessage follow-up, is one
 unit in the transcript holding every call that names it as parent (directly or through nested calls, at
 most 8 deep); a call naming a parent the transcript does not hold belongs to no unit and stays in the
-coordinator's groups. Above the transcript, a strip lists the run's units; one subagent's transcript is
+coordinator's groups. An OpenCode unit is keyed `opencode-child:<sessionId>` and holds the text, tool and
+permission items carrying that child ID; nested child sessions are separate units. Above the transcript, a strip lists the run's units; one subagent's transcript is
 the chat's `Transcript` given that subagent's re-rooted items. A subagent's words are drawn only
 there. An opened unit shows its calls as steps a designer reads ("Read 5 files", "Ran the tests"):
 `transcript/toolWords.ts` (`classifyStep`, a table of tool names, call kinds and recognised commands,
@@ -3062,10 +3063,28 @@ chip ("2 agents working, 1 background command") opens the Running panel (`transc
 model `runningWork.ts`, bounds `RUNNING_LIMITS`): what runs and, folded, what the current run finished,
 each subagent opening to the same steps. A subagent's title loses ids (`cleanTitle`). Codex reports a
 subagent as one call titled "Start subagent …" and forwards none of its work, so a Codex subagent has a
-row but an empty transcript. No row has a Stop of its own: claude-agent-acp stops one subagent only for a
-client that declares `clientCapabilities.subagents` (each subagent then streams as its own child
-session, cancelled with `session/cancel`) and one background command only for JetBrains AIR clients
-(`_session/async_task/stop`); Stacki declares neither, so the panel's one Stop is "Stop agent", the turn's.
+row but an empty transcript. Parent prompt lifecycle and child-session lifecycle are distinct: the parent
+`session/prompt` response and its `turn-end` end that prompt, while an OpenCode child can remain active and
+later prompts can reuse its session ID. After parent `turn-end`, child metadata without terminal status is
+shown as `unreported`, not completed. When OpenCode wakes the parent session on its own — a background child
+finishing while no prompt is open — the host records that work as a wake turn: a `turn-start` with no user
+event of ours, ended by the next prompt we send, by Stop, by the agent's next background notice (a fresh
+user-role chunk on the root session proves the previous episode over), or by silence: 5 s after its own last words (a
+final verdict streams as agent text, and a longer wait would leave "thinking" and Stop hanging over a
+finished answer), 30 s while it thinks or calls tools, and never while a permission or form waits or a tool
+it opened is still running (OpenCode sends no terminal notification for a wake). Its chunks are kept and stream under the running line
+and the composer's Stop, instead of being dropped for having no prompt turn. While only OpenCode child
+sessions run or have just finished, the composer Running chip stays hidden: the strip above the transcript
+already lists those units, carries their Stop all while they work, and opens each one's transcript; the chip
+still appears for background commands and for other agents' work. No row has a Stop of its own. Claude's adapter stops one subagent only
+for a client that declares `clientCapabilities.subagents` and one background command only for JetBrains AIR
+clients (`_session/async_task/stop`); Stacki declares neither. For OpenCode, chat-wide Stop sends parent
+`session/cancel` and `session/close` for every child whose latest stored lifecycle is `created` or `running`
+(deepest first), then records `interrupted` only after the close request succeeds. An active OpenCode child's
+drill-in also offers Stop; that `ai:cancel` payload carries `childSessionId`, closes only that child, cancels
+only its pending permission requests, and does not send parent `session/cancel`. `session/close` is documented
+to interrupt active work while keeping the saved session; Stacki does not assume parent `session/cancel` itself
+cascades to children.
 
 **Channels.** `ai:agents`, `ai:installAgent`, `ai:trust`, `ai:chats`, `ai:chatCreate`,
 `ai:chatUpdate` (rename, pin), `ai:chatDelete`, `ai:chatRead`, `ai:prompt`, `ai:cancel`,
@@ -3344,13 +3363,16 @@ back into its draft and into the plain text Copy gives (the button and a selecti
 out where it stood, code under a line with its path and lines. Every chip shows its value in a card on hover or
 keyboard focus (`useChipCard.tsx`).
 
-**Protocol capabilities Stacki declares.** The host declares only open ACP capabilities
+**Protocol capabilities Stacki declares.** The host declares open ACP capabilities
 (`session.compaction`, `session.notices`, `_meta.terminal_output_delta`; not `jetbrains`, not
-`session.configOptions.boolean`). Codex also receives `elicitation.form`. The chat renders its text and
-single-choice fields for the active turn and returns the answers by field ID. Closing a form, stopping
+`session.configOptions.boolean`). Codex also receives `elicitation.form`; OpenCode alone receives
+`_meta["opencode/child-session-updates"]: true`, which opts into its native child-session status
+notifications. The chat renders its text and single-choice fields for the active turn and returns the
+answers by field ID. Closing a form, stopping
 the turn or withdrawing the request clears the pending reply. The transcript keeps the question and its
-outcome. The submitted values travel directly to the adapter. The adapters send background-task data,
-the recommended effort and native subagent sessions only to JetBrains AIR clients. Spike of the installed Claude adapter 0.105.0 (recorded in
+outcome. The submitted values travel directly to the adapter. Claude's adapter sends background-task data,
+the recommended effort and native subagent sessions only to JetBrains AIR clients; OpenCode child-session
+updates are the separate documented/source-verified extension described above. Spike of the installed Claude adapter 0.105.0 (recorded in
 `test/fixtures/ai/acpTrace.jsonl`): `_session/steering` on an idle session answers
 `{outcome: 'promptRequired', reason: 'noRunningTurn'}`; `session/fork` answers a new session shaped
 like `session/new`'s; `/compact` is accepted as an ordinary prompt even though the command list does not

@@ -369,7 +369,7 @@ export function registerAiHandlers(host: Pick<MainHost, 'ipcMain' | 'openProject
     });
   });
   host.ipcMain.handle('ai:cancel', (_event, input) => {
-    agentHost().cancel(open(input.projectPath), input.chat);
+    agentHost().cancel(open(input.projectPath), input.chat, input.childSessionId);
     return { ok: true as const };
   });
   host.ipcMain.handle('ai:elicitation', (_event, input) => agentHost().answerElicitation(open(input.projectPath), input.chat, input.request, input.answer));
