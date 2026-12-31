@@ -163,7 +163,8 @@ export const NEW_CHAT_TITLE = 'New chat';
  * it send warnings as `notice` updates, and `_meta.terminal_output_delta` makes it stream a command's
  * output. NOT `_meta.jetbrains` (the adapters send background-task data, the recommended effort and
  * native subagent sessions only to JetBrains AIR clients, and Stacki does not impersonate one), NOT
- * `session.configOptions.boolean` (toggles stay two-choice selects). Codex also gets form elicitation.
+ * `session.configOptions.boolean` (toggles stay two-choice selects). Codex and OpenCode also get form
+ * elicitation, so their question tools can ask the person through the chat.
  */
 export const CLIENT_CAPABILITIES = {
   fs: { readTextFile: true, writeTextFile: true },
@@ -1663,7 +1664,7 @@ export class AgentHost {
         'initialize',
         {
           protocolVersion: ACP_PROTOCOL_VERSION,
-          clientCapabilities: agent === 'codex' ? { ...CLIENT_CAPABILITIES, elicitation: { form: {} } } : CLIENT_CAPABILITIES,
+          clientCapabilities: agent === 'codex' || agent === 'opencode' ? { ...CLIENT_CAPABILITIES, elicitation: { form: {} } } : CLIENT_CAPABILITIES,
           // i18n-ignore: the client name sent to the agent, a brand.
           clientInfo: { name: 'stacki', title: 'Stacki', version: this.deps.version },
         },
@@ -2229,7 +2230,7 @@ export class AgentHost {
   private async handleRequest(process: AgentProcess, method: string, params: unknown, id: JsonRpcId): Promise<AcpAnswer> {
     switch (method) {
       case 'elicitation/create':
-        return process.agent === 'codex' ? this.requestElicitation(process, params, id) : METHOD_NOT_FOUND;
+        return process.agent === 'codex' || process.agent === 'opencode' ? this.requestElicitation(process, params, id) : METHOD_NOT_FOUND;
       case 'session/request_permission':
         return this.requestPermission(process, params);
       case 'fs/read_text_file':
