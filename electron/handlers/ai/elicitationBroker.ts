@@ -72,6 +72,16 @@ export class ElicitationBroker {
     return 'accepted';
   }
 
+  /** Whether a form of `chat` still waits on the person (a wake turn must not end under one). */
+  hasPending(chat: ChatId): boolean {
+    for (const pending of this.pending.values()) {
+      if (pending.chat === chat) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   cancelChat(chat: ChatId | undefined): void {
     for (const pending of this.pending.values()) {
       if (chat === undefined || pending.chat === chat) {

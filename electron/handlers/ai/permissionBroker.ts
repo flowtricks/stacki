@@ -118,6 +118,16 @@ export class PermissionBroker {
   get pendingCount(): number {
     return this.waiting.size;
   }
+
+  /** Whether a request of `chat` still waits on the person (a wake turn must not end under one). */
+  hasPending(chat: ChatId): boolean {
+    for (const waiting of this.waiting.values()) {
+      if (waiting.chat === chat) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 export function cancelled(): AcpAnswer {

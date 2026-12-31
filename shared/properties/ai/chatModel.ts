@@ -124,6 +124,16 @@ export type SentPart =
 
 export type CompactionStatus = 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
+/** OpenCode's child-session identity, carried by its native ACP projection. */
+export interface OpenCodeChildSession {
+  readonly id: string;
+  readonly parentID: string;
+  readonly depth: number;
+  readonly title: string | undefined;
+}
+
+export type OpenCodeChildStatus = 'created' | 'running' | 'completed' | 'failed' | 'interrupted';
+
 export type ToolKindName = 'read' | 'edit' | 'delete' | 'move' | 'search' | 'execute' | 'think' | 'fetch' | 'switch_mode' | 'other';
 export type ToolStatusName = 'pending' | 'in_progress' | 'completed' | 'failed';
 /** `sign-in`: the turn ended because the agent needs the person to sign in again; the panel shows one sign-in card, never an error. */
@@ -203,6 +213,8 @@ export type ChatEvent =
       readonly until?: number | undefined;
       /** The subagent call that said it (Claude's `parentToolUseId`); absent for the agent's own words and in chats stored before subagents were told apart. */
       readonly parent?: string | undefined;
+      /** OpenCode's child session that emitted this update; distinct from Claude's tool-call parent. */
+      readonly childSession?: OpenCodeChildSession | undefined;
       /** The id of the message it belongs to (ACP `messageId`); absent when the adapter gave none, and in older chats. */
       readonly message?: string;
     }
@@ -219,6 +231,7 @@ export type ChatEvent =
       readonly output: string | undefined;
       readonly exitCode: number | undefined;
       readonly parent: string | undefined;
+      readonly childSession?: OpenCodeChildSession | undefined;
       /** When the host last heard of the call; absent in chats stored before timings. */
       readonly at?: number | undefined;
       /** The agent's own name for the tool (Claude's `Bash`, `compact`), when it said. */
@@ -258,12 +271,24 @@ export type ChatEvent =
       readonly turn: TurnId;
       readonly request: PermissionRequestId;
       readonly call: string;
+      readonly childSession?: OpenCodeChildSession | undefined;
       readonly title: string;
       readonly options: readonly {
         readonly id: string;
         readonly name: string;
         readonly kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';
       }[];
+    }
+  | {
+      readonly kind: 'child-status';
+      readonly rootSessionId: string;
+      readonly childSessionId: string;
+      readonly parentSessionId: string;
+      readonly depth: number;
+      readonly title: string | undefined;
+      readonly status: OpenCodeChildStatus;
+      readonly error: string | undefined;
+      readonly at: number;
     }
   | {
       readonly kind: 'permission-answered';
@@ -491,6 +516,7 @@ function parseChatEventOfKind(kind: unknown, value: Record<string, unknown>): Ch
         at: optionalCount(value['at'], 'text.at'),
         until: optionalCount(value['until'], 'text.until'),
         parent: value['parent'] === undefined ? undefined : identifier(value['parent']),
+        childSession: value['childSession'] === undefined ? undefined : parseChildSession(value['childSession']),
         ...(value['message'] === undefined ? {} : { message: identifier(value['message']) }),
       };
     case 'compaction':
@@ -533,11 +559,24 @@ function parseChatEventOfKind(kind: unknown, value: Record<string, unknown>): Ch
         turn: turnOf(value),
         request: toPermissionRequestId(identifier(value['request'])),
         call: identifier(value['call']),
+        childSession: value['childSession'] === undefined ? undefined : parseChildSession(value['childSession']),
         title: label(value['title']),
         options: list(value['options'], AI_LIMITS.permissionOptionsMax, 'permission.options').map((entry) => {
           const option = object(entry, 'permission option');
           return { id: identifier(option['id']), name: label(option['name']), kind: oneOf(option['kind'], PERMISSION_KINDS, 'permission.kind') };
         }),
+      };
+    case 'child-status':
+      return {
+        kind,
+        rootSessionId: identifier(value['rootSessionId']),
+        childSessionId: identifier(value['childSessionId']),
+        parentSessionId: identifier(value['parentSessionId']),
+        depth: count(value['depth'], 'child-status.depth'),
+        title: optionalLabel(value['title']),
+        status: oneOf(value['status'], ['created', 'running', 'completed', 'failed', 'interrupted'] as const, 'child-status.status'),
+        error: value['error'] === undefined ? undefined : text(value['error'], AI_LIMITS.labelCharsMax, 'child-status.error'),
+        at: count(value['at'], 'child-status.at'),
       };
     case 'permission-answered':
       return {
@@ -631,6 +670,7 @@ function parseToolEvent(value: Record<string, unknown>): ChatEvent {
     output: value['output'] === undefined ? undefined : text(value['output'], AI_LIMITS.toolOutputCharsMax, 'tool.output'),
     exitCode: value['exitCode'] === undefined ? undefined : integer(value['exitCode'], 'tool.exitCode'),
     parent: value['parent'] === undefined ? undefined : identifier(value['parent']),
+    childSession: value['childSession'] === undefined ? undefined : parseChildSession(value['childSession']),
     at: optionalCount(value['at'], 'tool.at'),
     toolName: value['toolName'] === undefined ? undefined : identifier(value['toolName']),
     command: value['command'] === undefined ? undefined : text(value['command'], AI_LIMITS.labelCharsMax, 'tool.command'),
@@ -639,6 +679,16 @@ function parseToolEvent(value: Record<string, unknown>): ChatEvent {
     agentModel: value['agentModel'] === undefined ? undefined : identifier(value['agentModel']),
     sentMessage: value['sentMessage'] === undefined ? undefined : text(value['sentMessage'], AI_LIMITS.labelCharsMax, 'tool.sentMessage'),
     sentTo: value['sentTo'] === undefined ? undefined : identifier(value['sentTo']),
+  };
+}
+
+function parseChildSession(input: unknown): OpenCodeChildSession {
+  const child = object(input, 'child-session');
+  return {
+    id: identifier(child['id']),
+    parentID: identifier(child['parentID']),
+    depth: count(child['depth'], 'child-session.depth'),
+    title: optionalLabel(child['title']),
   };
 }
 

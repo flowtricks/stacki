@@ -1079,8 +1079,8 @@ function withoutChat(chats: ReadonlySet<ChatId>, chat: ChatId): ReadonlySet<Chat
  * Asks the agent to stop the chat's turn and everything it started. Resolves whether the stop reached the agent; when it
  * did not, the failure is shown (the panel's toast), so a Stop that only spins is never the whole story.
  */
-export async function stopChat(chat: ChatId): Promise<boolean> {
-  const reply = await aiCancel({ projectPath: requireProject(), chat });
+export async function stopChat(chat: ChatId, childSessionId?: string): Promise<boolean> {
+  const reply = await aiCancel({ projectPath: requireProject(), chat, ...(childSessionId === undefined ? {} : { childSessionId }) });
   if (!reply.ok) {
     fail(reply.error);
   }

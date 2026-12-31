@@ -95,7 +95,7 @@ import ${JSON.stringify(repoPath('src/features/ai/transcript/transcript.css'))};
 import ${JSON.stringify(repoPath('src/features/ai/transcript/chrome.css'))};
 const width = Number(new URLSearchParams(location.search).get('w'));
 createRoot(document.getElementById('root')!).render(
-  <LocaleProvider onPreference={() => undefined}>
+  <LocaleProvider languageTags={['en']} onPreference={() => undefined}>
     <div className="ai-body" style={{ width, height: 1200, boxSizing: 'border-box' }}>
       <SubagentStrip list={${JSON.stringify(LIST)}} chatId="chat" projectPath="/p" options={[]} onOpen={() => undefined} />
       <div className="ai-transcript">

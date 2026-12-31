@@ -42,9 +42,11 @@ export interface SubagentStripProps {
   /** The session's settings, for the name of the model each subagent runs on. */
   readonly options: readonly ChatOption[];
   readonly onOpen: (call: string) => void;
+  /** Stops the whole chat's work while a listed OpenCode child is still working; absent otherwise. */
+  readonly onStopAll?: (() => void) | undefined;
 }
 
-export const SubagentStrip = memo(function SubagentStrip({ list, chatId, projectPath, options, onOpen }: SubagentStripProps) {
+export const SubagentStrip = memo(function SubagentStrip({ list, chatId, projectPath, options, onOpen, onStopAll }: SubagentStripProps) {
   const translate = useTranslate();
   const bodyId = useId();
   // Remembered per run (the first subagent's call), so a new run's summary starts folded again.
@@ -59,6 +61,11 @@ export const SubagentStrip = memo(function SubagentStrip({ list, chatId, project
           <div className="ai-agents-head">
             {state.tally.working > 0 && <LoaderDots dotPx={3} />}
             <span>{tallyLabel(state.tally, translate)}</span>
+            {onStopAll !== undefined && (
+              <button type="button" className="ai-running-stop" data-tooltip={translate('ai.running.stopTitle')} onClick={onStopAll}>
+                {translate('ai.running.stopAll')}
+              </button>
+            )}
           </div>
           <Rows list={state.list} projectPath={projectPath} options={options} onOpen={onOpen} />
         </div>

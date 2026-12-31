@@ -22,6 +22,7 @@ import type {
   ChatFileChange,
   ChatOption,
   CompactionStatus,
+  OpenCodeChildSession,
   PermissionRequestId,
   SentPart,
   ToolKindName,
@@ -46,6 +47,7 @@ export interface ToolItem {
   readonly output: string;
   readonly exitCode: number | undefined;
   readonly parent: string | undefined;
+  readonly childSession: OpenCodeChildSession | undefined;
   /** When the host first heard of the call; undefined in chats stored before timings. */
   readonly at: number | undefined;
   /** When the call completed or failed; undefined while it runs and in chats stored before timings. */
@@ -75,6 +77,7 @@ export interface PermissionItem {
   readonly turn: TurnId;
   readonly request: PermissionRequestId;
   readonly call: string;
+  readonly childSession: OpenCodeChildSession | undefined;
   readonly title: string;
   readonly options: Extract<ChatEvent, { readonly kind: 'permission' }>['options'];
   readonly answer: { readonly outcome: 'selected' | 'cancelled'; readonly optionId: string | undefined } | undefined;
@@ -128,6 +131,7 @@ export type TranscriptItem =
       readonly until: number | undefined;
       /** The subagent call that said it; undefined for the agent's own words. Drawn only in that subagent's transcript. */
       readonly parent: string | undefined;
+      readonly childSession: OpenCodeChildSession | undefined;
       /** The id of the message it belongs to; absent when the adapter gave none. */
       readonly message?: string;
     }
@@ -186,6 +190,8 @@ export interface ChatView {
   /** The latest compaction's state; undefined when the chat has none. */
   readonly compaction: { readonly id: string; readonly status: CompactionStatus; readonly at: number } | undefined;
   readonly activeTasks: readonly BackgroundTask[];
+  /** Latest explicit OpenCode lifecycle evidence per child session; ordinary updates invalidate terminal evidence. */
+  readonly childStatuses: readonly Extract<ChatEvent, { readonly kind: 'child-status' }>[];
   readonly title: string | undefined;
   /** The last prompt the person sent, for Retry. */
   readonly lastPrompt: { readonly turn: TurnId; readonly text: string; readonly parts?: readonly SentPart[] | undefined } | undefined;
@@ -202,6 +208,7 @@ export const EMPTY_CHAT: ChatView = {
   usage: undefined,
   compaction: undefined,
   activeTasks: [],
+  childStatuses: [],
   title: undefined,
   lastPrompt: undefined,
 };
@@ -234,9 +241,15 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         lastPrompt: { turn: event.turn, text: event.text, parts: event.parts },
       };
     case 'text':
-      return appendText(view, event);
+      return appendText(withoutChildStatus(view, event.childSession), event);
     case 'tool':
-      return withTasks(applyTool(view, event));
+      return withTasks(applyTool(withoutChildStatus(view, event.childSession), event));
+    case 'child-status': {
+      const index = view.childStatuses.findIndex((status) => status.childSessionId === event.childSessionId);
+      const childStatuses =
+        index === -1 ? [...view.childStatuses, event] : view.childStatuses.map((status, statusIndex) => (statusIndex === index ? event : status));
+      return { ...view, childStatuses };
+    }
     case 'plan':
       return { ...view, plan: { turn: event.turn, entries: event.entries } };
     case 'commands':
@@ -254,6 +267,7 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
         turn: event.turn,
         request: event.request,
         call: event.call,
+        childSession: event.childSession,
         title: event.title,
         options: event.options,
         answer: undefined,
@@ -321,9 +335,21 @@ export function applyEvent(view: ChatView, event: ChatEvent): ChatView {
 
 /** Requests in the transcript still waiting on the person. */
 export function waitingPermissions(view: ChatView): readonly PermissionItem[] {
-  const waiting = view.items.filter((item): item is PermissionItem => item.kind === 'permission' && item.answer === undefined);
+  const waiting = view.items.filter(
+    (item): item is PermissionItem =>
+      item.kind === 'permission' && item.answer === undefined && (view.running !== undefined || item.childSession !== undefined),
+  );
   assert(waiting.length <= view.items.length, 'waitingPermissions: a subset of the items');
-  return view.running === undefined ? [] : waiting;
+  return waiting;
+}
+
+function withoutChildStatus(view: ChatView, childSession: OpenCodeChildSession | undefined): ChatView {
+  const status = childSession === undefined ? undefined : view.childStatuses.find((candidate) => candidate.childSessionId === childSession.id);
+  if (childSession === undefined || status === undefined || status.status === 'created' || status.status === 'running') {
+    return view;
+  }
+  // A later ordinary update after a terminal status means the same child session was reused for another run.
+  return { ...view, childStatuses: view.childStatuses.filter((candidate) => candidate.childSessionId !== childSession.id) };
 }
 
 /** The changes of every turn still waiting for Keep or Undo. */
@@ -362,16 +388,40 @@ function appendText(view: ChatView, event: Extract<ChatEvent, { readonly kind: '
   // The last chunk's stamp, else the first's: a chat stored before timings has neither and stays without.
   const stamp = event.until ?? event.at;
   const parent = event.parent;
-  const index = ownLastIndex(view.items, parent);
+  const index = ownLastIndex(view.items, parent, event.childSession?.id);
   const last = index === -1 ? undefined : view.items[index];
   const message = event.message === undefined ? {} : { message: event.message };
-  if (last?.kind === 'text' && last.turn === event.turn && last.role === event.role && last.parent === parent && last.message === event.message) {
+  if (
+    last?.kind === 'text' &&
+    last.turn === event.turn &&
+    last.role === event.role &&
+    last.parent === parent &&
+    last.childSession?.id === event.childSession?.id &&
+    last.message === event.message
+  ) {
     const items = [...view.items];
     const text = last.text + paragraphBreak(last, event) + event.text;
-    items[index] = { ...last, text, at: last.at ?? event.at, until: stamp ?? last.until };
+    items[index] = {
+      ...last,
+      text,
+      at: last.at ?? event.at,
+      until: stamp ?? last.until,
+      childSession: mergedChildSession(last.childSession, event.childSession),
+    };
     return { ...view, items };
   }
-  return push(view, (id) => ({ kind: 'text', id, turn: event.turn, role: event.role, text: event.text, at: event.at, until: stamp, parent, ...message }));
+  return push(view, (id) => ({
+    kind: 'text',
+    id,
+    turn: event.turn,
+    role: event.role,
+    text: event.text,
+    at: event.at,
+    until: stamp,
+    parent,
+    childSession: event.childSession,
+    ...message,
+  }));
 }
 
 /** A pause longer than any between the chunks of one message as it streams. */
@@ -398,16 +448,20 @@ function paragraphBreak(
 /**
  * The newest item a speaker's chunk may join: walking back past text and calls of other speakers (another
  * subagent, or the agent while a subagent speaks), stopping at anything else. -1 when there is none.
+ * A speaker is both its Claude parent call and its OpenCode child session: orchestrator text and a child's
+ * text both carry no Claude parent, so matching on the parent alone would end the orchestrator's message at
+ * every interleaved child chunk and tear it into one fragment per chunk.
  */
-function ownLastIndex(items: readonly TranscriptItem[], parent: string | undefined): number {
+function ownLastIndex(items: readonly TranscriptItem[], parent: string | undefined, childSessionId: string | undefined): number {
   const stop = Math.max(0, items.length - TEXT_JOIN_LOOKBACK_MAX);
   for (let index = items.length - 1; index >= stop; index -= 1) {
     const item = items[index];
     assert(item !== undefined, 'ownLastIndex: an index within the items');
     if (item.kind === 'text' || item.kind === 'tool') {
-      if (item.parent === parent) {
+      if (item.parent === parent && item.childSession?.id === childSessionId) {
         return index;
       }
+      // Another speaker's text or call: keep walking back to this speaker's own last item.
     } else {
       return -1; // A message, a stop or a request ends every speaker's message.
     }
@@ -440,6 +494,7 @@ function applyTool(view: ChatView, event: Extract<ChatEvent, { readonly kind: 't
       output: event.output ?? '',
       exitCode: event.exitCode,
       parent: event.parent,
+      childSession: event.childSession,
       at: event.at,
       endedAt: isFinished(status) ? event.at : undefined,
       toolName: event.toolName,
@@ -464,6 +519,7 @@ function applyTool(view: ChatView, event: Extract<ChatEvent, { readonly kind: 't
     output,
     exitCode: event.exitCode ?? existing.exitCode,
     parent: event.parent ?? existing.parent,
+    childSession: mergedChildSession(existing.childSession, event.childSession),
     at: existing.at ?? event.at,
     // The first time the call is seen finished: a later duplicate update does not move the end.
     endedAt: existing.endedAt ?? (isFinished(status) ? event.at : undefined),
@@ -480,6 +536,16 @@ function applyTool(view: ChatView, event: Extract<ChatEvent, { readonly kind: 't
   const items = [...view.items];
   items[index] = merged;
   return { ...view, items };
+}
+
+function mergedChildSession(before: OpenCodeChildSession | undefined, next: OpenCodeChildSession | undefined): OpenCodeChildSession | undefined {
+  if (next === undefined) {
+    return before;
+  }
+  if (before === undefined) {
+    return next;
+  }
+  return { ...next, title: next.title ?? before.title };
 }
 
 /**

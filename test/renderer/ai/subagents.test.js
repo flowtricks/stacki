@@ -330,3 +330,138 @@ test('a subagent’s transcript keeps its newest items within the bound', () => 
   assert.equal(sub.items.length, model.SUBAGENT_ITEMS_MAX);
   assert.equal(sub.items[0].call, `k${extra}`, 'the oldest are dropped');
 });
+
+test('OpenCode child identity and lifecycle stay independent from the parent prompt', () => {
+  const child = { id: 'ses_child', parentID: 'ses_parent', depth: 1, title: 'Review the form' };
+  const view = fold(
+    turnStart(TURN, 1),
+    user(TURN, 'Review this', 1),
+    said(TURN, 'Checking the form.', { childSession: child }),
+    tool(TURN, 'ses_child:read1', { childSession: child, title: 'Read form', status: 'completed' }),
+    {
+      kind: 'child-status',
+      rootSessionId: 'ses_parent',
+      childSessionId: child.id,
+      parentSessionId: child.parentID,
+      depth: child.depth,
+      title: child.title,
+      status: 'running',
+      error: undefined,
+      at: 3,
+    },
+  );
+  const agent = model.deriveSubagents(view).agents[0];
+  assert.ok(agent);
+  assert.equal(agent.childSessionId, child.id, 'the session id is the stable card identity');
+  assert.equal(agent.title, child.title);
+  assert.equal(agent.status.kind, 'running');
+  const childView = model.subagentView(view, agent.call);
+  assert.equal(childView.items[0].text, 'Checking the form.');
+  assert.ok(
+    childView.items.some((item) => item.kind === 'tool' && item.call === 'ses_child:read1'),
+    'the child’s own tool call stays visible',
+  );
+  assert.equal(model.deriveSubagentWork(childView).units.size, 0, 'a re-rooted child transcript has no nested synthetic unit');
+
+  const parentEnded = reduceChat(view, [turnEnd(TURN, 4)]);
+  assert.equal(parentEnded.running, undefined, 'the parent prompt ended');
+  assert.equal(model.deriveSubagents(parentEnded).agents[0].status.kind, 'running', 'reported child work remains active');
+
+  const childEnded = reduceChat(parentEnded, [
+    {
+      kind: 'child-status',
+      rootSessionId: 'ses_parent',
+      childSessionId: child.id,
+      parentSessionId: child.parentID,
+      depth: child.depth,
+      title: child.title,
+      status: 'completed',
+      error: undefined,
+      at: 5,
+    },
+  ]);
+  assert.equal(model.deriveSubagents(childEnded).agents[0].status.kind, 'done');
+});
+
+test('OpenCode metadata without a terminal status is unreported after parent turn-end, not guessed complete', () => {
+  const child = { id: 'ses_child', parentID: 'ses_parent', depth: 1, title: undefined };
+  const view = fold(turnStart(TURN, 1), user(TURN, 'Review this', 1), said(TURN, 'Working.', { childSession: child }), turnEnd(TURN, 3));
+  const agent = model.deriveSubagents(view).agents[0];
+  assert.ok(agent);
+  assert.equal(agent.status.kind, 'unreported');
+});
+
+test('OpenCode nested children are separate units and child permissions remain waiting after parent turn-end', () => {
+  const parentChild = { id: 'ses_child', parentID: 'ses_parent', depth: 1, title: 'Inspect' };
+  const nestedChild = { id: 'ses_nested', parentID: 'ses_child', depth: 2, title: 'Read tests' };
+  const view = fold(
+    turnStart(TURN, 1),
+    user(TURN, 'Inspect this', 1),
+    said(TURN, 'Parent child', { childSession: parentChild }),
+    said(TURN, 'Nested child', { childSession: nestedChild }),
+    {
+      ...permission(TURN, 'p1', 'tool_nested'),
+      childSession: nestedChild,
+    },
+    turnEnd(TURN, 5),
+  );
+  const list = model.deriveSubagents(view);
+  assert.deepEqual(
+    list.agents.map((agent) => [agent.childSessionId, agent.status.kind]),
+    [
+      ['ses_child', 'unreported'],
+      ['ses_nested', 'waiting'],
+    ],
+  );
+});
+
+test('an OpenCode child’s clock spans the whole child, not its last command', () => {
+  const child = { id: 'ses_child', parentID: 'ses_parent', depth: 1, title: 'Long review' };
+  const status = (value, at) => ({
+    kind: 'child-status',
+    rootSessionId: 'ses_parent',
+    childSessionId: child.id,
+    parentSessionId: child.parentID,
+    depth: child.depth,
+    title: child.title,
+    status: value,
+    error: undefined,
+    at,
+  });
+  const base = [
+    turnStart(TURN, 0),
+    user(TURN, 'go', 0),
+    tool(TURN, 'ses_child:first', { childSession: child, status: 'completed', at: 1_000 }),
+    tool(TURN, 'ses_child:last', { childSession: child, status: 'in_progress', at: 5_000 }),
+  ];
+  const running = fold(...base, status('running', 6_000));
+  const runningAgent = model.deriveSubagents(running).agents[0];
+  assert.ok(runningAgent);
+  assert.equal(runningAgent.status.kind, 'running');
+  assert.equal(runningAgent.status.startedAt, 1_000, 'the clock starts at the child’s first report, not its last command');
+
+  const finished = reduceChat(running, [status('completed', 9_000)]);
+  const done = model.deriveSubagents(finished).agents[0];
+  assert.ok(done);
+  assert.deepEqual([done.status.kind, done.status.durationMs], ['done', 8_000], 'a finished child keeps its whole duration');
+});
+
+test('OpenCode speakers’ interleaved chunks join their own messages, never tear at another speaker', () => {
+  const first = { id: 'ses_first', parentID: 'ses_parent', depth: 1, title: 'First' };
+  const second = { id: 'ses_second', parentID: 'ses_parent', depth: 1, title: 'Second' };
+  const view = fold(
+    turnStart(TURN, 1),
+    user(TURN, 'go', 1),
+    said(TURN, 'The orchestrator ', { message: 'm0' }),
+    said(TURN, 'first child ', { childSession: first, message: 'm1' }),
+    said(TURN, 'second child ', { childSession: second, message: 'm2' }),
+    said(TURN, 'keeps writing ', { message: 'm0' }),
+    said(TURN, 'keeps going.', { childSession: first, message: 'm1' }),
+    said(TURN, 'also writes.', { childSession: second, message: 'm2' }),
+    said(TURN, 'and finishes.', { message: 'm0' }),
+  );
+  const textsOf = (childSessionId) => view.items.filter((item) => item.kind === 'text' && item.childSession?.id === childSessionId).map((item) => item.text);
+  assert.deepEqual(textsOf(undefined), ['The orchestrator keeps writing and finishes.']);
+  assert.deepEqual(textsOf('ses_first'), ['first child keeps going.']);
+  assert.deepEqual(textsOf('ses_second'), ['second child also writes.']);
+});

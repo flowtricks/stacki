@@ -52,7 +52,7 @@ function fakeHost(adapterEnvironment: Record<string, string> = {}) {
   const root = fs.realpathSync(temporary('project'));
   const userData = temporary('user');
   const bin = temporary('bin');
-  for (const cli of ['claude', 'codex']) {
+  for (const cli of ['claude', 'codex', 'opencode']) {
     // An .exe on Windows: a claude.cmd with no program behind it is refused (claudeWindowsProgram.ts).
     fs.writeFileSync(path.join(bin, process.platform === 'win32' ? `${cli}.exe` : cli), '#!/bin/sh\n', { mode: 0o755 });
   }
@@ -80,6 +80,8 @@ function fakeHost(adapterEnvironment: Record<string, string> = {}) {
     entryOf: () => FAKE_ADAPTER,
     spawnAdapter: (entry: string, cwd: string, environment: Record<string, string | undefined>) =>
       spawn(process.execPath, [entry], { cwd, env: { ...environment }, stdio: ['pipe', 'pipe', 'pipe'] }),
+    // A native agent (OpenCode) is the stand-in adapter too: the CLI found on PATH is never run.
+    spawnNative: (_command, cwd, environment) => spawn(process.execPath, [FAKE_ADAPTER], { cwd, env: { ...environment }, stdio: ['pipe', 'pipe', 'pipe'] }),
   });
   const chat = (agent: AgentId = 'claude'): ChatId => {
     const record = store.create(root, agent, 'New chat', 1);
@@ -146,7 +148,10 @@ test('Codex receives form capability and a submitted answer resumes the same tur
   const capabilities = ofKind(setup.events(), 'text')
     .map((event) => event.text)
     .join('');
-  assert.deepEqual(JSON.parse(capabilities.slice(0, capabilities.indexOf('Done'))), { ...CLIENT_CAPABILITIES, elicitation: { form: {} } });
+  assert.deepEqual(JSON.parse(capabilities.slice(0, capabilities.indexOf('Done'))), {
+    ...CLIENT_CAPABILITIES,
+    elicitation: { form: {} },
+  });
 
   const other = setup.chat('codex');
   const started = await setup.host.prompt(setup.root, chat, 'ask for a layout', []);
@@ -168,6 +173,101 @@ test('Codex receives form capability and a submitted answer resumes the same tur
     .map((piece) => piece.text)
     .join('');
   assert.deepEqual(JSON.parse(continuation), { action: 'accept', content: answer.values });
+});
+
+test('OpenCode child sessions get stable identity and a reported terminal status independent of parent turn-end', async (context) => {
+  const setup = fakeHost({ FAKE_CLOSE: '1' });
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat('opencode');
+  await runTurn(setup, chat, 'child work completes');
+  const statuses = ofKind(setup.events(), 'child-status');
+  assert.deepEqual(
+    statuses.map((event) => event.status),
+    ['created', 'running', 'completed'],
+  );
+  const childWords = ofKind(setup.events(), 'text').find((event) => event.childSession?.id === 'ses_child');
+  assert.equal(childWords?.childSession?.title, 'Review the form');
+  assert.equal(ofKind(setup.events(), 'turn-end').length, 1, 'the parent turn ends on its own prompt response');
+});
+
+test('chat-wide Stop closes a reported active OpenCode child after parent prompt completion', async (context) => {
+  const trace = path.join(temporary('trace'), 'methods.txt');
+  const setup = fakeHost({ FAKE_CLOSE: '1', FAKE_TRACE_FILE: trace });
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat('opencode');
+  await runTurn(setup, chat, 'child work stays active');
+  assert.equal(ofKind(setup.events(), 'child-status').at(-1)?.status, 'running');
+  setup.host.cancel(setup.root, chat);
+  await until('the child stop status', () => ofKind(setup.events(), 'child-status').at(-1)?.status === 'interrupted');
+  assert.ok(fs.readFileSync(trace, 'utf8').includes('session/close'), 'the child session is closed through ACP');
+  assert.equal(ofKind(setup.events(), 'turn-end').length, 1, 'stopping the child does not reopen or rewrite the parent turn');
+});
+
+test('an OpenCode child permission is routed to the child card and can be answered', async (context) => {
+  const setup = fakeHost();
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat('opencode');
+  const started = await setup.host.prompt(setup.root, chat, 'child permission please', []);
+  assert.ok(started.ok);
+  await until('the child permission', () => ofKind(setup.events(), 'permission').length === 1);
+  const permission = created(ofKind(setup.events(), 'permission')[0]);
+  assert.equal(permission.childSession?.id, 'ses_permission');
+  assert.ok(setup.host.answerPermission(setup.root, chat, permission.request, { kind: 'option', optionId: 'yes' }).ok);
+  await until('the child and parent finish', () => ofKind(setup.events(), 'turn-end').length === 1);
+  assert.equal(ofKind(setup.events(), 'child-status').at(-1)?.status, 'completed');
+});
+
+test('an orchestrator wake outside any prompt is kept as its own turn and Stop ends it as cancelled', async (context) => {
+  const setup = fakeHost();
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat();
+  await runTurn(setup, chat, 'wake later please');
+  await until('the synthetic wake words', () => ofKind(setup.events(), 'text').some((event) => event.text.includes('Synthetic result.')));
+  const starts = ofKind(setup.events(), 'turn-start');
+  assert.equal(starts.length, 2, 'the wake started a turn of its own');
+  const wakeTurn = created(starts.at(-1)).turn;
+  const synthetic = ofKind(setup.events(), 'text').filter((event) => event.text.includes('Synthetic'));
+  assert.ok(synthetic.length > 0 && synthetic.every((event) => event.turn === wakeTurn), 'the wake words belong to the wake turn');
+  setup.host.cancel(setup.root, chat);
+  await until('the wake turn end', () => ofKind(setup.events(), 'turn-end').some((event) => event.turn === wakeTurn));
+  const end = created(ofKind(setup.events(), 'turn-end').find((event) => event.turn === wakeTurn));
+  assert.equal(end.stop, 'cancelled');
+  await runTurn(setup, chat, 'the chat still answers');
+  assert.equal(ofKind(setup.events(), 'turn-start').length, 3, 'a later prompt starts cleanly after the stopped wake');
+});
+
+test('a new background notice ends the previous wake episode instead of merging the two', async (context) => {
+  const setup = fakeHost();
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat();
+  await runTurn(setup, chat, 'wake twice please');
+  await until('the second wake words', () => ofKind(setup.events(), 'text').some((event) => event.text.includes('Second wake.')));
+  const starts = ofKind(setup.events(), 'turn-start');
+  assert.equal(starts.length, 3, 'the prompt turn and two wake turns');
+  const firstWake = created(starts.at(-2)).turn;
+  const secondWake = created(starts.at(-1)).turn;
+  const events = setup.events();
+  const firstEnd = events.findIndex((event) => event.kind === 'turn-end' && event.turn === firstWake);
+  const secondStart = events.findIndex((event) => event.kind === 'turn-start' && event.turn === secondWake);
+  assert.ok(firstEnd !== -1 && secondStart !== -1 && firstEnd < secondStart, 'the first wake ended before the second began');
+  const end = created(ofKind(setup.events(), 'turn-end').find((event) => event.turn === firstWake));
+  assert.equal(end.stop, 'end_turn');
+  const firstWords = ofKind(setup.events(), 'text').filter((event) => event.text.includes('First wake.'));
+  assert.ok(firstWords.every((event) => event.turn === firstWake));
+  setup.host.cancel(setup.root, chat);
+});
+
+test('a per-child Stop closes that OpenCode child without cancelling the parent prompt', async (context) => {
+  const trace = path.join(temporary('trace'), 'methods.txt');
+  const setup = fakeHost({ FAKE_CLOSE: '1', FAKE_TRACE_FILE: trace });
+  context.after(() => setup.host.stopAll());
+  const chat = setup.chat('opencode');
+  await runTurn(setup, chat, 'child work stays active');
+  setup.host.cancel(setup.root, chat, 'ses_child');
+  await until('the child stop status', () => ofKind(setup.events(), 'child-status').at(-1)?.status === 'interrupted');
+  const methods = fs.readFileSync(trace, 'utf8').trim().split('\n');
+  assert.equal(methods.filter((method) => method === 'session/close').length, 1);
+  assert.equal(methods.includes('session/cancel'), false);
 });
 
 for (const exit of ['cancel the form', 'stop the turn', 'withdraw the request'] as const) {

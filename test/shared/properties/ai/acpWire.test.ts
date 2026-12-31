@@ -3,14 +3,15 @@
 // an update kind it does not know as `unknown-update`.
 // Methodology: replay lines recorded from @agentclientprotocol/claude-agent-acp
 // 0.105.0 and @agentclientprotocol/codex-acp 2.6.0 in the spike
-// (test/fixtures/ai/acpTrace.jsonl, paths and accounts redacted), then feed each
-// parser its known-bad shapes and inputs one past each bound.
+// (test/fixtures/ai/acpTrace.jsonl, paths and accounts redacted), then add
+// handwritten OpenCode extension shapes and feed each parser malformed inputs.
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { test } from 'node:test';
 import {
   parseAcpLine,
+  parseChildSessionUpdate,
   parseInitializeResult,
   parsePermissionRequest,
   parsePromptResult,
@@ -144,7 +145,92 @@ test('a replayed message of the person keeps its message id, so its turn stays a
     update: { sessionUpdate: 'user_message_chunk', messageId: 'u1', content: { type: 'text', text: 'Fix the hero' } },
   });
   assert.ok(parsed.ok);
-  assert.deepEqual(parsed.value.update, { kind: 'message', role: 'user', content: { kind: 'text', text: 'Fix the hero' }, parent: undefined, message: 'u1' });
+  assert.deepEqual(parsed.value.update, {
+    kind: 'message',
+    role: 'user',
+    content: { kind: 'text', text: 'Fix the hero' },
+    parent: undefined,
+    childSession: undefined,
+    message: 'u1',
+  });
+});
+
+// OpenCode child-session metadata/notification shapes are handwritten from the extension contract, not recorded fixtures.
+test('OpenCode child-session metadata and child_update payloads are parsed independently', () => {
+  const metadata = { id: 'child', parentID: 'parent', depth: 1, title: 'Explore' };
+  const tool = parseSessionNotification({
+    sessionId: 's',
+    update: { sessionUpdate: 'tool_call_update', toolCallId: 'call', _meta: { 'opencode/child-session': metadata } },
+  });
+  assert.ok(tool.ok);
+  assert.ok(tool.value.update.kind === 'tool-call-update');
+  assert.deepEqual(tool.value.update.call.childSession, metadata);
+  const messageUpdate = parseSessionNotification({
+    sessionId: 's',
+    update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'hello' }, _meta: { 'opencode/child-session': metadata } },
+  });
+  assert.ok(messageUpdate.ok);
+  assert.ok(messageUpdate.value.update.kind === 'message');
+  assert.deepEqual(messageUpdate.value.update.childSession, metadata);
+  const malformed = parseSessionNotification({
+    sessionId: 's',
+    update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'hello' }, _meta: { 'opencode/child-session': { ...metadata, depth: -1 } } },
+  });
+  assert.ok(malformed.ok);
+  assert.ok(malformed.value.update.kind === 'message');
+  assert.equal(malformed.value.update.childSession, undefined);
+  const absent = parseSessionNotification({
+    sessionId: 's',
+    update: { sessionUpdate: 'tool_call', toolCallId: 'call' },
+  });
+  assert.ok(absent.ok);
+  assert.ok(absent.value.update.kind === 'tool-call');
+  assert.equal(absent.value.update.call.childSession, undefined);
+
+  assert.deepEqual(
+    parseChildSessionUpdate({
+      type: 'status',
+      rootSessionId: 'root',
+      childSessionId: 'child',
+      parentSessionId: 'parent',
+      depth: 1,
+      title: 'Explore',
+      status: 'failed',
+      error: 'could not read',
+    }),
+    {
+      ok: true,
+      value: {
+        type: 'status',
+        rootSessionId: 'root',
+        childSessionId: 'child',
+        parentSessionId: 'parent',
+        depth: 1,
+        title: 'Explore',
+        status: 'failed',
+        error: 'could not read',
+      },
+    },
+  );
+  const updatePayload = { sessionId: 'child', cwd: '/workspace', custom: { ready: true } };
+  const parsedUpdate = parseChildSessionUpdate({
+    type: 'update',
+    rootSessionId: 'root',
+    childSessionId: 'child',
+    parentSessionId: 'parent',
+    depth: 0,
+    update: updatePayload,
+  });
+  assert.ok(parsedUpdate.ok);
+  assert.deepEqual(parsedUpdate.value.type === 'update' ? parsedUpdate.value.update : undefined, updatePayload, 'the update payload is preserved');
+  for (const payload of [
+    { type: 'status', rootSessionId: 'r', childSessionId: 'c', parentSessionId: 'p', depth: -1, status: 'running' },
+    { type: 'status', rootSessionId: 'r', childSessionId: 'c', parentSessionId: 'p', depth: 1, status: 'unknown' },
+    { type: 'update', rootSessionId: 'r', childSessionId: '', parentSessionId: 'p', depth: 1 },
+    { type: 'update', rootSessionId: 'r', childSessionId: 'c', parentSessionId: 'p', depth: 1, update: 'not an object' },
+  ]) {
+    assert.equal(parseChildSessionUpdate(payload).ok, false);
+  }
 });
 
 test('a new session lists its modes and its select options, model and mode among them', () => {

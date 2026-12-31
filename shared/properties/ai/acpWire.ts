@@ -8,7 +8,7 @@
 // adapter degrades to a visible "unsupported" row instead of an error.
 //
 // Fixtures: test/shared/properties/ai/acpWire.test.ts replays lines recorded from
-// the real adapters (test/fixtures/ai/) plus each bad shape.
+// the real adapters (test/fixtures/ai/) plus handwritten extension shapes and each bad shape.
 import { assert } from '../../core/assert';
 import { err, ok, type Result } from '../../core/result';
 import { toArray, toRecord } from '../../core/record';
@@ -44,6 +44,7 @@ export type PlanPriority = 'high' | 'medium' | 'low';
 export type CompactionState = 'in_progress' | 'completed' | 'failed' | 'cancelled';
 /** What `_session/steering` did with a message (acp-agent.js, `steerSession`). */
 export type SteerOutcome = 'steered' | 'startedNewTurn' | 'promptRequired';
+export type ChildSessionStatus = 'created' | 'running' | 'completed' | 'failed' | 'interrupted';
 
 const TOOL_KINDS: readonly ToolKind[] = ['read', 'edit', 'delete', 'move', 'search', 'execute', 'think', 'fetch', 'switch_mode', 'other'];
 const TOOL_STATUSES: readonly ToolStatus[] = ['pending', 'in_progress', 'completed', 'failed'];
@@ -53,6 +54,7 @@ const PLAN_STATUSES: readonly PlanStatus[] = ['pending', 'in_progress', 'complet
 const PLAN_PRIORITIES: readonly PlanPriority[] = ['high', 'medium', 'low'];
 const COMPACTION_STATES: readonly CompactionState[] = ['in_progress', 'completed', 'failed', 'cancelled'];
 const STEER_OUTCOMES: readonly SteerOutcome[] = ['steered', 'startedNewTurn', 'promptRequired'];
+const CHILD_SESSION_STATUSES: readonly ChildSessionStatus[] = ['created', 'running', 'completed', 'failed', 'interrupted'];
 
 /** A content block, reduced to what the panel shows. Audio and blobs are named, not carried. */
 export type AcpContent =
@@ -72,6 +74,36 @@ export interface AcpLocation {
   readonly line: number | undefined;
 }
 
+/** OpenCode's child-session attribution carried in `_meta` on ordinary updates. */
+export interface AcpChildSession {
+  readonly id: string;
+  readonly parentID: string;
+  readonly depth: number;
+  readonly title: string | undefined;
+}
+
+/** OpenCode's separate child-session notification payload. */
+export type AcpChildSessionUpdate =
+  | {
+      readonly type: 'update';
+      readonly rootSessionId: string;
+      readonly childSessionId: string;
+      readonly parentSessionId: string;
+      readonly depth: number;
+      readonly title: string | undefined;
+      readonly update: Record<string, unknown>;
+    }
+  | {
+      readonly type: 'status';
+      readonly rootSessionId: string;
+      readonly childSessionId: string;
+      readonly parentSessionId: string;
+      readonly depth: number;
+      readonly title: string | undefined;
+      readonly status: ChildSessionStatus;
+      readonly error: string | undefined;
+    };
+
 /** A tool call as first announced, and each later update (fields absent mean "unchanged"). */
 export interface AcpToolCall {
   readonly id: string;
@@ -86,6 +118,8 @@ export interface AcpToolCall {
   readonly exitCode: number | undefined;
   /** The tool call a subagent's call runs under (Claude's `_meta.claudeCode.parentToolUseId`). */
   readonly parent: string | undefined;
+  /** OpenCode child-session metadata, separate from Claude's parent tool-use attribution. */
+  readonly childSession: AcpChildSession | undefined;
   /** The agent's own name for the tool (Claude's `_meta.claudeCode.toolName`: `Bash`, `compact`). */
   readonly toolName: string | undefined;
   /** The seven fields of `rawInput` the panel uses; the rest of the input is dropped. */
@@ -143,6 +177,8 @@ export type AcpUpdate =
       readonly content: AcpContent;
       /** The subagent call the words come from (Claude's `_meta.claudeCode.parentToolUseId`); undefined for the agent itself. */
       readonly parent: string | undefined;
+      /** OpenCode child-session metadata, when valid. */
+      readonly childSession: AcpChildSession | undefined;
       /** Which message the chunk belongs to (ACP `messageId`); absent when the adapter does not say. */
       readonly message?: string;
     }
@@ -434,6 +470,33 @@ export function parseSessionNotification(input: unknown): Result<AcpSessionNotif
   });
 }
 
+/** Parse OpenCode's `opencode/session/child_update` notification params. */
+export function parseChildSessionUpdate(input: unknown): Result<AcpChildSessionUpdate, AcpWireError> {
+  return guarded(() => {
+    const value = required(input, 'opencode/session/child_update');
+    const type = oneOf(value['type'], ['update', 'status'] as const, 'child_update.type');
+    const common = {
+      rootSessionId: requiredText(value['rootSessionId'], AI_LIMITS.idCharsMax, 'child_update.rootSessionId'),
+      childSessionId: requiredText(value['childSessionId'], AI_LIMITS.idCharsMax, 'child_update.childSessionId'),
+      parentSessionId: requiredText(value['parentSessionId'], AI_LIMITS.idCharsMax, 'child_update.parentSessionId'),
+      depth: requiredCount(value['depth'], 'child_update.depth'),
+      title: optionalText(value['title'], AI_LIMITS.titleCharsMax),
+    };
+    if (common.rootSessionId === '' || common.childSessionId === '' || common.parentSessionId === '') {
+      throw new Error('child_update: session ids must be non-empty');
+    }
+    if (type === 'update') {
+      return { type, ...common, update: required(value['update'], 'child_update.update') };
+    }
+    return {
+      type,
+      ...common,
+      status: oneOf(value['status'], CHILD_SESSION_STATUSES, 'child_update.status'),
+      error: optionalText(value['error'], AI_LIMITS.labelCharsMax),
+    };
+  });
+}
+
 export function parsePermissionRequest(input: unknown): Result<AcpPermissionRequest, AcpWireError> {
   return guarded(() => {
     const value = required(input, 'request_permission');
@@ -490,12 +553,33 @@ function parseUpdate(update: Record<string, unknown>): AcpUpdate {
   const kind = requiredText(update['sessionUpdate'], AI_LIMITS.idCharsMax, 'update.sessionUpdate');
   switch (kind) {
     case 'agent_message_chunk':
-      return { kind: 'message', role: 'agent', content: parseContent(update['content']), parent: parentOf(update), ...messageOf(update) };
+      return {
+        kind: 'message',
+        role: 'agent',
+        content: parseContent(update['content']),
+        parent: parentOf(update),
+        childSession: childSessionOf(update),
+        ...messageOf(update),
+      };
     case 'agent_thought_chunk':
-      return { kind: 'message', role: 'thought', content: parseContent(update['content']), parent: parentOf(update), ...messageOf(update) };
+      return {
+        kind: 'message',
+        role: 'thought',
+        content: parseContent(update['content']),
+        parent: parentOf(update),
+        childSession: childSessionOf(update),
+        ...messageOf(update),
+      };
     case 'user_message_chunk':
       // The message id tells one replayed message of the person from the next, so an opened session keeps its turns apart.
-      return { kind: 'message', role: 'user', content: parseContent(update['content']), parent: parentOf(update), ...messageOf(update) };
+      return {
+        kind: 'message',
+        role: 'user',
+        content: parseContent(update['content']),
+        parent: parentOf(update),
+        childSession: childSessionOf(update),
+        ...messageOf(update),
+      };
     case 'tool_call':
       return { kind: 'tool-call', call: parseToolCall(update) };
     case 'tool_call_update':
@@ -552,6 +636,30 @@ function parentOf(value: Record<string, unknown>): string | undefined {
   return optionalText(claude?.['parentToolUseId'], AI_LIMITS.idCharsMax);
 }
 
+function childSessionOf(value: Record<string, unknown>): AcpChildSession | undefined {
+  const metadata = toRecord(toRecord(value['_meta'])?.['opencode/child-session']);
+  if (metadata === undefined) {
+    return undefined;
+  }
+  const id = metadata['id'];
+  const parentID = metadata['parentID'];
+  const depth = metadata['depth'];
+  if (typeof id !== 'string' || id.length === 0 || id.length > AI_LIMITS.idCharsMax) {
+    return undefined;
+  }
+  if (typeof parentID !== 'string' || parentID.length === 0 || parentID.length > AI_LIMITS.idCharsMax) {
+    return undefined;
+  }
+  if (typeof depth !== 'number' || !Number.isSafeInteger(depth) || depth < 0) {
+    return undefined;
+  }
+  const title = metadata['title'];
+  if (title !== undefined && title !== null && typeof title !== 'string') {
+    return undefined;
+  }
+  return { id, parentID, depth, title: optionalText(title, AI_LIMITS.titleCharsMax) };
+}
+
 function parseToolCall(value: Record<string, unknown>): AcpToolCall {
   const meta = toRecord(value['_meta']);
   const delta = toRecord(meta?.['terminal_output_delta']);
@@ -570,6 +678,7 @@ function parseToolCall(value: Record<string, unknown>): AcpToolCall {
     outputDelta: optionalText(delta?.['data'], AI_LIMITS.toolOutputCharsMax),
     exitCode: typeof exit?.['exit_code'] === 'number' && Number.isSafeInteger(exit['exit_code']) ? exit['exit_code'] : undefined,
     parent: parentOf(value),
+    childSession: childSessionOf(value),
     toolName: optionalText(claude?.['toolName'], AI_LIMITS.idCharsMax),
     rawInput: parseRawInput(raw),
     activityKind: optionalText(raw?.['activityKind'], AI_LIMITS.idCharsMax),

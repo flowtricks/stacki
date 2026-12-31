@@ -20,7 +20,17 @@ import { LoaderDots } from '../../../ui/LoaderDots';
 import Popup from '../../../ui/Popup';
 import { stopChat } from '../aiStore';
 import type { ChatView } from '../chatReducer';
-import { chipLabel, chipMark, chipState, commandName, deriveRunningWork, RUNNING_LIMITS, type RunningItem, type RunningWork } from '../runningWork';
+import {
+  chipLabel,
+  chipMark,
+  chipState,
+  commandName,
+  deriveRunningWork,
+  isOnlyOpenCodeChildWork,
+  RUNNING_LIMITS,
+  type RunningItem,
+  type RunningWork,
+} from '../runningWork';
 import { deriveSubagentWork, isWorking, type SubagentUnit, type SubagentWork } from '../subagents';
 import { groupSteps, STEP_LIMITS, timelineSummary } from './agentSteps';
 import { StepList } from './StepGroups';
@@ -52,13 +62,19 @@ export const RunningChip = memo(function RunningChip({ view, chatId, projectPath
   if (chip.kind === 'hidden') {
     return undefined;
   }
+  // OpenCode child sessions are already listed by the subagent strip (its Stop all covers them while they
+  // work, and each opens to its transcript with its own Stop): a second chip over the composer would only
+  // repeat the same units. Commands and other agents' work still get the chip.
+  if (isOnlyOpenCodeChildWork(running)) {
+    return undefined;
+  }
   const close = (): void => {
     setOpen(false);
     anchor?.focus();
   };
-  // The turn can be stopped while it runs, or while a command it left keeps going (the host's cancel reaches both).
-  const stoppable = view.running !== undefined || running.commandsRunning > 0;
-  const stopTarget = view.running ?? (running.commandsRunning > 0 ? 'commands' : undefined);
+  // Stop all reaches the parent turn, background commands, and OpenCode child sessions the host can close.
+  const stoppable = view.running !== undefined || running.commandsRunning > 0 || running.agentsRunning > 0;
+  const stopTarget = view.running ?? (running.agentsRunning > 0 ? 'agents' : running.commandsRunning > 0 ? 'commands' : undefined);
   const stop: StopControl | undefined = stoppable
     ? {
         stopping: stopped !== undefined && stopped === stopTarget,
