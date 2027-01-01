@@ -214,6 +214,15 @@ test('a forwarded wrap chord parses only as one of the two wrap chords', () => {
   }
 });
 
+test('a forwarded sibling step parses only as one of the two steps', () => {
+  const sibling = (step) => parseShortcutMessage({ type: 'avb:shortcut', name: 'sibling', step });
+  assert.deepEqual(sibling('earlier'), { name: 'sibling', step: 'earlier' });
+  assert.deepEqual(sibling('later'), { name: 'sibling', step: 'later' });
+  for (const step of [undefined, 7, '', 'toString', 'up']) {
+    assert.equal(sibling(step), undefined, String(step));
+  }
+});
+
 test('guide measurements parse, absent values stay absent, and bounds hold', () => {
   const guide = {
     type: 'avb:guide',

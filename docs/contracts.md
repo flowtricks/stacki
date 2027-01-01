@@ -1072,6 +1072,12 @@ field, a code editor (whose own ⌘⌥G is Go to line) or canvas text. They are 
 Option types © and å. With keyboard focus in the canvas the frame forwards them (`avb:shortcut` `wrap`), and the app
 replays them as its own key press. Studio has no Wrap in, so no keys for it either.
 
+⌘[ and ⌘] (Ctrl+[ and Ctrl+]) move the selection one place earlier or later among its siblings, Figma's Send backward and
+Bring forward: what is written later is drawn in front. `src/editor/siblingShortcuts.ts` names the two physical keys,
+`src/app/model/siblingStep.ts` the place: one Navigator row along, labels carried and whitespace skipped, never out of
+the parent, and nothing at either end. The move is the Navigator drop's own (`moveNode`), so the role, the placement
+rule, undo and the canvas behave alike. The canvas forwards the press (`avb:shortcut` `sibling`). Desktop only.
+
 Settings (⌥Z) is the project's settings,
 apart from the app's own Settings screen (`src/app/settings`). Its Secrets view edits one of the project's dev env files
 at a time (`SECRETS_FILE_NAMES`: `.env`, `.env.local`, `.env.development`, `.env.development.local`, the

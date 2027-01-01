@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { KeyPress } from '../../../shared/properties/keyPress';
+import { siblingStepOfPress } from '../../editor/siblingShortcuts';
 import { wrapTagOfPress } from '../../editor/wrapShortcuts';
 import type { useDefaultsCanvas } from './useDefaultsCanvas';
 
@@ -44,7 +45,7 @@ export function useDefaultsKeyboard(
 
 /**
  * Whether a key would take the root out of its place: Delete or Backspace removes it, ⌘D duplicates it, ⌘X cuts it,
- * and ⌘⌥G / ⌘⌥A wrap it in a new element (src/editor/wrapShortcuts.ts). The element menu refuses each of these on
+ * ⌘⌥G / ⌘⌥A wrap it in a new element (src/editor/wrapShortcuts.ts) and ⌘[ / ⌘] move it. The element menu refuses each of these on
  * the root (ElementContextMenu.tsx), so the keys must too.
  */
 export function isRootStructureKey(press: KeyPress): boolean {
@@ -53,6 +54,9 @@ export function isRootStructureKey(press: KeyPress): boolean {
   }
   // Before the letter test below: macOS Option types "©" and "å", so a wrap chord is named by its physical key.
   if (wrapTagOfPress(press) !== undefined) {
+    return true;
+  }
+  if (siblingStepOfPress(press) !== undefined) {
     return true;
   }
   return (press.metaKey || press.ctrlKey) && ['d', 'x'].includes(press.key.toLowerCase());

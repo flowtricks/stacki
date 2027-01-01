@@ -280,6 +280,19 @@ function forwardShortcut(event: KeyboardEvent): void {
     return;
   }
 
+  // ⌘[ and ⌘] move the selection among its siblings (src/editor/siblingShortcuts.ts SIBLING_STEP_KEYS, held to
+  // these two codes by test/electron/preload/frameDesign.test.js).
+  const siblingStep = event.code === 'BracketLeft' ? 'earlier' : event.code === 'BracketRight' ? 'later' : undefined;
+  if (siblingStep !== undefined && mod && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    try {
+      window.parent.postMessage({ type: 'avb:shortcut', name: 'sibling', step: siblingStep }, '*');
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
+
   // Editing the selected node from the canvas. Undo, copy and paste
   // already survive an iframe-focused canvas because they're native
   // menu accelerators, which fire whatever holds focus; delete and

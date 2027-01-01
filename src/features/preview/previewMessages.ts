@@ -17,6 +17,7 @@ import type { Translator } from '../../lib/i18n/localeContext';
 import { GUIDE_LIMITS, parseGuideVariableName, type GuideMetrics } from './guideModel';
 import { parseCanvasDragMessage, type CanvasDragMessage } from './canvasDragMessages';
 import { isWrapShortcut, type WrapShortcut } from '../../editor/wrapShortcuts';
+import { parseSiblingStep, type SiblingStep } from '../../editor/siblingShortcuts';
 
 export type PreviewMessage =
   | {
@@ -164,6 +165,8 @@ export type ShortcutMessage =
   | { readonly name: 'key'; readonly key: string; readonly meta: boolean }
   /** A wrap chord, ⌘⌥G or ⌘⌥A (src/editor/wrapShortcuts.ts), which the app replays as the platform's own press. */
   | { readonly name: 'wrap'; readonly shortcut: WrapShortcut }
+  /** ⌘[ or ⌘] (src/editor/siblingShortcuts.ts), replayed the same way. */
+  | { readonly name: 'sibling'; readonly step: SiblingStep }
   /** A key in the app command range (shared/properties/appShortcuts.ts), which runs an app's command. */
   | { readonly name: 'appCommand'; readonly shortcut: AppReservedShortcut };
 
@@ -206,6 +209,10 @@ export function parseShortcutMessage(input: unknown): ShortcutMessage | undefine
       case 'wrap': {
         const shortcut = shortcutKey(value['shortcut']);
         return isWrapShortcut(shortcut) ? { name: 'wrap', shortcut } : undefined;
+      }
+      case 'sibling': {
+        const step = parseSiblingStep(value['step']);
+        return step === undefined ? undefined : { name: 'sibling', step };
       }
       case 'appCommand': {
         const shortcut = shortcutKey(value['shortcut']);

@@ -49,6 +49,8 @@ import {
 } from '../../ipc/appBridge';
 import { parseShortcutMessage } from '../../features/preview/previewMessages';
 import { wrapShortcutPress } from '../../editor/wrapShortcuts';
+import { siblingStepPress, type SiblingStep } from '../../editor/siblingShortcuts';
+import { siblingStepPlace } from '../model/siblingStep';
 import { currentDesktopPlatform } from '../../lib/shortcutLabel';
 import { canvasClicksIntercepted } from '../../ui/canvasClickSlot';
 import { namesInSubtree, offerStyleCleanup } from '../../features/selectors/deleteCleanup';
@@ -610,7 +612,28 @@ export function useMoveNode(coreState: ReturnType<typeof useCoreState>, history:
     },
     [insertables, commitEdit, showToast, canvasPathForRef, pageStateRef, translate],
   );
-  return { moveNode };
+  // ⌘[ / ⌘]: the same move, one place along. A place the page's rules would send elsewhere (a tag above the
+  // doctype) is not taken, since this key never leaves the parent; the reason is said instead.
+  const stepNode = useCallback(
+    (nodeId: string, step: SiblingStep) => {
+      const state = pageStateRef.current.pageState;
+      if (!state?.editable) {
+        return;
+      }
+      const place = siblingStepPlace(state.model.nodes, nodeId, step);
+      if (place === undefined) {
+        return; // Already first or last.
+      }
+      const gate = gatePlacement(state.model, { kind: 'existing', id: nodeId }, place, { insertables, pagePath: pageStateRef.current.currentPage?.path });
+      if (gate.kind === 'place' && gate.moved !== undefined) {
+        showToast(translate(gate.moved.messageKey, gate.moved.params), 'info');
+        return;
+      }
+      moveNode(nodeId, place);
+    },
+    [insertables, moveNode, pageStateRef, showToast, translate],
+  );
+  return { moveNode, stepNode };
 }
 
 // Removing a node.
@@ -999,6 +1022,12 @@ export function useCanvasMessages(coreState: ReturnType<typeof useCoreState>, in
         case 'wrap':
           document.dispatchEvent(
             new KeyboardEvent('keydown', { ...wrapShortcutPress(message.shortcut, currentDesktopPlatform()), bubbles: true, cancelable: true }),
+          );
+          return;
+        // ⌘[ / ⌘] from the canvas, replayed the same way.
+        case 'sibling':
+          document.dispatchEvent(
+            new KeyboardEvent('keydown', { ...siblingStepPress(message.step, currentDesktopPlatform()), bubbles: true, cancelable: true }),
           );
           return;
         case 'key':
