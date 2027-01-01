@@ -149,3 +149,25 @@ test('the wrap keys the frame writes out are the wrap table', () => {
   const table = Object.keys(WRAP_SHORTCUTS).map((shortcut) => `Key${shortcut.slice('Mod+Alt+'.length)}`);
   assert.deepEqual([...written].sort(), [...table].sort());
 });
+
+// The sibling keys (src/editor/siblingShortcuts.ts): the frame writes the two codes out, so each key of the table is
+// pressed here and has to arrive as its own step.
+test('design canvas forwards the sibling keys from the page, never from a field', () => {
+  const { SIBLING_STEP_KEYS } = require('../../helpers/rendererModule')('src/editor/siblingShortcuts.ts');
+  const { dom, press, shortcuts } = designFrame();
+  const body = dom.window.document.body;
+  try {
+    for (const [step, keys] of Object.entries(SIBLING_STEP_KEYS)) {
+      assert.equal(press(body, { ...keys, ctrlKey: true }), true);
+      assert.deepEqual({ ...shortcuts().at(-1) }, { type: 'avb:shortcut', name: 'sibling', step });
+      const sent = shortcuts().length;
+      assert.equal(press(dom.window.document.querySelector('input'), { ...keys, ctrlKey: true }), false);
+      press(body, keys);
+      press(body, { ...keys, ctrlKey: true, shiftKey: true });
+      press(body, { ...keys, ctrlKey: true, altKey: true });
+      assert.equal(shortcuts().length, sent, 'a field, the plain key and other chords forward nothing');
+    }
+  } finally {
+    dom.window.close();
+  }
+});

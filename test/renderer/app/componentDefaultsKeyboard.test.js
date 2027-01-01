@@ -26,6 +26,8 @@ test('the keys that would move, copy away or wrap the root are refused', () => {
     ['⌘⌥A', press({ key: 'å', code: 'KeyA', meta: true, alt: true })],
     ['Ctrl+Alt+G', press({ key: 'g', code: 'KeyG', ctrl: true, alt: true })],
     ['Ctrl+Alt+A', press({ key: 'a', code: 'KeyA', ctrl: true, alt: true })],
+    ['⌘[', press({ key: '[', code: 'BracketLeft', meta: true })],
+    ['Ctrl+]', press({ key: ']', code: 'BracketRight', ctrl: true })],
   ];
   for (const [name, refusedPress] of refused) {
     assert.equal(isRootStructureKey(refusedPress), true, name);

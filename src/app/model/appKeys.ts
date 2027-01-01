@@ -38,6 +38,7 @@ import { type PasteNeeds } from './pageGestures';
 import { type AppShortcutRoute, appShortcutRoute } from '../../features/apps/appsRuntime';
 import type { WrapperTag } from '../../editor/wrapRules';
 import { wrapTagOfPress } from '../../editor/wrapShortcuts';
+import { siblingStepOfPress, type SiblingStep } from '../../editor/siblingShortcuts';
 export { layoutWrapperGesture, markdownLayoutGesture, withImportsGesture } from './pageModelGestures';
 
 // The app's own keys, read through refs at keypress time: see the keydown effect in App.
@@ -61,6 +62,8 @@ export interface AppKeys {
   readonly duplicateNode: (nodeId: string) => void;
   /** The element menu's Wrap in (useWrapNode), which checks the page, the role and the placement itself. */
   readonly wrapNode: (nodeId: string, tag: WrapperTag) => void;
+  /** One place earlier or later among its siblings (useStepNode), which does nothing at either end. */
+  readonly stepNode: (nodeId: string, step: SiblingStep) => void;
   readonly pasteNode: () => Promise<void>;
   readonly reportFailure: (error: unknown) => void;
 }
@@ -182,7 +185,7 @@ export function handleCommandKey(event: KeyboardEvent, keys: AppKeys): boolean {
   return false;
 }
 
-// The keys that act on the selection, outside fields: Enter, S / D, Delete, ⌘C, ⌘D, ⌘V, ⌘⌥G / ⌘⌥A.
+// The keys that act on the selection, outside fields: Enter, S / D, Delete, ⌘C, ⌘D, ⌘V, ⌘⌥G / ⌘⌥A, ⌘[ / ⌘].
 export function handleSelectionKey(event: KeyboardEvent, keys: AppKeys): void {
   const mod = event.metaKey || event.ctrlKey;
   const target = event.target;
@@ -232,6 +235,18 @@ export function handleSelectionKey(event: KeyboardEvent, keys: AppKeys): void {
   const wrapTag = wrapTagOfPress(event);
   if (wrapTag !== undefined) {
     handleWrapKey(event, keys, wrapTag);
+    return;
+  }
+  // ⌘[ / ⌘] move the selection one place earlier or later among its siblings (src/editor/siblingShortcuts.ts).
+  const siblingStep = siblingStepOfPress(event);
+  if (siblingStep !== undefined) {
+    const movable = structuralSelection(selectionId, keys.pseudoPickRef.current);
+    // A control that answered the key itself has used it, as for Delete.
+    if (movable === undefined || event.defaultPrevented) {
+      return;
+    }
+    event.preventDefault();
+    keys.stepNode(movable, siblingStep);
     return;
   }
   if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {

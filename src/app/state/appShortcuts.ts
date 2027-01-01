@@ -238,14 +238,15 @@ export function useKeyboard(
   const { historyRef, reportFailure } = lifecycle;
   const { openCodeWindowRef, pageStateRef, pseudoPickRef, selectedIdRef, setClassFocus } = coreState;
   const { setCreateRequest, setLeftTab, setRightTab } = coreState;
-  const { copyNode, duplicateNode, nodeClipboardRef, pasteNode, removeNode, wrapNode } = nodeEdits;
+  const { copyNode, duplicateNode, nodeClipboardRef, pasteNode, removeNode, stepNode, wrapNode } = nodeEdits;
   const { setInsertOpen } = nodeEdits;
   const { cmsOpenRef } = insertItemScope;
   const { redo, undo } = history;
 
   // Keyboard: ⌘Z undoes, ⇧⌘Z / ⌘Y redoes (app-wide, even inside fields —
   // field edits live in the same history); Delete/Backspace removes, ⌘C
-  // copies, ⌘D duplicates, ⌘V pastes, ⌘⌥G / ⌘⌥A wrap in a div / an <a> —
+  // copies, ⌘D duplicates, ⌘V pastes, ⌘⌥G / ⌘⌥A wrap in a div / an <a>,
+  // ⌘[ / ⌘] move among the siblings —
   // unless the user is typing in a field.
   useEffect(() => {
     const keys: AppKeys = {
@@ -267,6 +268,7 @@ export function useKeyboard(
       copyNode,
       duplicateNode,
       wrapNode,
+      stepNode,
       pasteNode,
       reportFailure,
     };
@@ -282,6 +284,7 @@ export function useKeyboard(
     copyNode,
     duplicateNode,
     wrapNode,
+    stepNode,
     pasteNode,
     undo,
     redo,
